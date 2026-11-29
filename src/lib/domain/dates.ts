@@ -8,7 +8,8 @@ export type IsoDate = string;
 
 const MS_PER_DAY = 86_400_000;
 
-function toUtcMs(date: IsoDate): number {
+/** Midnight UTC of the date, in milliseconds; for display formatting with Intl. */
+export function toUtcMs(date: IsoDate): number {
   return Date.parse(`${date}T00:00:00Z`);
 }
 

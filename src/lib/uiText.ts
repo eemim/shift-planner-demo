@@ -1,6 +1,6 @@
 // All user-facing UI strings live here so a Finnish translation can be added in one place.
 // Date formatting lives here too, because the date format is part of the language.
-import type { IsoDate } from './domain/dates';
+import { toUtcMs, type IsoDate } from './domain/dates';
 import type { Slot } from './domain/types';
 
 const LOCALE = 'en-GB';
@@ -15,7 +15,7 @@ const dateFormat = new Intl.DateTimeFormat(LOCALE, {
 
 /** E.g. "Mon 5 Oct 2026". UTC on both sides, so the viewer's time zone can't shift the day. */
 export function formatDate(date: IsoDate): string {
-  return dateFormat.format(Date.parse(`${date}T00:00:00Z`)).replace(',', '');
+  return dateFormat.format(toUtcMs(date)).replace(',', '');
 }
 
 export const strings = {

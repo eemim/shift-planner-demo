@@ -17,6 +17,8 @@ export type CustomerId = string;
 
 export type JobId = string;
 
+export type OrderId = string;
+
 interface CustomerBase {
   id: CustomerId;
   name: string;
@@ -46,7 +48,7 @@ export type SubscriptionCustomer = WeeklyCustomer | BiweeklyCustomer;
 export type Customer = SubscriptionCustomer | OneTimeCustomer;
 
 export interface Order {
-  id: string;
+  id: OrderId;
   customerId: CustomerId;
   date: IsoDate;
   slot: Slot;

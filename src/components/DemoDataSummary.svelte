@@ -2,6 +2,7 @@
 <script lang="ts">
   import { addDays, mondayOf } from '../lib/domain/dates';
   import { generateJobs } from '../lib/domain/jobs';
+  import type { CustomerId } from '../lib/domain/types';
   import { appStore } from '../lib/state/appStore.svelte';
   import { formatDate, strings } from '../lib/uiText';
 
@@ -13,7 +14,7 @@
     return generateJobs(state.customers, state.orders, monday, addDays(monday, 6)).length;
   });
 
-  function customerName(customerId: string): string {
+  function customerName(customerId: CustomerId): string {
     return state.customers.find((customer) => customer.id === customerId)?.name ?? customerId;
   }
 </script>

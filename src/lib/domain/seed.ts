@@ -12,6 +12,7 @@ import type {
   CustomerId,
   Employee,
   IncomingOrderEvent,
+  OrderId,
   Slot,
   WeekParity,
   Weekday,
@@ -128,7 +129,7 @@ const CUSTOMERS: Customer[] = [
 ];
 
 function incomingOrder(
-  id: string,
+  id: OrderId,
   at: IsoDate,
   customerId: CustomerId,
   date: IsoDate,
