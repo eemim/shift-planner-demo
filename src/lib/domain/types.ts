@@ -1,7 +1,63 @@
 // Domain types shared by all domain modules. Pure data: no behaviour, no framework imports.
+import type { IsoDate } from './dates';
 
 /** A cleaning slot: AM is 08:00–12:00, PM is 13:00–17:00. */
 export type Slot = 'AM' | 'PM';
 
 /** Employment contract as a percentage of full time. */
 export type ContractPct = 100 | 80 | 60;
+
+/** ISO weekday of a workday: 1 = Monday … 5 = Friday. */
+export type Weekday = 1 | 2 | 3 | 4 | 5;
+
+/** Biweekly customers are cleaned in either odd or even ISO weeks. */
+export type WeekParity = 'odd' | 'even';
+
+export type CustomerId = string;
+
+export type JobId = string;
+
+interface CustomerBase {
+  id: CustomerId;
+  name: string;
+  address: string;
+}
+
+export interface WeeklyCustomer extends CustomerBase {
+  frequency: 'weekly';
+  weekday: Weekday;
+  slot: Slot;
+}
+
+export interface BiweeklyCustomer extends CustomerBase {
+  frequency: 'biweekly';
+  weekday: Weekday;
+  slot: Slot;
+  parity: WeekParity;
+}
+
+/** A customer without a subscription, cleaned only through one-time orders. */
+export interface OneTimeCustomer extends CustomerBase {
+  frequency: 'once';
+}
+
+export type SubscriptionCustomer = WeeklyCustomer | BiweeklyCustomer;
+
+export type Customer = SubscriptionCustomer | OneTimeCustomer;
+
+export interface Order {
+  id: string;
+  customerId: CustomerId;
+  date: IsoDate;
+  slot: Slot;
+  orderedAt: IsoDate;
+}
+
+/** One cleaning on a concrete date and slot. */
+export interface Job {
+  id: JobId;
+  customerId: CustomerId;
+  date: IsoDate;
+  slot: Slot;
+  source: 'subscription' | 'one_time';
+}
