@@ -25,3 +25,6 @@ dist-ssr
 
 # Private Claude instructions
 CLAUDE.local.md
+
+# Wrangler local state
+.wrangler

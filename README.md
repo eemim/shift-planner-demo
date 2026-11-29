@@ -21,3 +21,4 @@ npm run dev
 | `npm run lint`      | ESLint + Prettier check          |
 | `npm run format`    | Format all files with Prettier   |
 | `npm test`          | Run unit tests (Vitest)          |
+| `npm run deploy`    | Build and deploy to Cloudflare   |

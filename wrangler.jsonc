@@ -1,0 +1,10 @@
+// Cloudflare deployment: an assets-only Worker that serves the static Vite build.
+// There is no server code; the app runs entirely in the browser.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "cleaning-shift-planner",
+  "compatibility_date": "2026-11-29",
+  "assets": {
+    "directory": "./dist",
+  },
+}
