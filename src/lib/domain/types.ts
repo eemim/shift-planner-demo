@@ -1,0 +1,113 @@
+// Domain types shared by all domain modules. Pure data: no behaviour, no framework imports.
+import type { IsoDate } from './dates';
+
+/** A cleaning slot: AM is 08:00–12:00, PM is 13:00–17:00. */
+export type Slot = 'AM' | 'PM';
+
+/** Employment contract as a percentage of full time. */
+export type ContractPct = 100 | 80 | 60;
+
+/** ISO weekday of a workday: 1 = Monday … 5 = Friday. */
+export type Weekday = 1 | 2 | 3 | 4 | 5;
+
+/** Biweekly customers are cleaned in either odd or even ISO weeks. */
+export type WeekParity = 'odd' | 'even';
+
+export type CustomerId = string;
+
+export type JobId = string;
+
+export type OrderId = string;
+
+interface CustomerBase {
+  id: CustomerId;
+  name: string;
+  address: string;
+}
+
+export interface WeeklyCustomer extends CustomerBase {
+  frequency: 'weekly';
+  weekday: Weekday;
+  slot: Slot;
+}
+
+export interface BiweeklyCustomer extends CustomerBase {
+  frequency: 'biweekly';
+  weekday: Weekday;
+  slot: Slot;
+  parity: WeekParity;
+}
+
+/** A customer without a subscription, cleaned only through one-time orders. */
+export interface OneTimeCustomer extends CustomerBase {
+  frequency: 'once';
+}
+
+export type SubscriptionCustomer = WeeklyCustomer | BiweeklyCustomer;
+
+export type Customer = SubscriptionCustomer | OneTimeCustomer;
+
+export interface Order {
+  id: OrderId;
+  customerId: CustomerId;
+  date: IsoDate;
+  slot: Slot;
+  orderedAt: IsoDate;
+}
+
+/** Why a one-time order was not accepted. */
+export type OrderRejection =
+  | 'unknown_customer'
+  | 'weekend'
+  | 'too_soon'
+  /** The customer already has a cleaning in that slot, from a subscription or an order. */
+  | 'already_booked';
+
+/** One cleaning on a concrete date and slot. */
+export interface Job {
+  id: JobId;
+  customerId: CustomerId;
+  date: IsoDate;
+  slot: Slot;
+  source: 'subscription' | 'one_time';
+}
+
+export type EmployeeId = string;
+
+export interface Employee {
+  id: EmployeeId;
+  name: string;
+  contractPct: ContractPct;
+}
+
+/** A scripted demo event: a customer places a one-time order when the clock reaches `at`. */
+export interface IncomingOrderEvent {
+  id: string;
+  kind: 'incoming_order';
+  at: IsoDate;
+  order: Order;
+}
+
+export type ScheduledEvent = IncomingOrderEvent;
+
+/** One line in the event log shown to the office. Later milestones add more kinds. */
+export type EventLogEntry =
+  | { id: string; at: IsoDate; kind: 'order_received'; order: Order }
+  | { id: string; at: IsoDate; kind: 'order_rejected'; order: Order; reason: OrderRejection };
+
+/**
+ * The whole app state, persisted as one JSON object. Later milestones add plans,
+ * absences, offers and messages; each addition bumps the schema version.
+ */
+export interface AppState {
+  schemaVersion: number;
+  /** The simulated clock. Domain logic never reads the real date. */
+  today: IsoDate;
+  /** First day of the 6-week leveling period; every balance starts at 0 here. */
+  periodStart: IsoDate;
+  employees: Employee[];
+  customers: Customer[];
+  orders: Order[];
+  scheduledEvents: ScheduledEvent[];
+  eventLog: EventLogEntry[];
+}

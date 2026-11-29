@@ -1,0 +1,121 @@
+import { describe, expect, it } from 'vitest';
+import { generateJobs } from '../../src/lib/domain/jobs';
+import type { Customer, Order } from '../../src/lib/domain/types';
+
+// Demo weeks: 2026-10-05 starts ISO week 41 (odd), 2026-10-12 week 42, 2026-10-19 week 43.
+const THREE_WEEKS = { from: '2026-10-05', to: '2026-10-25' };
+
+const virtanen: Customer = {
+  id: 'cust-01',
+  name: 'Virtanen',
+  address: 'osoite_example1',
+  frequency: 'weekly',
+  weekday: 3,
+  slot: 'AM',
+};
+
+const korhonen: Customer = {
+  id: 'cust-02',
+  name: 'Korhonen',
+  address: 'osoite_example2',
+  frequency: 'biweekly',
+  weekday: 1,
+  slot: 'PM',
+  parity: 'odd',
+};
+
+const nieminen: Customer = {
+  id: 'cust-03',
+  name: 'Nieminen',
+  address: 'osoite_example3',
+  frequency: 'biweekly',
+  weekday: 1,
+  slot: 'PM',
+  parity: 'even',
+};
+
+const makinen: Customer = {
+  id: 'cust-04',
+  name: 'Mäkinen',
+  address: 'osoite_example4',
+  frequency: 'once',
+};
+
+function datesOf(customers: Customer[], orders: Order[] = []): string[] {
+  return generateJobs(customers, orders, THREE_WEEKS.from, THREE_WEEKS.to).map((job) => job.date);
+}
+
+describe('Weekly subscriptions', () => {
+  it('create one job every week on the customer’s weekday and slot', () => {
+    const jobs = generateJobs([virtanen], [], THREE_WEEKS.from, THREE_WEEKS.to);
+
+    expect(jobs).toEqual([
+      {
+        id: 'cust-01:2026-10-07:AM',
+        customerId: 'cust-01',
+        date: '2026-10-07',
+        slot: 'AM',
+        source: 'subscription',
+      },
+      expect.objectContaining({ date: '2026-10-14', slot: 'AM' }),
+      expect.objectContaining({ date: '2026-10-21', slot: 'AM' }),
+    ]);
+  });
+
+  it('include jobs on both ends of the range', () => {
+    expect(generateJobs([virtanen], [], '2026-10-07', '2026-10-14')).toHaveLength(2);
+  });
+});
+
+describe('Biweekly subscriptions follow ISO week parity', () => {
+  it('clean odd-parity customers in odd ISO weeks only', () => {
+    expect(datesOf([korhonen])).toEqual(['2026-10-05', '2026-10-19']);
+  });
+
+  it('clean even-parity customers in even ISO weeks only', () => {
+    expect(datesOf([nieminen])).toEqual(['2026-10-12']);
+  });
+});
+
+describe('One-time orders', () => {
+  const order: Order = {
+    id: 'order-1',
+    customerId: 'cust-04',
+    date: '2026-10-15',
+    slot: 'PM',
+    orderedAt: '2026-10-06',
+  };
+
+  // The exact result also shows that a one-time customer gets no subscription jobs.
+  it('create a one-time job on the ordered date and slot', () => {
+    const jobs = generateJobs([makinen], [order], THREE_WEEKS.from, THREE_WEEKS.to);
+
+    expect(jobs).toEqual([
+      {
+        id: 'cust-04:2026-10-15:PM',
+        customerId: 'cust-04',
+        date: '2026-10-15',
+        slot: 'PM',
+        source: 'one_time',
+      },
+    ]);
+  });
+
+  // An order beyond the planned range is not rejected: it stays in `orders` as pending and
+  // becomes a job when the block that covers its date is generated.
+  it('are left out when they fall outside the range', () => {
+    expect(datesOf([makinen], [{ ...order, date: '2026-10-28' }])).toEqual([]);
+  });
+});
+
+describe('Generated jobs are ordered', () => {
+  it('sort jobs by date, then AM before PM', () => {
+    const sameDayCustomers: Customer[] = [
+      { ...virtanen, id: 'cust-05', weekday: 1, slot: 'PM' },
+      { ...virtanen, id: 'cust-06', weekday: 1, slot: 'AM' },
+    ];
+    const jobs = generateJobs(sameDayCustomers, [], '2026-10-05', '2026-10-05');
+
+    expect(jobs.map((job) => job.slot)).toEqual(['AM', 'PM']);
+  });
+});
