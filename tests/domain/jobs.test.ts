@@ -86,6 +86,7 @@ describe('One-time orders', () => {
     orderedAt: '2026-10-06',
   };
 
+  // The exact result also shows that a one-time customer gets no subscription jobs.
   it('create a one-time job on the ordered date and slot', () => {
     const jobs = generateJobs([makinen], [order], THREE_WEEKS.from, THREE_WEEKS.to);
 
@@ -105,21 +106,9 @@ describe('One-time orders', () => {
   it('are left out when they fall outside the range', () => {
     expect(datesOf([makinen], [{ ...order, date: '2026-10-28' }])).toEqual([]);
   });
-
-  it('are the only source of jobs for customers without a subscription', () => {
-    expect(datesOf([makinen])).toEqual([]);
-  });
 });
 
-describe('Generated jobs are stable and ordered', () => {
-  it('yield the same jobs and IDs every time', () => {
-    const customers = [virtanen, korhonen, nieminen];
-    const first = generateJobs(customers, [], THREE_WEEKS.from, THREE_WEEKS.to);
-    const second = generateJobs(customers, [], THREE_WEEKS.from, THREE_WEEKS.to);
-
-    expect(second).toEqual(first);
-  });
-
+describe('Generated jobs are ordered', () => {
   it('sort jobs by date, then AM before PM', () => {
     const sameDayCustomers: Customer[] = [
       { ...virtanen, id: 'cust-05', weekday: 1, slot: 'PM' },

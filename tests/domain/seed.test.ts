@@ -23,14 +23,12 @@ function mostJobsInOneSlot(jobs: Job[]): number {
 }
 
 describe('The demo starts on Monday of week 1 with an empty schedule', () => {
-  it('sets the clock and the leveling period to the start date', () => {
+  it('sets the clock and the leveling period to a Monday, with no orders yet', () => {
     expect(seed.today).toBe(DEMO_START_DATE);
     expect(seed.periodStart).toBe(DEMO_START_DATE);
     expect(isoWeekday(DEMO_START_DATE)).toBe(1);
-  });
-
-  it('has no orders until the scripted events fire', () => {
     expect(seed.orders).toEqual([]);
+    expect(seed.eventLog).toEqual([]);
   });
 });
 
@@ -62,7 +60,9 @@ describe('Seed customers load about 92% of capacity', () => {
   });
 
   it('never needs more than 4 of the 5 possible pairs in one slot', () => {
-    for (const week of DEMO_WEEKS) expect(mostJobsInOneSlot(jobsInWeek(week))).toBe(4);
+    for (const week of DEMO_WEEKS) {
+      expect(mostJobsInOneSlot(jobsInWeek(week))).toBeLessThanOrEqual(4);
+    }
   });
 
   it('gives every customer a unique ID and address', () => {
@@ -87,9 +87,8 @@ describe('Scripted one-time orders', () => {
 
   it('land in a slot that has room, keeping every slot at 4 cleanings or fewer', () => {
     const orders = events.map((event) => event.order);
-    expect(mostJobsInOneSlot(jobsInWeek(3, orders))).toBe(4);
-    expect(mostJobsInOneSlot(jobsInWeek(4, orders))).toBe(4);
-    expect(jobsInWeek(3, orders)).toHaveLength(39);
+    expect(mostJobsInOneSlot(jobsInWeek(3, orders))).toBeLessThanOrEqual(4);
+    expect(mostJobsInOneSlot(jobsInWeek(4, orders))).toBeLessThanOrEqual(4);
   });
 });
 

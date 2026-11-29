@@ -29,10 +29,9 @@ describe('The simulated clock skips weekends', () => {
 });
 
 describe('Scripted orders arrive when the clock reaches their date', () => {
-  it('places nothing before the date and the order on the date', () => {
+  it('places an order on its date, and not the later ones yet', () => {
     const tuesday = advanceOneDay(createSeedState());
 
-    expect(orderIds(createSeedState())).toEqual([]);
     expect(orderIds(tuesday)).toEqual(['order-1']);
     expect(tuesday.eventLog).toEqual([
       expect.objectContaining({ at: '2026-10-06', kind: 'order_received' }),

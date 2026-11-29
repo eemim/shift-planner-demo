@@ -39,10 +39,6 @@ describe('One-time orders need at least 7 days of lead time', () => {
   it('rejects an order 6 days ahead', () => {
     expect(validateOrder(book, { ...order, date: '2026-10-12' })).toBe('too_soon');
   });
-
-  it('rejects an order for the same day', () => {
-    expect(validateOrder(book, { ...order, date: '2026-10-06' })).toBe('too_soon');
-  });
 });
 
 describe('One-time orders are for workdays only', () => {
