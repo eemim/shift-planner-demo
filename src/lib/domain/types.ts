@@ -61,3 +61,37 @@ export interface Job {
   slot: Slot;
   source: 'subscription' | 'one_time';
 }
+
+export type EmployeeId = string;
+
+export interface Employee {
+  id: EmployeeId;
+  name: string;
+  contractPct: ContractPct;
+}
+
+/** A scripted demo event: a customer places a one-time order when the clock reaches `at`. */
+export interface IncomingOrderEvent {
+  id: string;
+  kind: 'incoming_order';
+  at: IsoDate;
+  order: Order;
+}
+
+export type ScheduledEvent = IncomingOrderEvent;
+
+/**
+ * The whole app state, persisted as one JSON object. Later milestones add plans,
+ * absences, offers and messages; each addition bumps the schema version.
+ */
+export interface AppState {
+  schemaVersion: number;
+  /** The simulated clock. Domain logic never reads the real date. */
+  today: IsoDate;
+  /** First day of the 6-week leveling period; every balance starts at 0 here. */
+  periodStart: IsoDate;
+  employees: Employee[];
+  customers: Customer[];
+  orders: Order[];
+  scheduledEvents: ScheduledEvent[];
+}

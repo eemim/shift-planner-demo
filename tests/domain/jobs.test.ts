@@ -6,7 +6,7 @@ import type { Customer, Order } from '../../src/lib/domain/types';
 const THREE_WEEKS = { from: '2026-10-05', to: '2026-10-25' };
 
 const virtanen: Customer = {
-  id: 'virtanen',
+  id: 'cust-01',
   name: 'Virtanen',
   address: 'osoite_example1',
   frequency: 'weekly',
@@ -15,7 +15,7 @@ const virtanen: Customer = {
 };
 
 const korhonen: Customer = {
-  id: 'korhonen',
+  id: 'cust-02',
   name: 'Korhonen',
   address: 'osoite_example2',
   frequency: 'biweekly',
@@ -25,7 +25,7 @@ const korhonen: Customer = {
 };
 
 const nieminen: Customer = {
-  id: 'nieminen',
+  id: 'cust-03',
   name: 'Nieminen',
   address: 'osoite_example3',
   frequency: 'biweekly',
@@ -35,7 +35,7 @@ const nieminen: Customer = {
 };
 
 const makinen: Customer = {
-  id: 'makinen',
+  id: 'cust-04',
   name: 'Mäkinen',
   address: 'osoite_example4',
   frequency: 'once',
@@ -51,8 +51,8 @@ describe('Weekly subscriptions', () => {
 
     expect(jobs).toEqual([
       {
-        id: 'virtanen:2026-10-07:AM',
-        customerId: 'virtanen',
+        id: 'cust-01:2026-10-07:AM',
+        customerId: 'cust-01',
         date: '2026-10-07',
         slot: 'AM',
         source: 'subscription',
@@ -80,7 +80,7 @@ describe('Biweekly subscriptions follow ISO week parity', () => {
 describe('One-time orders', () => {
   const order: Order = {
     id: 'order-1',
-    customerId: 'makinen',
+    customerId: 'cust-04',
     date: '2026-10-15',
     slot: 'PM',
     orderedAt: '2026-10-06',
@@ -91,8 +91,8 @@ describe('One-time orders', () => {
 
     expect(jobs).toEqual([
       {
-        id: 'makinen:2026-10-15:PM',
-        customerId: 'makinen',
+        id: 'cust-04:2026-10-15:PM',
+        customerId: 'cust-04',
         date: '2026-10-15',
         slot: 'PM',
         source: 'one_time',
@@ -122,8 +122,8 @@ describe('Generated jobs are stable and ordered', () => {
 
   it('sort jobs by date, then AM before PM', () => {
     const sameDayCustomers: Customer[] = [
-      { ...virtanen, id: 'pm-customer', weekday: 1, slot: 'PM' },
-      { ...virtanen, id: 'am-customer', weekday: 1, slot: 'AM' },
+      { ...virtanen, id: 'cust-05', weekday: 1, slot: 'PM' },
+      { ...virtanen, id: 'cust-06', weekday: 1, slot: 'AM' },
     ];
     const jobs = generateJobs(sameDayCustomers, [], '2026-10-05', '2026-10-05');
 
