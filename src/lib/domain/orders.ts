@@ -4,20 +4,13 @@
 import { ORDER_MIN_LEAD_DAYS } from './constants';
 import { daysBetween, isWorkday } from './dates';
 import { generateJobs, jobId } from './jobs';
-import type { Customer, Order } from './types';
+import type { Customer, Order, OrderRejection } from './types';
 
 /** The part of the app state that order booking reads and updates. */
 export interface OrderBook {
   customers: readonly Customer[];
   orders: readonly Order[];
 }
-
-export type OrderRejection =
-  | 'unknown_customer'
-  | 'weekend'
-  | 'too_soon'
-  /** The customer already has a cleaning in that slot, from a subscription or an order. */
-  | 'already_booked';
 
 export type PlaceOrderResult<State extends OrderBook> =
   { accepted: true; state: State } | { accepted: false; reason: OrderRejection };

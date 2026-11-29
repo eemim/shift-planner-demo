@@ -53,6 +53,14 @@ export interface Order {
   orderedAt: IsoDate;
 }
 
+/** Why a one-time order was not accepted. */
+export type OrderRejection =
+  | 'unknown_customer'
+  | 'weekend'
+  | 'too_soon'
+  /** The customer already has a cleaning in that slot, from a subscription or an order. */
+  | 'already_booked';
+
 /** One cleaning on a concrete date and slot. */
 export interface Job {
   id: JobId;
@@ -80,6 +88,11 @@ export interface IncomingOrderEvent {
 
 export type ScheduledEvent = IncomingOrderEvent;
 
+/** One line in the event log shown to the office. Later milestones add more kinds. */
+export type EventLogEntry =
+  | { id: string; at: IsoDate; kind: 'order_received'; order: Order }
+  | { id: string; at: IsoDate; kind: 'order_rejected'; order: Order; reason: OrderRejection };
+
 /**
  * The whole app state, persisted as one JSON object. Later milestones add plans,
  * absences, offers and messages; each addition bumps the schema version.
@@ -94,4 +107,5 @@ export interface AppState {
   customers: Customer[];
   orders: Order[];
   scheduledEvents: ScheduledEvent[];
+  eventLog: EventLogEntry[];
 }

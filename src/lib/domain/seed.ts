@@ -154,5 +154,6 @@ export function createSeedState(): AppState {
     customers: CUSTOMERS,
     orders: [],
     scheduledEvents: SCHEDULED_EVENTS,
+    eventLog: [],
   });
 }
