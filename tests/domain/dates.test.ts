@@ -4,7 +4,9 @@ import {
   daysBetween,
   isoWeekNumber,
   isWorkday,
+  mondayOf,
   nextWorkday,
+  weekNumberInPeriod,
   workdaysInRange,
 } from '../../src/lib/domain/dates';
 
@@ -30,6 +32,20 @@ describe('Workdays are Monday to Friday', () => {
       '2026-10-08',
       '2026-10-09',
     ]);
+  });
+});
+
+describe('Weeks of the leveling period', () => {
+  it('finds the Monday that starts a week', () => {
+    expect(mondayOf('2026-10-09')).toBe('2026-10-05');
+    expect(mondayOf('2026-10-11')).toBe('2026-10-05');
+  });
+
+  it('counts demo weeks from the period start', () => {
+    expect(weekNumberInPeriod('2026-10-05', '2026-10-05')).toBe(1);
+    expect(weekNumberInPeriod('2026-10-05', '2026-10-09')).toBe(1);
+    expect(weekNumberInPeriod('2026-10-05', '2026-10-12')).toBe(2);
+    expect(weekNumberInPeriod('2026-10-05', '2026-11-13')).toBe(6);
   });
 });
 
