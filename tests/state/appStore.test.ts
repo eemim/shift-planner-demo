@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { jobId } from '../../src/lib/domain/jobs';
 import type { PlanInput } from '../../src/lib/domain/planInput';
-import { inboxOf } from '../../src/lib/domain/messages';
 import { orderStatuses } from '../../src/lib/domain/orderStatus';
 import { draftViolations } from '../../src/lib/domain/planEdits';
+import { offerRequestById } from '../../src/lib/domain/offerRequests';
 import {
   approvedPlans,
   assignmentsWithStatus,
@@ -342,20 +342,6 @@ describe('The demo script runs end to end with the real solver', () => {
       expect([assignment.employeeA, assignment.employeeB]).toContain(replacement);
       expect([assignment.employeeA, assignment.employeeB]).not.toContain(TOMMI);
     }
-    expect(inboxOf(store.state, { kind: 'employee', employeeId: replacement })[0]?.kind).toBe(
-      'acceptance_approved',
-    );
+    expect(offerRequestById(store.state, cover.id).cascade.status).toBe('approved');
   }, 90_000);
-});
-
-describe('"View as" switches whose inbox the demo shows', () => {
-  it('starts with the office and goes back to it on reset', () => {
-    expect(appStore.viewer).toEqual({ kind: 'office' });
-
-    appStore.viewAs({ kind: 'employee', employeeId: 'emp-04' });
-    expect(appStore.viewer).toEqual({ kind: 'employee', employeeId: 'emp-04' });
-
-    appStore.resetDemo();
-    expect(appStore.viewer).toEqual({ kind: 'office' });
-  });
 });

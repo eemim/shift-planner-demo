@@ -10,7 +10,7 @@
 // workers never declined; if nobody is left there, the cascade moves on to the next group.
 //
 // Every function returns the new cascade plus the events it caused, so the caller can turn
-// them into messages and log entries without comparing states.
+// them into log entries without comparing states.
 import type { CandidateGroup } from './offerCandidates';
 import type { EmployeeId } from './types';
 

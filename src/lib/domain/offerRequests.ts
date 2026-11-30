@@ -1,27 +1,15 @@
 // Offer requests: runs the offer cascade inside the app state. Sick cover and extra work
-// both open a request here; every step of the cascade is written to the event log and
-// turned into in-app messages for the workers and the office.
+// both open a request here, and every step of the cascade is written to the event log.
 import { OFFER_PLACES } from './constants';
-import type { IsoDate } from './dates';
 import { appendToEventLog } from './eventLog';
-import { sendMessages } from './messages';
 import { priorityGroups } from './offerCandidates';
 import { jobsOn } from './plans';
-import {
-  openCascade,
-  respondToOffer,
-  type CascadeEvent,
-  type CascadeStep,
-  volunteersOf,
-  type OfferResponse,
-} from './offerCascade';
+import { openCascade, respondToOffer, type CascadeStep, type OfferResponse } from './offerCascade';
 import type {
   AppState,
   EmployeeId,
   EventLogEntry,
   Job,
-  Message,
-  MessageContent,
   OfferRequest,
   OfferRequestId,
   OfferSubject,
@@ -41,44 +29,7 @@ export function jobsOfRequest(state: AppState, request: OfferRequest): Job[] {
   );
 }
 
-/** Who hears about a cascade event, and what they are told. */
-function messagesFor(
-  requestId: OfferRequestId,
-  createdAt: IsoDate,
-  event: CascadeEvent,
-): WithoutId<Message>[] {
-  const base = { requestId, createdAt };
-  const toEmployees = (employeeIds: readonly EmployeeId[], content: MessageContent) =>
-    employeeIds.map((employeeId): WithoutId<Message> => ({
-      ...base,
-      recipient: { kind: 'employee', employeeId },
-      ...content,
-    }));
-  const toOffice = (content: MessageContent): WithoutId<Message>[] => [
-    { ...base, recipient: { kind: 'office' }, ...content },
-  ];
-  switch (event.kind) {
-    case 'group_offered':
-      return toEmployees(event.group.employeeIds, { kind: 'shift_offered' });
-    case 'offers_filled':
-      return toEmployees(event.employeeIds, { kind: 'shift_taken' });
-    case 'offers_reopened':
-      return toEmployees(event.employeeIds, { kind: 'shift_reopened' });
-    case 'acceptances_approved':
-      return toEmployees(event.employeeIds, { kind: 'acceptance_approved' });
-    case 'acceptances_rejected':
-      return toEmployees(event.employeeIds, { kind: 'acceptance_rejected' });
-    case 'awaiting_approval':
-      return toOffice({ kind: 'awaiting_approval', employeeIds: event.employeeIds });
-    case 'unfilled':
-      return toOffice({ kind: 'unfilled' });
-    case 'offer_accepted':
-    case 'offer_declined':
-      return [];
-  }
-}
-
-/** Stores the step's cascade in the request, and logs and announces its events. */
+/** Stores the step's cascade in the request and logs its events. */
 export function applyCascadeStep(
   state: AppState,
   requestId: OfferRequestId,
@@ -90,7 +41,7 @@ export function applyCascadeStep(
       request.id === requestId ? { ...request, cascade: step.cascade } : request,
     ),
   };
-  const logged = appendToEventLog(
+  return appendToEventLog(
     updated,
     step.events.map((event): WithoutId<EventLogEntry> => ({
       at: state.today,
@@ -98,10 +49,6 @@ export function applyCascadeStep(
       requestId,
       event,
     })),
-  );
-  return sendMessages(
-    logged,
-    step.events.flatMap((event) => messagesFor(requestId, state.today, event)),
   );
 }
 
@@ -135,24 +82,4 @@ export function respondToOfferRequest(
 ): AppState {
   const request = offerRequestById(state, requestId);
   return applyCascadeStep(state, requestId, respondToOffer(request.cascade, employeeId, response));
-}
-
-/**
- * Who the worker works with if they take the request: the sick worker's partner, or for
- * extra work the other accepted volunteer (null while there is none).
- */
-export function partnerFor(request: OfferRequest, employeeId: EmployeeId): EmployeeId | null {
-  if (request.subject.kind === 'sick_cover') return request.subject.partnerId;
-  return volunteersOf(request.cascade).find((volunteer) => volunteer !== employeeId) ?? null;
-}
-
-/** The requests the worker can still answer, oldest first. */
-export function openOffersFor(state: AppState, employeeId: EmployeeId): OfferRequest[] {
-  return state.offerRequests.filter(
-    (request) =>
-      request.cascade.status === 'offering' &&
-      request.cascade.offers.some(
-        (offer) => offer.employeeId === employeeId && offer.status === 'pending',
-      ),
-  );
 }

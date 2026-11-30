@@ -20,7 +20,7 @@ import type {
   Weekday,
 } from './types';
 
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 
 /** Monday of ISO week 41. The demo stays inside one year, so week parity never breaks. */
 export const DEMO_START_DATE: IsoDate = '2026-10-05';
@@ -167,6 +167,5 @@ export function createSeedState(): AppState {
     assignments: [],
     absences: [],
     offerRequests: [],
-    messages: [],
   });
 }

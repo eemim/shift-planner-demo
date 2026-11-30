@@ -183,26 +183,6 @@ export interface OfferRequest {
   cascade: OfferCascade;
 }
 
-export type MessageRecipient = { kind: 'office' } | { kind: 'employee'; employeeId: EmployeeId };
-
-/** What a message says; the text comes from the message templates when it is shown. */
-export type MessageContent =
-  | { kind: 'shift_offered' }
-  | { kind: 'shift_taken' }
-  | { kind: 'shift_reopened' }
-  | { kind: 'acceptance_approved' }
-  | { kind: 'acceptance_rejected' }
-  | { kind: 'awaiting_approval'; employeeIds: EmployeeId[] }
-  | { kind: 'unfilled' };
-
-/** An in-app message about an offer request; there is no real SMS or email. */
-export type Message = {
-  id: string;
-  recipient: MessageRecipient;
-  requestId: OfferRequestId;
-  createdAt: IsoDate;
-} & MessageContent;
-
 /** One line in the event log shown to the office. */
 export type EventLogEntry =
   | { id: string; at: IsoDate; kind: 'order_received'; order: Order }
@@ -233,5 +213,4 @@ export interface AppState {
   assignments: PlannedAssignment[];
   absences: Absence[];
   offerRequests: OfferRequest[];
-  messages: Message[];
 }

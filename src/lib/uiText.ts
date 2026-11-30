@@ -332,6 +332,12 @@ export const strings = {
       rejected: 'rejected by the office',
     } satisfies Record<OfferStatus, string>,
     notOffered: 'not offered yet',
+    simulated: 'Worker replies are simulated here: answer for each worker as if from their phone.',
+    accepts: 'Accepts',
+    declines: 'Declines',
+    acceptsLabel: (employee: string) => `${employee} accepts`,
+    declinesLabel: (employee: string) => `${employee} declines`,
+    closedHeading: (count: number) => `Closed offers (${String(count)})`,
     noWarnings: 'Approving breaks no hard rule.',
     warnings: 'Approving would break these hard rules:',
     approve: 'Approve',
@@ -356,22 +362,7 @@ export const strings = {
       }
     },
   },
-  inbox: {
-    heading: 'Inbox',
-    viewAs: 'View as',
-    viewAsHelp:
-      'The demo stands in for everyone’s phone: switch to a worker to read their messages and answer offers.',
-    office: 'Office',
-    option: (name: string, openOffers: number) =>
-      openOffers === 0
-        ? name
-        : `${name} (${String(openOffers)} open ${openOffers === 1 ? 'offer' : 'offers'})`,
-    openOffers: 'Open offers',
-    accept: 'Accept',
-    decline: 'Decline',
-    messages: 'Messages',
-    empty: 'No messages yet.',
-  },
+
   balancePanel: {
     heading: 'Work-time balance',
     description:

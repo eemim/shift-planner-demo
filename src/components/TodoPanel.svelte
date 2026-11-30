@@ -1,5 +1,6 @@
 <script lang="ts">
   import { officeTasks, type OfficeTask } from '../lib/domain/officeTasks';
+  import { volunteersOf } from '../lib/domain/offerCascade';
   import { coverRequestsOf } from '../lib/domain/sickReport';
   import type { Slot } from '../lib/domain/types';
   import { displayNamesOf } from '../lib/displayNames';
@@ -14,6 +15,11 @@
   const appState = $derived(appStore.state);
   const names = $derived(displayNamesOf(appState));
   const tasks = $derived(officeTasks(appState));
+  /** Requests that are no longer a task: approved, or past any action. */
+  const closedRequests = $derived.by(() => {
+    const open = new Set(tasks.flatMap((task) => ('request' in task ? [task.request.id] : [])));
+    return appState.offerRequests.filter((request) => !open.has(request.id));
+  });
 
   /** Stable per task, so a card keeps its own state when the list above it changes. */
   function keyOf(task: OfficeTask): string {
@@ -94,6 +100,24 @@
       <OfferCard request={task.request} />
     {/if}
   {/each}
+
+  {#if closedRequests.length > 0}
+    <details class="closed">
+      <summary>{strings.offerCard.closedHeading(closedRequests.length)}</summary>
+      <ul>
+        {#each closedRequests as request (request.id)}
+          <li>
+            <strong>{names.offerRequest(request.id)}</strong>
+            {strings.offerCard.status(
+              request.cascade.status,
+              request.cascade.currentGroupIndex + 1,
+              names.employeeList(volunteersOf(request.cascade)),
+            )}
+          </li>
+        {/each}
+      </ul>
+    </details>
+  {/if}
 </section>
 
 <style>
@@ -114,5 +138,24 @@
   .empty {
     margin: 0;
     color: var(--color-text-muted);
+  }
+
+  .closed {
+    font-size: var(--font-size-sm);
+    color: var(--color-text-muted);
+  }
+
+  summary {
+    cursor: pointer;
+    font-weight: 600;
+  }
+
+  .closed ul {
+    margin: var(--space-2) 0 0;
+    padding-left: 1.25rem;
+  }
+
+  .closed li {
+    margin-bottom: var(--space-1);
   }
 </style>

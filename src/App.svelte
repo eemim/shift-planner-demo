@@ -1,6 +1,5 @@
 <script lang="ts">
   import BalancePanel from './components/BalancePanel.svelte';
-  import InboxPanel from './components/InboxPanel.svelte';
   import OrdersPanel from './components/OrdersPanel.svelte';
   import ScheduleGrid from './components/ScheduleGrid.svelte';
   import TodoPanel from './components/TodoPanel.svelte';
@@ -17,7 +16,6 @@
   </main>
   <aside aria-label={strings.sidebarLabel}>
     <TodoPanel />
-    <InboxPanel />
   </aside>
 </div>
 
