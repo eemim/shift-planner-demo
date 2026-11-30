@@ -10,6 +10,7 @@ import {
   EMPLOYEES,
   fullDays,
   JAKE,
+  job,
   LEENA,
   PETRI,
   TOMMI,
@@ -49,13 +50,14 @@ describe('Planned hours and workdays per week', () => {
     expect(summary.weeks).toEqual([{ weekStart: MON, hours: 32, workdays: 4 }]);
   });
 
-  it('shows each workday with its slots and partner', () => {
-    const summary = summaryOf(PETRI, fullDays([MON], PETRI, JAKE));
+  it('shows each workday with its jobs in slot order and the partner', () => {
+    const monday = fullDays([MON], PETRI, JAKE);
+    const pmFirst = { ...monday, assignments: monday.assignments.toReversed() };
 
-    expect(summary.days[0]).toEqual({
+    expect(summaryOf(PETRI, pmFirst).days[0]).toEqual({
       date: MON,
       kind: 'work',
-      slots: ['AM', 'PM'],
+      jobs: [job(MON, 'AM'), job(MON, 'PM')],
       partnerId: JAKE,
     });
   });

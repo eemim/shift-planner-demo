@@ -86,9 +86,44 @@ export interface Pair {
   employeeB: EmployeeId;
 }
 
-/** A pair doing one job. Plans group assignments; the plan shape comes with plan storage. */
+/** A pair doing one job. */
 export interface Assignment extends Pair {
   jobId: JobId;
+}
+
+export type PlanId = string;
+
+/** A draft is the office's proposal; an approved plan is published and never changes. */
+export type PlanStatus = 'draft' | 'approved';
+
+interface PlanBase {
+  id: PlanId;
+  /** Counts the drafts generated for this block; regenerating replaces the draft. */
+  version: number;
+  /** Monday of the block's first week. */
+  startDate: IsoDate;
+  /** Sunday of the block's last week. */
+  endDate: IsoDate;
+  createdAt: IsoDate;
+  /** The office changed the generated draft by hand. */
+  manuallyEdited: boolean;
+}
+
+export interface DraftPlan extends PlanBase {
+  status: 'draft';
+  approvedAt: null;
+}
+
+export interface ApprovedPlan extends PlanBase {
+  status: 'approved';
+  approvedAt: IsoDate;
+}
+
+/** One generated 3-week block. Its assignments are stored separately, tagged with its id. */
+export type Plan = DraftPlan | ApprovedPlan;
+
+export interface PlannedAssignment extends Assignment {
+  planId: PlanId;
 }
 
 /**
@@ -119,8 +154,8 @@ export type EventLogEntry =
   | { id: string; at: IsoDate; kind: 'order_rejected'; order: Order; reason: OrderRejection };
 
 /**
- * The whole app state, persisted as one JSON object. Later milestones add plans,
- * absences, offers and messages; each addition bumps the schema version.
+ * The whole app state, persisted as one JSON object. Later milestones add offers and
+ * messages; each addition bumps the schema version.
  */
 export interface AppState {
   schemaVersion: number;
@@ -133,4 +168,8 @@ export interface AppState {
   orders: Order[];
   scheduledEvents: ScheduledEvent[];
   eventLog: EventLogEntry[];
+  plans: Plan[];
+  /** The assignments of every plan, draft and approved. */
+  assignments: PlannedAssignment[];
+  absences: Absence[];
 }

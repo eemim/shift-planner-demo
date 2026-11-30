@@ -1,10 +1,12 @@
-// Main-thread entry point to the solver: sends models to the Web Worker
-// and turns its replies back into promises.
-import type { MilpSolveOptions, MilpSolveResult } from './highsSolver';
+// Main-thread entry point to the solver: sends planning inputs to the Web Worker and turns
+// its replies back into promises. This is the app's only way to plan, so the solver could
+// move to a server behind the same `solve` signature.
+import type { PlanInput } from '../domain/planInput';
+import type { PlanResult } from './solvePlan';
 import type { SolveRequest, SolveResponse } from './workerMessages';
 
 interface PendingRequest {
-  resolve: (result: MilpSolveResult) => void;
+  resolve: (result: PlanResult) => void;
   reject: (error: Error) => void;
 }
 
@@ -35,12 +37,10 @@ function settleRequest(response: SolveResponse): void {
   }
 }
 
-export function solveMilpInWorker(
-  lpModel: string,
-  options: MilpSolveOptions,
-): Promise<MilpSolveResult> {
+/** Plans one block in the Web Worker. Rejects only if the worker itself fails. */
+export function solve(input: PlanInput): Promise<PlanResult> {
   const requestId = nextRequestId++;
-  const request: SolveRequest = { requestId, lpModel, options };
+  const request: SolveRequest = { requestId, input };
   return new Promise((resolve, reject) => {
     pendingRequests.set(requestId, { resolve, reject });
     getWorker().postMessage(request);

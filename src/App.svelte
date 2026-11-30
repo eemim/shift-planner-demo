@@ -1,7 +1,8 @@
 <script lang="ts">
+  import BalancePanel from './components/BalancePanel.svelte';
   import ClockBar from './components/ClockBar.svelte';
-  import DemoDataSummary from './components/DemoDataSummary.svelte';
-  import SolverCheck from './components/SolverCheck.svelte';
+  import PlanActions from './components/PlanActions.svelte';
+  import ScheduleGrid from './components/ScheduleGrid.svelte';
   import { appStore } from './lib/state/appStore.svelte';
   import { strings } from './lib/uiText';
 </script>
@@ -13,8 +14,9 @@
     <p class="notice" role="status">{strings.storageUnavailable}</p>
   {/if}
   <ClockBar />
-  <DemoDataSummary />
-  <SolverCheck />
+  <PlanActions />
+  <ScheduleGrid />
+  <BalancePanel />
 </main>
 
 <style>
