@@ -1,6 +1,7 @@
 <script lang="ts">
   import BalancePanel from './components/BalancePanel.svelte';
   import ClockBar from './components/ClockBar.svelte';
+  import OrdersPanel from './components/OrdersPanel.svelte';
   import PlanActions from './components/PlanActions.svelte';
   import ScheduleGrid from './components/ScheduleGrid.svelte';
   import { appStore } from './lib/state/appStore.svelte';
@@ -15,6 +16,7 @@
   {/if}
   <ClockBar />
   <PlanActions />
+  <OrdersPanel />
   <ScheduleGrid />
   <BalancePanel />
 </main>

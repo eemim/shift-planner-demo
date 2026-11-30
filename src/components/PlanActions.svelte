@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { IsoDate } from '../lib/domain/dates';
+  import { orderStatuses } from '../lib/domain/orderStatus';
   import { draftViolations } from '../lib/domain/planEdits';
   import { planBlockEnd } from '../lib/domain/planInput';
   import { approvedPlans, draftPlan, nextBlockStart } from '../lib/domain/plans';
@@ -16,6 +17,9 @@
   const blockEnd = $derived(planBlockEnd(blockStart));
   const outcome = $derived(appStore.generateOutcome);
   const violations = $derived(draftViolations(appState));
+  const orderMissingFromDraft = $derived(
+    orderStatuses(appState).some((entry) => entry.status.kind === 'missing_from_draft'),
+  );
 
   /** An action waiting for the office to confirm it. */
   let confirming = $state<'approve' | 'regenerate' | null>(null);
@@ -74,6 +78,12 @@
       </li>
     {/if}
   </ul>
+
+  {#if draft && orderMissingFromDraft}
+    <p class="notice" role="status">
+      {text.orderMissingFromDraft(weeksLabel(draft.startDate, draft.endDate))}
+    </p>
+  {/if}
 
   {#if violations.length > 0}
     <div class="warnings" role="status">
@@ -152,6 +162,7 @@
     gap: 0.5rem;
   }
 
+  .notice,
   .warnings,
   .confirm {
     margin-bottom: 0.75rem;
@@ -159,6 +170,10 @@
     border: 1px solid #d4a72c;
     border-radius: 6px;
     background: #fff8c5;
+  }
+
+  .notice {
+    margin-top: 0;
   }
 
   .confirm p {
