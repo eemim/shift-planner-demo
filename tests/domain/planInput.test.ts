@@ -51,8 +51,8 @@ describe('A plan covers one 3-week block', () => {
     expect(input.workdays).toHaveLength(15);
   });
 
-  it('contains every job of the block: 38 seed cleanings a week', () => {
-    expect(buildPlanInput(seedPlanningState, BLOCK_1).jobs).toHaveLength(3 * 38);
+  it('contains every job of the block: 39 seed cleanings a week', () => {
+    expect(buildPlanInput(seedPlanningState, BLOCK_1).jobs).toHaveLength(3 * 39);
   });
 });
 

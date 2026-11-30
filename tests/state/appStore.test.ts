@@ -79,7 +79,7 @@ describe('Generate schedule stores the solved block as a draft', () => {
 
     expect(store.generateOutcome?.kind).toBe('planned');
     expect(draftPlan(store.state)?.startDate).toBe('2026-10-05');
-    expect(assignmentsWithStatus(store.state, 'draft')).toHaveLength(3 * 38);
+    expect(assignmentsWithStatus(store.state, 'draft')).toHaveLength(3 * 39);
   }, 30_000);
 
   it('shows that it is solving, and ignores a second press meanwhile', async () => {
@@ -197,13 +197,14 @@ describe('The next block is planned on top of the published one', () => {
     const balances = currentBalances(store.state);
     const projected = balances.map((balance) => balance.projectedBalance);
 
-    // 6 weeks of 38 cleanings plus the week-4 order, each 4 h for two workers.
+    // 6 weeks of 39 cleanings plus the week-4 order, each 4 h for two workers.
     expect(balances.reduce((total, balance) => total + balance.projectedHours, 0)).toBe(
-      (6 * 38 + 1) * 2 * 4,
+      (6 * 39 + 1) * 2 * 4,
     );
-    // There is less work than contract hours, so everyone ends a little behind, but no
-    // employee is more than one workday further behind than another.
-    expect(Math.max(...projected) - Math.min(...projected)).toBeLessThanOrEqual(8);
+    // Work and contract hours almost match (1880 h vs 1890 h before the extra work), so
+    // every balance ends within a workday of 0 (seed result: −3 to 0 h; the extra work and
+    // sick cover of milestone 7 add hours on top).
+    for (const balance of projected) expect(Math.abs(balance)).toBeLessThanOrEqual(8);
   }, 60_000);
 });
 
