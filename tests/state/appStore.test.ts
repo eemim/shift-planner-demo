@@ -1,7 +1,14 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { jobId } from '../../src/lib/domain/jobs';
 import type { PlanInput } from '../../src/lib/domain/planInput';
-import { assignmentsWithStatus, draftPlan } from '../../src/lib/domain/plans';
+import { orderStatuses } from '../../src/lib/domain/orderStatus';
+import { draftViolations } from '../../src/lib/domain/planEdits';
+import {
+  approvedPlans,
+  assignmentsWithStatus,
+  currentBalances,
+  draftPlan,
+} from '../../src/lib/domain/plans';
 import { createSeedState } from '../../src/lib/domain/seed';
 import { createMilpSolver } from '../../src/lib/solver/highsSolver';
 import { solvePlan, type PlanResult } from '../../src/lib/solver/solvePlan';
@@ -134,6 +141,68 @@ describe('Approve publishes the draft', () => {
     expect(draftPlan(store.state)).toBeUndefined();
     expect(store.state.plans.map((plan) => plan.status)).toEqual(['approved']);
   });
+});
+
+describe('The next block is planned on top of the published one', () => {
+  // Demo script steps 2–4: block 1 is generated and approved on Monday of week 1, both
+  // scripted orders arrive in week 1, and block 2 is generated on Thursday of week 2.
+  it('plans weeks 4–6 with the week-4 order, keeping weeks 1–3 as published', async () => {
+    const milpSolver = await createMilpSolver();
+    const planInputs: PlanInput[] = [];
+    const store = new AppStore((input) => {
+      planInputs.push(input);
+      return Promise.resolve(solvePlan(milpSolver, input));
+    });
+    await store.generateSchedule();
+    store.approveDraft();
+    const publishedBlock1 = store.state.assignments;
+    // Monday of week 1 + 8 workdays = Thursday of week 2.
+    for (let day = 0; day < 8; day++) store.advanceOneDay();
+
+    await store.generateSchedule();
+
+    expect(store.generateOutcome?.kind).toBe('planned');
+    expect(draftViolations(store.state)).toEqual([]);
+    // The week-4 order goes to the solver; the week-3 order stays out, as extra work.
+    expect(planInputs[1]?.jobs.map((job) => job.customerId)).toContain('cust-48');
+    expect(planInputs[1]?.jobs.map((job) => job.customerId)).not.toContain('cust-47');
+    expect(orderStatuses(store.state).map((entry) => entry.status.kind)).toEqual([
+      'extra_work',
+      'planned',
+    ]);
+
+    store.approveDraft();
+
+    expect(approvedPlans(store.state).map((plan) => plan.startDate)).toEqual([
+      '2026-10-05',
+      '2026-10-26',
+    ]);
+    const block1PlanId = approvedPlans(store.state)[0]?.id;
+    expect(
+      store.state.assignments.filter((assignment) => assignment.planId === block1PlanId),
+    ).toEqual(publishedBlock1);
+  }, 60_000);
+
+  it('levels the hours of both blocks over the period', async () => {
+    const milpSolver = await createMilpSolver();
+    const store = new AppStore((input) => Promise.resolve(solvePlan(milpSolver, input)));
+    await store.generateSchedule();
+    store.approveDraft();
+    for (let day = 0; day < 8; day++) store.advanceOneDay();
+    await store.generateSchedule();
+    store.approveDraft();
+
+    const balances = currentBalances(store.state);
+    const projected = balances.map((balance) => balance.projectedBalance);
+
+    // 6 weeks of 38 cleanings plus the week-4 order, each 4 h for two workers.
+    expect(balances.reduce((total, balance) => total + balance.projectedHours, 0)).toBe(
+      (6 * 38 + 1) * 2 * 4,
+    );
+    // There is less work than contract hours, so everyone ends a little behind, but no
+    // employee is more than one workday further behind than another.
+    expect(Math.max(...projected) - Math.min(...projected)).toBeLessThanOrEqual(8);
+  }, 60_000);
 });
 
 describe('Generate does nothing once the leveling period is planned', () => {
