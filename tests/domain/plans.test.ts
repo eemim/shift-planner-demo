@@ -58,6 +58,7 @@ describe('A generated block is stored as a draft', () => {
         ...BLOCK_1,
         status: 'draft',
         createdAt: today,
+        manuallyEdited: false,
         approvedAt: null,
       },
     ]);

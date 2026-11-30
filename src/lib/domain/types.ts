@@ -105,6 +105,8 @@ interface PlanBase {
   /** Sunday of the block's last week. */
   endDate: IsoDate;
   createdAt: IsoDate;
+  /** The office changed the generated draft by hand. */
+  manuallyEdited: boolean;
 }
 
 export interface DraftPlan extends PlanBase {

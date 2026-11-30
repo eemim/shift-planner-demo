@@ -15,6 +15,7 @@ import type {
   ApprovedPlan,
   Assignment,
   DraftPlan,
+  Job,
   Plan,
   PlanId,
   PlanStatus,
@@ -75,13 +76,18 @@ export function planOnDisplay(state: AppState): Plan | undefined {
   );
 }
 
+/** Every job in the plan's block. */
+export function jobsOfPlan(state: AppState, plan: Plan): Job[] {
+  return generateJobs(state.customers, state.orders, plan.startDate, plan.endDate);
+}
+
 /** What the plan means for each employee, day by day; see `summarizePlan`. */
 export function summarizeStoredPlan(state: AppState, plan: Plan): EmployeePlanSummary[] {
   return summarizePlan({
     startDate: plan.startDate,
     endDate: plan.endDate,
     employees: state.employees,
-    jobs: generateJobs(state.customers, state.orders, plan.startDate, plan.endDate),
+    jobs: jobsOfPlan(state, plan),
     assignments: assignmentsOfPlans(state, new Set([plan.id])),
     absences: state.absences,
   });
@@ -149,6 +155,7 @@ export function storeDraftPlan(
     endDate: block.endDate,
     status: 'draft',
     createdAt: state.today,
+    manuallyEdited: false,
     approvedAt: null,
   };
   const base = previousDraft ? withoutPlan(state, previousDraft.id) : state;

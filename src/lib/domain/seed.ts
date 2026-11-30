@@ -18,7 +18,7 @@ import type {
   Weekday,
 } from './types';
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 /** Monday of ISO week 41. The demo stays inside one year, so week parity never breaks. */
 export const DEMO_START_DATE: IsoDate = '2026-10-05';
