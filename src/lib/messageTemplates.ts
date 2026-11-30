@@ -5,7 +5,7 @@ import { SLOT_TIMES } from './domain/constants';
 import { jobsOfRequest, offerRequestById, partnerFor } from './domain/offerRequests';
 import type { AppState, EmployeeId, Message, OfferRequest } from './domain/types';
 import { displayNamesOf } from './displayNames';
-import { formatDate } from './uiText';
+import { formatDate, formatList } from './uiText';
 
 const templates = {
   /** E.g. "08:00–12:00 Virtanen, osoite_example3". */
@@ -28,7 +28,6 @@ const templates = {
   unfilled: (subject: string, date: string) =>
     `Nobody took ${subject} on ${date}. Please arrange it manually.`,
   unknownPartner: 'another volunteer',
-  listSeparator: ' and ',
 } as const;
 
 /** The placeholder values of one request, as seen by one recipient. */
@@ -50,23 +49,21 @@ function placeholdersOf(
   const partnerId = employeeId ? partnerFor(request, employeeId) : null;
   return {
     date: formatDate(request.subject.date),
-    cleanings: jobs
-      .map((job) =>
+    cleanings: formatList(
+      jobs.map((job) =>
         templates.cleaning(
           SLOT_TIMES[job.slot].start,
           SLOT_TIMES[job.slot].end,
           names.customer(job.customerId),
           addresses.get(job.customerId) ?? '',
         ),
-      )
-      .join(templates.listSeparator),
+      ),
+    ),
     partner: partnerId ? names.employee(partnerId) : templates.unknownPartner,
     subject:
       request.subject.kind === 'sick_cover'
         ? templates.sickCover(names.employee(request.subject.absentEmployeeId))
-        : templates.extraWork(
-            jobs.map((job) => names.customer(job.customerId)).join(templates.listSeparator),
-          ),
+        : templates.extraWork(formatList(jobs.map((job) => names.customer(job.customerId)))),
   };
 }
 
@@ -104,11 +101,7 @@ export function messageText(state: AppState, message: Message): string {
     case 'acceptance_rejected':
       return templates.acceptanceRejected(date);
     case 'awaiting_approval':
-      return templates.awaitingApproval(
-        message.employeeIds.map(names.employee).join(templates.listSeparator),
-        subject,
-        date,
-      );
+      return templates.awaitingApproval(names.employeeList(message.employeeIds), subject, date);
     case 'unfilled':
       return templates.unfilled(subject, date);
   }

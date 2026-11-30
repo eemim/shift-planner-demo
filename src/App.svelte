@@ -1,6 +1,7 @@
 <script lang="ts">
   import BalancePanel from './components/BalancePanel.svelte';
   import ClockBar from './components/ClockBar.svelte';
+  import EventLog from './components/EventLog.svelte';
   import InboxPanel from './components/InboxPanel.svelte';
   import OfferPanel from './components/OfferPanel.svelte';
   import OrdersPanel from './components/OrdersPanel.svelte';
@@ -23,6 +24,7 @@
   <InboxPanel />
   <ScheduleGrid />
   <BalancePanel />
+  <EventLog />
 </main>
 
 <style>

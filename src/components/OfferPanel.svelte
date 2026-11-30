@@ -1,11 +1,10 @@
 <script lang="ts">
   import { volunteersOf } from '../lib/domain/offerCascade';
   import { approvalWarnings } from '../lib/domain/offerDecisions';
-  import { jobsOfRequest } from '../lib/domain/offerRequests';
   import type { EmployeeId, OfferRequest } from '../lib/domain/types';
   import { displayNamesOf } from '../lib/displayNames';
   import { appStore } from '../lib/state/appStore.svelte';
-  import { formatDate, strings } from '../lib/uiText';
+  import { strings } from '../lib/uiText';
   import ViolationList from './ViolationList.svelte';
 
   const text = strings.offerPanel;
@@ -14,17 +13,8 @@
   const names = $derived(displayNamesOf(appState));
   const requests = $derived(appState.offerRequests);
 
-  function title(request: OfferRequest): string {
-    const date = formatDate(request.subject.date);
-    if (request.subject.kind === 'sick_cover') {
-      return text.sickCoverTitle(names.employee(request.subject.absentEmployeeId), date);
-    }
-    const customers = jobsOfRequest(appState, request).map((job) => names.customer(job.customerId));
-    return text.extraWorkTitle(customers.join(text.listSeparator), date);
-  }
-
   function volunteerNames(request: OfferRequest): string {
-    return volunteersOf(request.cascade).map(names.employee).join(text.listSeparator);
+    return names.employeeList(volunteersOf(request.cascade));
   }
 
   function offerStatusOf(request: OfferRequest, employeeId: EmployeeId): string {
@@ -41,7 +31,7 @@
   {#each requests as request (request.id)}
     {@const cascade = request.cascade}
     <article class="request status-{cascade.status}">
-      <h3>{title(request)}</h3>
+      <h3>{names.offerRequest(request.id)}</h3>
       <p class="status">
         {text.status(cascade.status, cascade.currentGroupIndex + 1, volunteerNames(request))}
         {#if cascade.status === 'offering' && cascade.places > 1}
