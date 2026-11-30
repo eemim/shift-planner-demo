@@ -62,7 +62,7 @@
   {#each cascade.groups as group, index (group.priority)}
     {@const offered = index <= cascade.currentGroupIndex}
     <section class="group" class:current={index === cascade.currentGroupIndex}>
-      <h4>
+      <h4 class="eyebrow">
         {text.group(index + 1, group.priority)}
         {#if !offered}
           <span class="not-offered">· {text.notOffered}</span>
@@ -153,11 +153,8 @@
   }
 
   h4 {
-    margin: 0 0 var(--space-1);
-    font-size: var(--font-size-xs);
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
+    margin-bottom: var(--space-1);
+    color: inherit;
   }
 
   .not-offered {

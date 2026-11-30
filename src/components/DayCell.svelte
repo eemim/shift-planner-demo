@@ -8,7 +8,7 @@
   /** What one employee does on one day: the cleanings and partner, or why they are off. */
   let { day }: { day: PlanDay } = $props();
 
-  const text = strings.scheduleGrid;
+  const text = strings.scheduleView;
 
   const names = $derived(displayNamesOf(appStore.state));
 </script>

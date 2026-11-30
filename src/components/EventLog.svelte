@@ -72,10 +72,6 @@
     animation: slide-in 150ms ease-out;
   }
 
-  dialog::backdrop {
-    background: rgb(0 0 0 / 30%);
-  }
-
   @keyframes slide-in {
     from {
       transform: translateX(100%);

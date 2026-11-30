@@ -27,7 +27,7 @@
   import EditDayDialog from './EditDayDialog.svelte';
   import GenerateOutcome from './GenerateOutcome.svelte';
 
-  const text = strings.scheduleGrid;
+  const text = strings.scheduleView;
   const CONTRACTS = [100, 80, 60] as const;
 
   const appState = $derived(appStore.state);
@@ -153,7 +153,7 @@
         disabled={appStore.solving}
       >
         {appStore.solving
-          ? strings.planCard.solving
+          ? strings.generating.solving
           : text.generateEarly(weeksOf(nextStart, planBlockEnd(nextStart)))}
       </button>
     {/if}
@@ -218,61 +218,59 @@
   <section
     id="schedule-panel"
     role={plans.length > 1 ? 'tabpanel' : undefined}
-    class="schedule"
+    class="table-card"
     class:draft={plan.status === 'draft'}
   >
-    <div class="table-scroll">
-      <table>
-        <thead>
-          <tr>
-            <th scope="col" class="employee-column">{text.employee}</th>
+    <table>
+      <thead>
+        <tr>
+          <th scope="col" class="employee-column">{text.employee}</th>
+          {#each weekDates as date (date)}
+            <th scope="col" class:today={date === appState.today}>
+              {formatShortDate(date)}
+              {#if date === appState.today}
+                <span class="chip chip-accent">{text.today}</span>
+              {/if}
+            </th>
+          {/each}
+        </tr>
+      </thead>
+      <tbody>
+        {#each appState.employees as employee (employee.id)}
+          <tr class="contract-{employee.contractPct}">
+            <th scope="row" class="employee-column">
+              <span class="name">{employee.name}</span>
+              <span class="meta">
+                {formatContract(employee.contractPct)} · {text.hoursThisWeek(
+                  weekHoursOf(employee.id),
+                )}
+              </span>
+            </th>
             {#each weekDates as date (date)}
-              <th scope="col" class:today={date === appState.today}>
-                {formatShortDate(date)}
-                {#if date === appState.today}
-                  <span class="chip chip-accent">{text.today}</span>
+              {@const day = dayOf(employee.id, date)}
+              <td
+                class:today={date === appState.today}
+                class:off={day?.kind === 'off'}
+                class:sick={day?.kind === 'off' && day.reason === 'sick'}
+              >
+                {#if day && editable}
+                  <button
+                    class="cell-button"
+                    onclick={() => {
+                      editing = { employeeId: employee.id, day };
+                    }}
+                  >
+                    <DayCell {day} />
+                  </button>
+                {:else if day}
+                  <DayCell {day} />
                 {/if}
-              </th>
+              </td>
             {/each}
           </tr>
-        </thead>
-        <tbody>
-          {#each appState.employees as employee (employee.id)}
-            <tr class="contract-{employee.contractPct}">
-              <th scope="row" class="employee-column">
-                <span class="name">{employee.name}</span>
-                <span class="meta">
-                  {formatContract(employee.contractPct)} · {text.hoursThisWeek(
-                    weekHoursOf(employee.id),
-                  )}
-                </span>
-              </th>
-              {#each weekDates as date (date)}
-                {@const day = dayOf(employee.id, date)}
-                <td
-                  class:today={date === appState.today}
-                  class:off={day?.kind === 'off'}
-                  class:sick={day?.kind === 'off' && day.reason === 'sick'}
-                >
-                  {#if day && editable}
-                    <button
-                      class="cell-button"
-                      onclick={() => {
-                        editing = { employeeId: employee.id, day };
-                      }}
-                    >
-                      <DayCell {day} />
-                    </button>
-                  {:else if day}
-                    <DayCell {day} />
-                  {/if}
-                </td>
-              {/each}
-            </tr>
-          {/each}
-        </tbody>
-      </table>
-    </div>
+        {/each}
+      </tbody>
+    </table>
   </section>
 
   <footer class="legend">
@@ -365,20 +363,8 @@
     padding: 0.25rem 0.6rem;
   }
 
-  .schedule {
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius);
-    background: var(--color-surface);
-    box-shadow: var(--shadow-card);
-    overflow: hidden;
-  }
-
-  .schedule.draft {
+  .table-card.draft {
     border: 2px dashed var(--color-warning-border);
-  }
-
-  .table-scroll {
-    overflow-x: auto;
   }
 
   table {

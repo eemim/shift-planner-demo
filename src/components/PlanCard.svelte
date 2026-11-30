@@ -102,7 +102,7 @@
   {:else if task.kind === 'plan_next_block'}
     <div class="buttons">
       <button class="button-primary" onclick={generate} disabled={appStore.solving}>
-        {appStore.solving ? text.solving : text.generate}
+        {appStore.solving ? strings.generating.solving : strings.generating.button}
       </button>
     </div>
   {:else}
@@ -111,7 +111,7 @@
         {text.approve}
       </button>
       <button onclick={generate} disabled={appStore.solving}>
-        {appStore.solving ? text.solving : text.generateAgain}
+        {appStore.solving ? strings.generating.solving : text.generateAgain}
       </button>
     </div>
   {/if}

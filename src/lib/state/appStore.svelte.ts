@@ -29,7 +29,7 @@ import { loadState, saveState, type KeyValueStorage } from './persistence';
 export type PlanSolver = (input: PlanInput) => Promise<PlanResult>;
 
 /**
- * What the last "Generate schedule" led to, shown next to the plan actions. Not part of
+ * What the last "Generate schedule" led to, shown on the schedule card. Not part of
  * `AppState`: it describes this session's last button press, not the company's data.
  */
 export type GenerateOutcome =
@@ -118,7 +118,7 @@ export class AppStore {
     this.#update(offerExtraWork(this.state, orderId));
   };
 
-  /** A worker answers an offer in their inbox ("view as" in the demo). */
+  /** A worker answers an offer; in the demo the office clicks the reply on the offer card. */
   respondToOffer = (requestId: OfferRequestId, employeeId: EmployeeId, response: OfferResponse) => {
     this.#update(respondToOfferRequest(this.state, requestId, employeeId, response));
   };

@@ -183,8 +183,6 @@ export const strings = {
     draftBody: (version: number, createdAt: string) =>
       `Version ${String(version)}, generated ${createdAt}. Click a day in the schedule to edit it.`,
     generateAgain: 'Generate again',
-    generate: 'Generate schedule',
-    solving: 'Generating…',
     approve: 'Approve',
     draftViolations: (count: number) =>
       count === 1
@@ -197,6 +195,10 @@ export const strings = {
     regenerateAnyway: 'Replace the draft',
     ordersMissingFromDraft: (orders: string) =>
       `Arrived after this draft was generated: ${orders}. Generate again to include them.`,
+  },
+  generating: {
+    button: 'Generate schedule',
+    solving: 'Generating…',
     outcome: {
       planned: 'A new draft was generated.',
       plannedNotProven:
@@ -224,7 +226,7 @@ export const strings = {
     balances: 'Balances',
     orders: 'Orders',
   },
-  scheduleGrid: {
+  scheduleView: {
     empty: 'No schedule yet. Generate the first three weeks from the To-do column.',
     status: { draft: 'Draft', approved: 'Approved' } satisfies Record<PlanStatus, string>,
     approvedInfo: (approvedAt: string) =>

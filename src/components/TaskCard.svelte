@@ -16,7 +16,7 @@
 </script>
 
 <article class="card task tone-{tone}">
-  <p class="label">{label}</p>
+  <p class="eyebrow label">{label}</p>
   <h3>{title}</h3>
   {@render children()}
 </article>
@@ -39,11 +39,6 @@
   }
 
   .label {
-    margin: 0;
-    font-size: var(--font-size-xs);
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
     color: var(--tone);
   }
 

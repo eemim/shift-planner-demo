@@ -102,7 +102,7 @@
 >
   <header>
     <div>
-      <p class="kicker">{text.kicker}</p>
+      <p class="eyebrow kicker">{text.kicker}</p>
       <h2 id="edit-day-title">
         {text.title(names.employee(employeeId), formatShortDate(day.date))}
       </h2>
@@ -119,7 +119,7 @@
   </header>
 
   <div class="current">
-    <span class="current-label">{text.current}</span>
+    <span class="eyebrow">{text.current}</span>
     <div><DayCell {day} /></div>
   </div>
 
@@ -215,10 +215,6 @@
     box-shadow: 0 12px 32px rgb(31 35 40 / 20%);
   }
 
-  dialog::backdrop {
-    background: rgb(0 0 0 / 30%);
-  }
-
   header,
   .current,
   section,
@@ -235,11 +231,6 @@
   }
 
   .kicker {
-    margin: 0;
-    font-size: var(--font-size-xs);
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
     color: var(--color-warning);
   }
 
@@ -262,13 +253,6 @@
     border-radius: var(--radius-small);
     background: var(--color-surface-subtle);
     font-size: var(--font-size-sm);
-  }
-
-  .current-label {
-    font-size: var(--font-size-xs);
-    font-weight: 600;
-    text-transform: uppercase;
-    color: var(--color-text-muted);
   }
 
   section + section {

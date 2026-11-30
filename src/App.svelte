@@ -1,7 +1,7 @@
 <script lang="ts">
   import BalancePanel from './components/BalancePanel.svelte';
   import OrdersPanel from './components/OrdersPanel.svelte';
-  import ScheduleGrid from './components/ScheduleGrid.svelte';
+  import ScheduleView from './components/ScheduleView.svelte';
   import TodoPanel from './components/TodoPanel.svelte';
   import TopBar from './components/TopBar.svelte';
   import { strings } from './lib/uiText';
@@ -34,7 +34,7 @@
     </div>
     <div id="view-panel" role="tabpanel" aria-labelledby="tab-{view}">
       {#if view === 'schedule'}
-        <ScheduleGrid />
+        <ScheduleView />
       {:else if view === 'balances'}
         <BalancePanel />
       {:else}

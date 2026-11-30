@@ -1,9 +1,9 @@
 <script lang="ts">
+  // The result of the last "Generate", kept in the store; nothing shows before the first.
   import { appStore } from '../lib/state/appStore.svelte';
   import { strings } from '../lib/uiText';
 
-  /** The result of the last "Generate", from the store; nothing before the first one. */
-  const text = strings.planCard;
+  const text = strings.generating;
 
   const outcome = $derived(appStore.generateOutcome);
 </script>

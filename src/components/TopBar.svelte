@@ -19,7 +19,7 @@
 
   <section class="clock" aria-label={text.label}>
     <div class="today">
-      <span class="label">{text.label}</span>
+      <span class="eyebrow label">{text.label}</span>
       <strong class="date">{formatDate(today)}</strong>
       <span class="week">
         <span class="chip chip-accent">{formatDemoWeek(appStore.state.periodStart, today)}</span>
@@ -97,11 +97,6 @@
 
   .label {
     grid-column: 1 / -1;
-    font-size: var(--font-size-xs);
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--color-text-muted);
   }
 
   .date {

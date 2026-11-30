@@ -178,6 +178,21 @@ select {
   background: var(--color-danger);
 }
 
+/* Eyebrow: a small uppercase label above a title or value. */
+.eyebrow {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-muted);
+}
+
+/* Every modal dialog dims the page behind it. */
+dialog::backdrop {
+  background: rgb(0 0 0 / 30%);
+}
+
 /* Cards: a bordered surface that groups one topic. */
 .card {
   padding: var(--space-3) var(--space-4);
