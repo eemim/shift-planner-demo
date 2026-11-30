@@ -84,6 +84,11 @@ function withStatus(
   };
 }
 
+/** The workers who accepted and are not rejected: the volunteers the office decides on. */
+export function volunteersOf(cascade: OfferCascade): EmployeeId[] {
+  return employeeIdsWith(cascade, 'accepted');
+}
+
 /** Offers the next group, or gives up when there is none. */
 function offerNextGroup(cascade: OfferCascade): CascadeStep {
   const groupIndex = cascade.currentGroupIndex + 1;

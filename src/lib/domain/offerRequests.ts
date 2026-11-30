@@ -12,6 +12,7 @@ import {
   respondToOffer,
   type CascadeEvent,
   type CascadeStep,
+  volunteersOf,
   type OfferResponse,
 } from './offerCascade';
 import type {
@@ -79,7 +80,11 @@ function messagesFor(
 }
 
 /** Stores the step's cascade in the request, and logs and announces its events. */
-function applyCascadeStep(state: AppState, requestId: OfferRequestId, step: CascadeStep): AppState {
+export function applyCascadeStep(
+  state: AppState,
+  requestId: OfferRequestId,
+  step: CascadeStep,
+): AppState {
   const updated: AppState = {
     ...state,
     offerRequests: state.offerRequests.map((request) =>
@@ -139,9 +144,5 @@ export function respondToOfferRequest(
  */
 export function partnerFor(request: OfferRequest, employeeId: EmployeeId): EmployeeId | null {
   if (request.subject.kind === 'sick_cover') return request.subject.partnerId;
-  return (
-    request.cascade.offers.find(
-      (offer) => offer.status === 'accepted' && offer.employeeId !== employeeId,
-    )?.employeeId ?? null
-  );
+  return volunteersOf(request.cascade).find((volunteer) => volunteer !== employeeId) ?? null;
 }

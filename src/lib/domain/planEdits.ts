@@ -5,9 +5,9 @@
 // rules don't. Instead the draft is checked with the shared validator, so the office sees
 // what an edit breaks before and after applying it.
 import type { IsoDate } from './dates';
-import { assignmentsWithStatus, draftPlan, jobsOfPlan } from './plans';
+import { assignmentsWithStatus, draftPlan, jobsOfPlan, planViolations } from './plans';
 import type { AppState, Assignment, EmployeeId, Job, JobId, Pair } from './types';
-import { validateSchedule, type ScheduleViolation } from './validator';
+import type { ScheduleViolation } from './validator';
 
 export type DraftEdit =
   /**
@@ -102,17 +102,8 @@ export function draftPairsOn(state: AppState, date: IsoDate): Pair[] {
   return [...pairsByKey.values()];
 }
 
-/**
- * Every hard rule the draft breaks. Blocks never overlap, so the draft's weeks hold no
- * approved work and the draft can be checked on its own.
- */
+/** Every hard rule the draft breaks; see `planViolations`. */
 export function draftViolations(state: AppState): ScheduleViolation[] {
   const draft = draftPlan(state);
-  if (!draft) return [];
-  return validateSchedule({
-    employees: state.employees,
-    jobs: jobsOfPlan(state, draft),
-    assignments: assignmentsWithStatus(state, 'draft'),
-    absences: state.absences,
-  });
+  return draft ? planViolations(state, draft) : [];
 }
