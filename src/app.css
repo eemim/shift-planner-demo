@@ -1,8 +1,60 @@
+/*
+ * Design tokens and shared styles. Components use these variables and classes instead of
+ * their own colours, so the app has one visual language.
+ */
 :root {
+  /* Neutral */
+  --color-text: #1f2328;
+  --color-text-muted: #59636e;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #f6f8fa;
+  --color-border: #d0d7de;
+  --color-border-subtle: #e1e5ea;
+  --color-border-strong: #8c959f;
+  --color-on-fill: #ffffff;
+
+  /* Semantic: each with a strong tone, a subtle background and a border. */
+  --color-accent: #0969da;
+  --color-accent-hover: #0757b8;
+  --color-accent-subtle: #ddf4ff;
+  --color-accent-border: #54aeff;
+  --color-success: #1a7f37;
+  --color-success-subtle: #dafbe1;
+  --color-success-border: #4ac26b;
+  --color-warning: #9a6700;
+  --color-warning-subtle: #fff8c5;
+  --color-warning-border: #d4a72c;
+  --color-danger: #cf222e;
+  --color-danger-hover: #a40e26;
+  --color-danger-text: #82071e;
+  --color-danger-subtle: #ffebe9;
+  --color-danger-border: #ff8182;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+
+  --radius-small: 4px;
+  --radius: 8px;
+  --radius-pill: 999px;
+
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-base: 1rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.5rem;
+
+  --shadow-card: 0 1px 2px rgb(31 35 40 / 8%), 0 1px 3px rgb(31 35 40 / 6%);
+  --focus-ring: 0 0 0 3px rgb(9 105 218 / 35%);
+
   font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+  font-size: 16px;
   line-height: 1.5;
-  color: #1f2328;
-  background: #ffffff;
+  color: var(--color-text);
+  background: var(--color-surface);
 }
 
 body {
@@ -10,7 +62,133 @@ body {
 }
 
 main {
-  padding: 1.5rem 2rem;
+  padding: var(--space-5) var(--space-6);
+}
+
+/* Buttons: secondary by default; one primary action per area. */
+button {
+  padding: 0.35rem 0.9rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+  background: var(--color-surface-subtle);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--color-border-strong);
+}
+
+button:focus-visible,
+select:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+button.button-primary {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-fill);
+}
+
+button.button-primary:hover:not(:disabled) {
+  border-color: var(--color-accent-hover);
+  background: var(--color-accent-hover);
+}
+
+button.button-danger {
+  border-color: var(--color-danger);
+  background: var(--color-danger);
+  color: var(--color-on-fill);
+}
+
+button.button-danger:hover:not(:disabled) {
+  border-color: var(--color-danger-hover);
+  background: var(--color-danger-hover);
+}
+
+select {
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-size-sm);
+}
+
+/* Callouts: a message box in one of the semantic tones. */
+.callout {
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid;
+  border-left-width: 4px;
+  border-radius: var(--radius);
+}
+
+.callout-info {
+  border-color: var(--color-accent-border);
+  background: var(--color-accent-subtle);
+}
+
+.callout-success {
+  border-color: var(--color-success-border);
+  background: var(--color-success-subtle);
+}
+
+.callout-warning {
+  border-color: var(--color-warning-border);
+  background: var(--color-warning-subtle);
+}
+
+.callout-danger {
+  border-color: var(--color-danger-border);
+  background: var(--color-danger-subtle);
+}
+
+/* Chips: a short status label. The text always says the status, not only the colour. */
+.chip {
+  display: inline-block;
+  padding: 0.05rem 0.55rem;
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+  color: var(--color-on-fill);
+  background: var(--color-text-muted);
+}
+
+.chip-accent {
+  background: var(--color-accent);
+}
+
+.chip-success {
+  background: var(--color-success);
+}
+
+.chip-warning {
+  background: var(--color-warning);
+}
+
+.chip-danger {
+  background: var(--color-danger);
+}
+
+/* Cards: a bordered surface that groups one topic. */
+.card {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
 }
 
 /* Contract colours, shared by every table with employee rows. */
@@ -29,15 +207,22 @@ main {
 /* Plain data tables (balances, orders). The schedule grid has its own, denser style. */
 .data-table {
   border-collapse: collapse;
-  font-size: 0.85rem;
+  font-size: var(--font-size-sm);
 }
 
 .data-table th,
 .data-table td {
-  padding: 0.3rem 0.6rem;
-  border: 1px solid #d8dee4;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--color-border-subtle);
 }
 
 .data-table thead th {
-  background: #f6f8fa;
+  border-bottom: 2px solid var(--color-border);
+  background: var(--color-surface-subtle);
+  font-weight: 600;
+  text-align: left;
+}
+
+.data-table tbody tr:hover {
+  background: var(--color-surface-subtle);
 }

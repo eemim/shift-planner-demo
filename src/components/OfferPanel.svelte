@@ -30,7 +30,11 @@
   {/if}
   {#each requests as request (request.id)}
     {@const cascade = request.cascade}
-    <article class="request status-{cascade.status}">
+    <article
+      class="card request"
+      class:needs-office={cascade.status === 'awaiting_approval' || cascade.status === 'unfilled'}
+      class:done={cascade.status === 'approved'}
+    >
       <h3>{names.offerRequest(request.id)}</h3>
       <p class="status">
         {text.status(cascade.status, cascade.currentGroupIndex + 1, volunteerNames(request))}
@@ -52,7 +56,7 @@
       {#if cascade.status === 'awaiting_approval'}
         {@const warnings = approvalWarnings(appState, request.id)}
         {#if warnings.length > 0}
-          <div class="warnings" role="status">
+          <div class="callout callout-warning" role="status">
             {text.warnings}
             <ViolationList violations={warnings} />
           </div>
@@ -61,6 +65,7 @@
         {/if}
         <div class="buttons">
           <button
+            class="button-primary"
             onclick={() => {
               appStore.approveOffer(request.id);
             }}
@@ -82,44 +87,41 @@
 
 <style>
   .offer-panel {
-    margin-top: 1.5rem;
+    margin-top: var(--space-5);
     max-width: 60rem;
   }
 
   .empty,
   .offer-status {
-    color: #59636e;
+    color: var(--color-text-muted);
   }
 
   .request {
-    padding: 0.5rem 1rem;
-    margin-bottom: 0.75rem;
-    border: 1px solid #d0d7de;
-    border-radius: 6px;
+    margin-bottom: var(--space-3);
   }
 
   .request h3 {
-    margin: 0.25rem 0;
-    font-size: 1rem;
+    margin: var(--space-1) 0;
+    font-size: var(--font-size-base);
   }
 
   .status {
-    margin: 0.25rem 0;
+    margin: var(--space-1) 0;
   }
 
   /* Requests the office has to act on stand out. */
-  .status-awaiting_approval,
-  .status-unfilled {
-    border-color: #d4a72c;
-    background: #fff8c5;
+  .needs-office {
+    border-color: var(--color-warning-border);
+    border-left: 4px solid var(--color-warning-border);
   }
 
-  .status-approved {
-    color: #59636e;
+  .done {
+    color: var(--color-text-muted);
+    box-shadow: none;
   }
 
   .groups {
-    margin: 0.25rem 0;
+    margin: var(--space-1) 0;
     padding-left: 1.25rem;
   }
 
@@ -127,13 +129,9 @@
     font-weight: 600;
   }
 
-  .warnings {
-    color: #82071e;
-  }
-
   .buttons {
     display: flex;
-    gap: 0.5rem;
-    margin: 0.5rem 0;
+    gap: var(--space-2);
+    margin: var(--space-2) 0;
   }
 </style>

@@ -32,7 +32,7 @@
             <th scope="row">
               {names.customer(order.customerId)}
               {#if order.orderedAt === appState.today}
-                <span class="new">{text.new}</span>
+                <span class="chip chip-accent">{text.new}</span>
               {/if}
             </th>
             <td>{text.cleaningTime(formatDate(order.date), order.slot)}</td>
@@ -41,6 +41,7 @@
               {#if canOfferExtraWork(appState, order.id)}
                 {text.statusLabel(status)}
                 <button
+                  class="button-primary"
                   onclick={() => {
                     appStore.offerExtraWork(order.id);
                   }}
@@ -62,11 +63,11 @@
 
 <style>
   .orders-panel {
-    margin-top: 1.5rem;
+    margin-top: var(--space-5);
   }
 
   .empty {
-    color: #59636e;
+    color: var(--color-text-muted);
   }
 
   th {
@@ -74,23 +75,17 @@
   }
 
   .status button {
-    margin-left: 0.5rem;
+    margin-left: var(--space-2);
   }
 
-  .new {
-    margin-left: 0.4rem;
-    padding: 0 0.4rem;
-    border-radius: 999px;
-    background: #0969da;
-    color: #ffffff;
-    font-size: 0.75rem;
-    font-weight: 600;
+  .chip {
+    margin-left: var(--space-2);
   }
 
   /* Statuses the office has to act on stand out. */
   .status-missing_from_draft .status,
   .status-extra_work .status {
-    background: #fff8c5;
+    background: var(--color-warning-subtle);
     font-weight: 600;
   }
 </style>

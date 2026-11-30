@@ -81,7 +81,7 @@
 
   .description {
     margin-top: 0;
-    color: #59636e;
+    color: var(--color-text-muted);
   }
 
   .table-scroll {
@@ -105,7 +105,7 @@
   .sub {
     display: block;
     font-weight: 400;
-    color: #59636e;
+    color: var(--color-text-muted);
   }
 
   .number {
@@ -114,12 +114,12 @@
   }
 
   .current {
-    background: #ddf4ff;
+    background: var(--color-accent-subtle);
   }
 
   .negative {
-    color: #82071e;
-    background: #ffebe9;
+    color: var(--color-danger-text);
+    background: var(--color-danger-subtle);
     font-weight: 600;
   }
 </style>

@@ -34,6 +34,6 @@
   .violations {
     margin: 0.25rem 0 0;
     padding-left: 1.25rem;
-    color: #82071e;
+    color: var(--color-danger-text);
   }
 </style>

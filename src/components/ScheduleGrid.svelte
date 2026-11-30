@@ -107,7 +107,13 @@
       <table>
         <caption>
           {text.caption(formatPlanWeeks(appState.periodStart, plan.startDate, plan.endDate))}
-          <span class="badge">{text.status[plan.status]}</span>
+          <span
+            class="chip"
+            class:chip-success={plan.status === 'approved'}
+            class:chip-warning={plan.status === 'draft'}
+          >
+            {text.status[plan.status]}
+          </span>
           {#if editable}
             <span class="hint">{strings.editDialog.hint}</span>
           {/if}
@@ -174,9 +180,9 @@
   .empty {
     margin-top: 1rem;
     padding: 1rem;
-    border: 1px dashed #d0d7de;
+    border: 1px dashed var(--color-border);
     border-radius: 6px;
-    color: #59636e;
+    color: var(--color-text-muted);
   }
 
   .tabs {
@@ -187,13 +193,13 @@
 
   .tabs button {
     padding: 0.3rem 0.8rem;
-    border: 1px solid #d0d7de;
+    border: 1px solid var(--color-border);
     border-bottom: none;
     border-radius: 6px 6px 0 0;
-    background: #f6f8fa;
+    background: var(--color-surface-subtle);
     font: inherit;
     font-size: 0.85rem;
-    color: #59636e;
+    color: var(--color-text-muted);
     cursor: pointer;
   }
 
@@ -202,8 +208,8 @@
   }
 
   .tabs button[aria-selected='true'] {
-    background: #ffffff;
-    color: #1f2328;
+    background: var(--color-surface);
+    color: var(--color-text);
     font-weight: 600;
   }
 
@@ -213,13 +219,13 @@
 
   .schedule {
     margin-top: 1rem;
-    border: 2px solid #1f883d;
+    border: 2px solid var(--color-success);
     border-radius: 6px;
   }
 
   .schedule.draft {
     border-style: dashed;
-    border-color: #9a6700;
+    border-color: var(--color-warning);
   }
 
   .table-scroll {
@@ -239,30 +245,21 @@
     font-size: 1rem;
   }
 
-  .badge {
-    margin-left: 0.5rem;
-    padding: 0.1rem 0.5rem;
-    border-radius: 999px;
-    font-size: 0.75rem;
-    font-weight: 500;
-    color: #ffffff;
-    background: #1f883d;
-  }
-
-  .draft .badge {
-    background: #9a6700;
+  caption .chip {
+    margin-left: var(--space-2);
+    vertical-align: middle;
   }
 
   th,
   td {
     padding: 0.25rem 0.4rem;
-    border: 1px solid #d8dee4;
+    border: 1px solid var(--color-border-subtle);
     vertical-align: top;
     white-space: nowrap;
   }
 
   thead th {
-    background: #f6f8fa;
+    background: var(--color-surface-subtle);
   }
 
   tbody th {
@@ -273,32 +270,32 @@
   .contract {
     display: block;
     font-weight: 400;
-    color: #59636e;
+    color: var(--color-text-muted);
   }
 
   .week-start {
-    border-left: 2px solid #8c959f;
+    border-left: 2px solid var(--color-border-strong);
   }
 
   .today {
-    background: #ddf4ff;
+    background: var(--color-accent-subtle);
   }
 
   .off {
-    color: #59636e;
-    background: #f6f8fa;
+    color: var(--color-text-muted);
+    background: var(--color-surface-subtle);
   }
 
   .sick {
-    color: #82071e;
-    background: #ffebe9;
+    color: var(--color-danger-text);
+    background: var(--color-danger-subtle);
   }
 
   .hint {
     margin-left: 0.75rem;
     font-weight: 400;
     font-size: 0.85rem;
-    color: #59636e;
+    color: var(--color-text-muted);
   }
 
   .cell-button {
@@ -315,17 +312,17 @@
 
   .cell-button:hover,
   .cell-button:focus-visible {
-    outline: 2px solid #9a6700;
+    outline: 2px solid var(--color-warning);
     outline-offset: 2px;
   }
 
   .partner {
-    color: #59636e;
+    color: var(--color-text-muted);
     font-style: italic;
   }
 
   .partner-sick {
-    color: #82071e;
+    color: var(--color-danger-text);
     font-weight: 600;
   }
 </style>

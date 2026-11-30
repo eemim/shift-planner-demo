@@ -55,10 +55,11 @@
     <h3>{text.openOffers}</h3>
     <ul class="offers">
       {#each openOffers as request (request.id)}
-        <li>
+        <li class="callout callout-warning">
           <p>{offerText(appState, request, viewedEmployee)}</p>
           <div class="buttons">
             <button
+              class="button-primary"
               onclick={() => {
                 answer(request.id, viewedEmployee, true);
               }}
@@ -95,18 +96,18 @@
 
 <style>
   .inbox-panel {
-    margin-top: 1.5rem;
+    margin-top: var(--space-5);
     max-width: 60rem;
   }
 
   .help,
   .empty,
   .date {
-    color: #59636e;
+    color: var(--color-text-muted);
   }
 
   select {
-    margin-left: 0.5rem;
+    margin-left: var(--space-2);
   }
 
   ul {
@@ -115,28 +116,24 @@
   }
 
   .offers li {
-    padding: 0.5rem 0.75rem;
-    margin-bottom: 0.5rem;
-    border: 1px solid #d4a72c;
-    border-radius: 6px;
-    background: #fff8c5;
+    margin-bottom: var(--space-2);
   }
 
   .offers p {
-    margin: 0 0 0.5rem;
+    margin: 0 0 var(--space-2);
   }
 
   .buttons {
     display: flex;
-    gap: 0.5rem;
+    gap: var(--space-2);
   }
 
   .messages li {
     padding: 0.3rem 0;
-    border-bottom: 1px solid #d8dee4;
+    border-bottom: 1px solid var(--color-border-subtle);
   }
 
   .date {
-    margin-right: 0.5rem;
+    margin-right: var(--space-2);
   }
 </style>

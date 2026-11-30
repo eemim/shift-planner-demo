@@ -114,7 +114,12 @@
   {/if}
 
   {#if edit}
-    <div class="preview" class:broken={previewViolations.length > 0} role="status">
+    <div
+      class="callout preview"
+      class:callout-success={previewViolations.length === 0}
+      class:callout-danger={previewViolations.length > 0}
+      role="status"
+    >
       {#if previewViolations.length === 0}
         {text.noRuleBroken}
       {:else}
@@ -125,7 +130,7 @@
   {/if}
 
   <div class="buttons">
-    <button onclick={apply} disabled={!edit}>
+    <button class="button-primary" onclick={apply} disabled={!edit}>
       {previewViolations.length > 0 ? text.applyAnyway : text.apply}
     </button>
     <button
@@ -141,9 +146,10 @@
 <style>
   dialog {
     max-width: 32rem;
-    border: 1px solid #d0d7de;
-    border-radius: 8px;
-    padding: 1rem 1.25rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    padding: var(--space-4) var(--space-5);
+    box-shadow: var(--shadow-card);
   }
 
   dialog::backdrop {
@@ -155,40 +161,31 @@
   }
 
   h4 {
-    margin: 1rem 0 0.25rem;
+    margin: var(--space-4) 0 var(--space-1);
   }
 
   .help {
-    margin: 0 0 0.5rem;
-    color: #59636e;
-    font-size: 0.9rem;
+    margin: 0 0 var(--space-2);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
   }
 
   label {
     display: block;
-    margin-bottom: 0.5rem;
+    margin-bottom: var(--space-2);
   }
 
   select {
-    margin-left: 0.5rem;
+    margin-left: var(--space-2);
   }
 
   .preview {
-    margin-top: 1rem;
-    padding: 0.5rem 0.75rem;
-    border: 1px solid #4ac26b;
-    border-radius: 6px;
-    background: #dafbe1;
-  }
-
-  .preview.broken {
-    border-color: #d1242f;
-    background: #ffebe9;
+    margin-top: var(--space-4);
   }
 
   .buttons {
     display: flex;
-    gap: 0.5rem;
-    margin-top: 1rem;
+    gap: var(--space-2);
+    margin-top: var(--space-4);
   }
 </style>

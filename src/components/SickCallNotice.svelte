@@ -12,7 +12,7 @@
 </script>
 
 {#each reports as report (report.id)}
-  <p class="sick-call" role="status">
+  <p class="callout callout-danger sick-call" role="status">
     {text.reported(
       names.employee(report.employeeId),
       formatList(report.dates.map(formatShortDate)),
@@ -23,11 +23,7 @@
 
 <style>
   .sick-call {
-    padding: 0.5rem 1rem;
-    border: 1px solid #ff8182;
-    border-left-width: 6px;
-    border-radius: 6px;
-    background: #ffebe9;
+    margin: var(--space-3) 0 0;
     font-weight: 600;
   }
 </style>

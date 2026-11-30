@@ -16,7 +16,7 @@
   <h1>{strings.appTitle}</h1>
   <p>{strings.appSubtitle}</p>
   {#if !appStore.storageAvailable}
-    <p class="notice" role="status">{strings.storageUnavailable}</p>
+    <p class="callout callout-warning" role="status">{strings.storageUnavailable}</p>
   {/if}
   <ClockBar />
   <SickCallNotice />
@@ -28,12 +28,3 @@
   <BalancePanel />
   <EventLog />
 </main>
-
-<style>
-  .notice {
-    padding: 0.5rem 1rem;
-    border: 1px solid #d4a72c;
-    border-radius: 6px;
-    background: #fff8c5;
-  }
-</style>

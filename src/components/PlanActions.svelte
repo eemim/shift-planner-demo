@@ -67,7 +67,7 @@
   <h2 id="plan-actions-heading">{text.heading}</h2>
 
   {#if reminder}
-    <p class="reminder" role="status">
+    <p class="callout callout-info reminder" role="status">
       {(reminder.draftWaiting ? text.reminderDraftWaiting : text.reminder)(
         demoWeek(reminder.startDate),
         demoWeek(reminder.endDate),
@@ -103,20 +103,24 @@
   </ul>
 
   {#if draft && orderMissingFromDraft}
-    <p class="notice" role="status">
+    <p class="callout callout-warning" role="status">
       {text.orderMissingFromDraft(weeksLabel(draft.startDate, draft.endDate))}
     </p>
   {/if}
 
   {#if violations.length > 0}
-    <div class="warnings" role="status">
+    <div class="callout callout-warning" role="status">
       {text.draftViolations(violations.length)}
       <ViolationList {violations} />
     </div>
   {/if}
 
   {#if confirming}
-    <div class="confirm" role="alertdialog" aria-labelledby="confirm-question">
+    <div
+      class="callout callout-warning confirm"
+      role="alertdialog"
+      aria-labelledby="confirm-question"
+    >
       <p id="confirm-question">
         {confirming === 'approve' ? text.confirmApprove : text.confirmRegenerate}
       </p>
@@ -135,17 +139,30 @@
     </div>
   {:else}
     <div class="buttons">
-      <button onclick={generate} disabled={appStore.solving || !canGenerate}>
+      <button
+        class:button-primary={draft === undefined}
+        onclick={generate}
+        disabled={appStore.solving || !canGenerate}
+      >
         {appStore.solving ? text.solving : text.generate}
       </button>
-      <button onclick={approve} disabled={!draft || appStore.solving}>
+      <button
+        class:button-primary={draft !== undefined}
+        onclick={approve}
+        disabled={!draft || appStore.solving}
+      >
         {text.approve}
       </button>
     </div>
   {/if}
 
   {#if outcome}
-    <div class="outcome" class:problem={outcome.kind !== 'planned'} role="status">
+    <div
+      class="callout outcome"
+      class:callout-success={outcome.kind === 'planned'}
+      class:callout-danger={outcome.kind !== 'planned'}
+      role="status"
+    >
       {#if outcome.kind === 'planned'}
         {outcome.provenOptimal ? text.outcome.planned : text.outcome.plannedNotProven}
       {:else if outcome.kind === 'infeasible'}
@@ -168,11 +185,11 @@
 
 <style>
   .plan-actions {
-    margin-top: 1rem;
+    margin-top: var(--space-4);
   }
 
   .status {
-    margin: 0 0 0.75rem;
+    margin: 0 0 var(--space-3);
     padding-left: 1.25rem;
   }
 
@@ -182,48 +199,24 @@
 
   .reminder {
     margin-top: 0;
-    padding: 0.5rem 1rem;
-    border: 1px solid #54aeff;
-    border-left-width: 6px;
-    border-radius: 6px;
-    background: #ddf4ff;
     font-weight: 600;
   }
 
   .buttons {
     display: flex;
-    gap: 0.5rem;
+    gap: var(--space-2);
   }
 
-  .notice,
-  .warnings,
-  .confirm {
-    margin-bottom: 0.75rem;
-    padding: 0.5rem 1rem;
-    border: 1px solid #d4a72c;
-    border-radius: 6px;
-    background: #fff8c5;
-  }
-
-  .notice {
-    margin-top: 0;
+  .callout {
+    margin: 0 0 var(--space-3);
   }
 
   .confirm p {
-    margin: 0 0 0.5rem;
+    margin: 0 0 var(--space-2);
     font-weight: 600;
   }
 
   .outcome {
-    margin-top: 0.75rem;
-    padding: 0.5rem 1rem;
-    border: 1px solid #4ac26b;
-    border-radius: 6px;
-    background: #dafbe1;
-  }
-
-  .outcome.problem {
-    border-color: #d1242f;
-    background: #ffebe9;
+    margin: var(--space-3) 0 0;
   }
 </style>

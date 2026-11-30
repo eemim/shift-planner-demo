@@ -28,17 +28,17 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 0.75rem;
-    padding: 0.75rem 1rem;
-    border: 1px solid #d0d7de;
-    border-radius: 6px;
-    background: #f6f8fa;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-surface-subtle);
   }
 
   .label,
   .week {
-    color: #59636e;
-    margin: 0 0.5rem;
+    color: var(--color-text-muted);
+    margin: 0 var(--space-2);
   }
 
   .label {
@@ -47,10 +47,10 @@
 
   .actions {
     display: flex;
-    gap: 0.5rem;
+    gap: var(--space-2);
   }
 
   .reset {
-    margin-left: 1rem;
+    margin-left: var(--space-4);
   }
 </style>

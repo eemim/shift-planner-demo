@@ -30,9 +30,9 @@
   .event-log {
     margin-top: 1.5rem;
     padding: 0.5rem 1rem;
-    border: 1px solid #d0d7de;
+    border: 1px solid var(--color-border);
     border-radius: 6px;
-    background: #f6f8fa;
+    background: var(--color-surface-subtle);
   }
 
   summary {
@@ -53,7 +53,7 @@
 
   .empty,
   .date {
-    color: #59636e;
+    color: var(--color-text-muted);
   }
 
   .date {
