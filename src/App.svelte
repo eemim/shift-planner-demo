@@ -1,4 +1,5 @@
 <script lang="ts">
+  import BalancePanel from './components/BalancePanel.svelte';
   import ClockBar from './components/ClockBar.svelte';
   import PlanActions from './components/PlanActions.svelte';
   import ScheduleGrid from './components/ScheduleGrid.svelte';
@@ -15,6 +16,7 @@
   <ClockBar />
   <PlanActions />
   <ScheduleGrid />
+  <BalancePanel />
 </main>
 
 <style>

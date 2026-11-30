@@ -4,7 +4,7 @@
   import { planOnDisplay, summarizeStoredPlan } from '../lib/domain/plans';
   import type { EmployeeId } from '../lib/domain/types';
   import { appStore } from '../lib/state/appStore.svelte';
-  import { formatPlanWeeks, formatShortDate, strings } from '../lib/uiText';
+  import { formatContract, formatPlanWeeks, formatShortDate, strings } from '../lib/uiText';
 
   const text = strings.scheduleGrid;
 
@@ -68,7 +68,7 @@
             <tr class="contract-{employee.contractPct}">
               <th scope="row">
                 {employee.name}
-                <span class="contract">{text.contract(employee.contractPct)}</span>
+                <span class="contract">{formatContract(employee.contractPct)}</span>
               </th>
               {#each workdays as date (date)}
                 {@const day = dayOf(employee.id, date)}
@@ -165,25 +165,13 @@
 
   tbody th {
     text-align: left;
-    border-left-width: 6px;
+    border-left: 6px solid var(--contract-colour);
   }
 
   .contract {
     display: block;
     font-weight: 400;
     color: #59636e;
-  }
-
-  .contract-100 th {
-    border-left-color: #0969da;
-  }
-
-  .contract-80 th {
-    border-left-color: #8250df;
-  }
-
-  .contract-60 th {
-    border-left-color: #bf8700;
   }
 
   .week-start {

@@ -12,3 +12,16 @@ body {
 main {
   padding: 1.5rem 2rem;
 }
+
+/* Contract colours, shared by every table with employee rows. */
+.contract-100 {
+  --contract-colour: #0969da;
+}
+
+.contract-80 {
+  --contract-colour: #8250df;
+}
+
+.contract-60 {
+  --contract-colour: #bf8700;
+}

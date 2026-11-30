@@ -1,9 +1,11 @@
-// Plans: storing a generated block as a draft, approving it, and reading stored plans back.
+// Plans: storing a generated block as a draft, approving it, and reading stored plans back
+// (for the schedule, the balances and the next block's planning input).
 //
 // Blocks are appended one after another and never overlap. The block to plan next is the
 // one after the last approved plan, so generating again while a draft exists replaces
 // that draft instead of planning a further block. Approved plans are never changed here,
 // which keeps "only one approved plan covers a date" true by construction.
+import { calculateBalances, levelingPeriodEnd, type EmployeeBalance } from './balance';
 import { addDays, mondayOf, type IsoDate } from './dates';
 import { generateJobs } from './jobs';
 import type { PlanningState } from './planInput';
@@ -81,6 +83,27 @@ export function summarizeStoredPlan(state: AppState, plan: Plan): EmployeePlanSu
     employees: state.employees,
     jobs: generateJobs(state.customers, state.orders, plan.startDate, plan.endDate),
     assignments: assignmentsOfPlans(state, new Set([plan.id])),
+    absences: state.absences,
+  });
+}
+
+/**
+ * Every employee's balance over the leveling period, seen from the simulated today:
+ * approved work counts as done, and the draft counts towards the projection.
+ */
+export function currentBalances(state: AppState): EmployeeBalance[] {
+  return calculateBalances({
+    periodStart: state.periodStart,
+    today: state.today,
+    employees: state.employees,
+    jobs: generateJobs(
+      state.customers,
+      state.orders,
+      state.periodStart,
+      levelingPeriodEnd(state.periodStart),
+    ),
+    approvedAssignments: assignmentsWithStatus(state, 'approved'),
+    draftAssignments: assignmentsWithStatus(state, 'draft'),
     absences: state.absences,
   });
 }

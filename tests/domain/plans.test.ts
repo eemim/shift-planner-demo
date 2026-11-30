@@ -5,6 +5,7 @@ import {
   approvedPlans,
   approvePlan,
   assignmentsWithStatus,
+  currentBalances,
   draftPlan,
   nextBlockStart,
   planningStateOf,
@@ -164,5 +165,31 @@ describe('A stored plan is summarized with its own assignments only', () => {
     expect(summary).toHaveLength(seed.employees.length);
     expect(workdaysOf(PETRI)).toBe(1);
     expect(workdaysOf(TOMMI)).toBe(0);
+  });
+});
+
+describe('Balances count approved work as done and the draft as projected', () => {
+  const petriOf = (state: AppState) =>
+    currentBalances(state).find((balance) => balance.employeeId === PETRI);
+
+  it('starts every employee at 0 hours with their period target', () => {
+    expect(currentBalances(seed).map((balance) => balance.periodTargetHours)).toEqual([
+      225, 225, 225, 225, 225, 225, 180, 180, 135, 135,
+    ]);
+    expect(currentBalances(seed).every((balance) => balance.projectedHours === 0)).toBe(true);
+  });
+
+  it('projects the draft but does not count it as done', () => {
+    const petri = petriOf(storeDraftPlan(seed, BLOCK_1, block1Assignments));
+
+    expect(petri?.hoursToDate).toBe(0);
+    expect(petri?.projectedHours).toBe(4);
+  });
+
+  it('counts approved work on past days as done', () => {
+    const petri = petriOf({ ...approvedBlock1(), today: '2026-10-06' });
+
+    expect(petri?.hoursToDate).toBe(4);
+    expect(petri?.balanceToDate).toBe(4 - 7.5);
   });
 });

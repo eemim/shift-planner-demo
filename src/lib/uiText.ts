@@ -32,6 +32,27 @@ export function formatShortDate(date: IsoDate): string {
   return shortDateFormat.format(toUtcMs(date)).replace(',', '');
 }
 
+const hoursFormat = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 1 });
+const balanceFormat = new Intl.NumberFormat(LOCALE, {
+  maximumFractionDigits: 1,
+  signDisplay: 'exceptZero',
+});
+
+/** E.g. "80%". */
+export function formatContract(contractPct: ContractPct): string {
+  return `${String(contractPct)}%`;
+}
+
+/** E.g. "37.5". */
+export function formatHours(hours: number): string {
+  return hoursFormat.format(hours);
+}
+
+/** E.g. "+4", "-7.5" or "0": a balance always shows its sign. */
+export function formatBalance(hours: number): string {
+  return balanceFormat.format(hours);
+}
+
 /** E.g. "Weeks 1–3": a plan block in demo weeks, counted from the leveling period start. */
 export function formatPlanWeeks(
   periodStart: IsoDate,
@@ -90,7 +111,6 @@ export const strings = {
     caption: (weeks: string) => `Schedule for ${weeks}`,
     status: { draft: 'Draft – not approved yet', approved: 'Approved' },
     employee: 'Employee',
-    contract: (contractPct: ContractPct) => `${String(contractPct)}%`,
     week: (demoWeek: number) => `Week ${String(demoWeek)}`,
     job: (slot: Slot, customerName: string) => `${slot} ${customerName}`,
     partner: (partnerName: string) => `with ${partnerName}`,
@@ -100,5 +120,18 @@ export const strings = {
       leveling: 'Off (leveling)',
       sick: 'Sick',
     } satisfies Record<DayOffReason, string>,
+  },
+  balancePanel: {
+    heading: 'Work-time balance',
+    description:
+      'Planned hours against the contract target, per week and for the 6-week leveling period. Negative means behind target.',
+    employee: 'Employee',
+    contract: 'Contract',
+    week: (demoWeek: number) => `Week ${String(demoWeek)}`,
+    thisWeek: 'this week',
+    period: '6 weeks',
+    plannedOfTarget: (hours: string, target: string) => `${hours} / ${target}`,
+    balanceToDate: 'Balance to date',
+    projectedBalance: 'Projected at period end',
   },
 } as const;
