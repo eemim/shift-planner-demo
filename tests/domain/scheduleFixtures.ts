@@ -2,7 +2,15 @@
 // jobs and assignments. Demo week 1 starts on Mon 2026-10-05.
 import type { IsoDate } from '../../src/lib/domain/dates';
 import { jobId } from '../../src/lib/domain/jobs';
-import type { Assignment, Employee, EmployeeId, Job, Slot } from '../../src/lib/domain/types';
+import type {
+  Assignment,
+  Customer,
+  Employee,
+  EmployeeId,
+  Job,
+  Slot,
+  Weekday,
+} from '../../src/lib/domain/types';
 
 export const PETRI = 'emp-01';
 export const JAKE = 'emp-02';
@@ -49,4 +57,20 @@ export function combine(...schedules: Schedule[]): Schedule {
     jobs: schedules.flatMap((schedule) => schedule.jobs),
     assignments: schedules.flatMap((schedule) => schedule.assignments),
   };
+}
+
+/** `perSlot` weekly customers in every slot of the week, e.g. `cust-1AM-1` on Mondays. */
+export function weeklyCustomersInEverySlot(perSlot: number): Customer[] {
+  return ([1, 2, 3, 4, 5] as Weekday[]).flatMap((weekday) =>
+    (['AM', 'PM'] as const).flatMap((slot) =>
+      Array.from({ length: perSlot }, (_, number) => ({
+        id: `cust-${String(weekday)}${slot}-${String(number + 1)}`,
+        name: 'Virtanen',
+        address: 'osoite_example1',
+        frequency: 'weekly' as const,
+        weekday,
+        slot,
+      })),
+    ),
+  );
 }

@@ -6,10 +6,10 @@
 // count the approved and draft plan. On a sick day the worker gets the credited hours
 // instead of any assignment, so the day is neutral whether or not a replacement has
 // taken over the assignments yet.
-import { CLEANING_HOURS, CONTRACTS, LEVELING_PERIOD_WEEKS, WORKDAYS_PER_WEEK } from './constants';
+import { CONTRACTS, LEVELING_PERIOD_WEEKS, WORKDAYS_PER_WEEK } from './constants';
 import { addDays, mondayOf, workdaysInRange, type IsoDate } from './dates';
-import { groupByWorkerDay, toWorkerShifts, workerDayKey } from './workerShifts';
-import type { Absence, Assignment, Employee, EmployeeId, Job } from './types';
+import { groupByWorkerDay, hoursOf, toWorkerShifts, workerDayKey } from './workerShifts';
+import type { Absence, Assignment, ContractPct, Employee, EmployeeId, Job } from './types';
 
 export interface BalanceInput {
   periodStart: IsoDate;
@@ -46,15 +46,20 @@ export function levelingPeriodEnd(periodStart: IsoDate): IsoDate {
   return addDays(mondayOf(periodStart), LEVELING_PERIOD_WEEKS * 7 - 1);
 }
 
+/** The weekly target spread evenly over the workdays: the prorated target of one day. */
+export function dailyTargetHours(contractPct: ContractPct): number {
+  return CONTRACTS[contractPct].weeklyTargetHours / WORKDAYS_PER_WEEK;
+}
+
 /** Cleaning hours per worker and day, keyed by `workerDayKey`. */
 function hoursPerWorkerDay(
   assignments: readonly Assignment[],
   jobs: readonly Job[],
 ): Map<string, number> {
   return new Map(
-    groupByWorkerDay(toWorkerShifts(assignments, jobs)).map(({ employeeId, date, shifts }) => [
-      workerDayKey(employeeId, date),
-      shifts.length * CLEANING_HOURS,
+    groupByWorkerDay(toWorkerShifts(assignments, jobs)).map((workerDay) => [
+      workerDayKey(workerDay.employeeId, workerDay.date),
+      hoursOf(workerDay),
     ]),
   );
 }
@@ -86,7 +91,6 @@ export function calculateBalances(input: BalanceInput): EmployeeBalance[] {
       return sickCredits.get(key) ?? hours ?? 0;
     };
     const weeklyTargetHours = CONTRACTS[employee.contractPct].weeklyTargetHours;
-    const dailyTargetHours = weeklyTargetHours / WORKDAYS_PER_WEEK;
     const periodTargetHours = weeklyTargetHours * LEVELING_PERIOD_WEEKS;
     const hoursToDate = sum(pastDays.map(hoursOn));
     const projectedHours = sum(periodDays.map(hoursOn));
@@ -96,7 +100,7 @@ export function calculateBalances(input: BalanceInput): EmployeeBalance[] {
       employeeId: employee.id,
       periodTargetHours,
       hoursToDate,
-      balanceToDate: hoursToDate - dailyTargetHours * pastDays.length,
+      balanceToDate: hoursToDate - dailyTargetHours(employee.contractPct) * pastDays.length,
       projectedHours,
       projectedBalance: projectedHours - periodTargetHours,
       weeks: [...daysPerWeek].map(([weekStart, days]) => ({

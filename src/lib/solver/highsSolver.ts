@@ -5,12 +5,17 @@ import loadHighs, { type Highs } from 'highs';
 
 export interface MilpSolveOptions {
   timeLimitSeconds: number;
+  /** Stop once the plan is proven within this fraction of the best possible objective. */
+  relativeGap?: number;
 }
 
 export type MilpSolveResult =
   | {
       kind: 'solved';
-      /** False when the time limit stopped the search: the solution is feasible but maybe not optimal. */
+      /**
+       * False when the time limit stopped the search: the solution is feasible but maybe not
+       * optimal. True means optimal within the relative gap.
+       */
       provenOptimal: boolean;
       objectiveValue: number;
       variableValues: Record<string, number>;
@@ -37,6 +42,7 @@ export async function createMilpSolver(locateWasm?: () => string): Promise<MilpS
       const solution = highs.solve(lpModel, {
         output_flag: false,
         time_limit: options.timeLimitSeconds,
+        ...(options.relativeGap === undefined ? {} : { mip_rel_gap: options.relativeGap }),
       });
       return toSolveResult(solution);
     },
