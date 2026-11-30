@@ -22,21 +22,3 @@ function isFor(message: Message, recipient: MessageRecipient): boolean {
 export function inboxOf(state: AppState, recipient: MessageRecipient): Message[] {
   return state.messages.filter((message) => isFor(message, recipient)).toReversed();
 }
-
-/** How many of the recipient's messages are unread. */
-export function unreadCount(state: AppState, recipient: MessageRecipient): number {
-  return state.messages.filter((message) => message.readAt === null && isFor(message, recipient))
-    .length;
-}
-
-/** Marks the recipient's unread messages as read on the simulated today. */
-export function markInboxRead(state: AppState, recipient: MessageRecipient): AppState {
-  const isUnread = (message: Message) => message.readAt === null && isFor(message, recipient);
-  if (!state.messages.some(isUnread)) return state;
-  return {
-    ...state,
-    messages: state.messages.map((message) =>
-      isUnread(message) ? { ...message, readAt: state.today } : message,
-    ),
-  };
-}

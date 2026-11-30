@@ -222,15 +222,15 @@ export const strings = {
     viewAsHelp:
       'The demo stands in for everyone’s phone: switch to a worker to read their messages and answer offers.',
     office: 'Office',
-    option: (name: string, unread: number) =>
-      unread > 0 ? `${name} (${String(unread)} unread)` : name,
+    option: (name: string, openOffers: number) =>
+      openOffers === 0
+        ? name
+        : `${name} (${String(openOffers)} open ${openOffers === 1 ? 'offer' : 'offers'})`,
     openOffers: 'Open offers',
     accept: 'Accept',
     decline: 'Decline',
     messages: 'Messages',
     empty: 'No messages yet.',
-    markAllRead: 'Mark all as read',
-    unread: 'New',
   },
   balancePanel: {
     heading: 'Work-time balance',

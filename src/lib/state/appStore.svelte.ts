@@ -6,7 +6,6 @@
 // Actions are arrow functions so they keep `this` when passed straight to onclick.
 import * as clock from '../domain/clock';
 import { offerExtraWork } from '../domain/extraWork';
-import { markInboxRead } from '../domain/messages';
 import type { OfferResponse } from '../domain/offerCascade';
 import { approveOfferRequest, rejectOfferRequest } from '../domain/offerDecisions';
 import { respondToOfferRequest } from '../domain/offerRequests';
@@ -144,11 +143,6 @@ export class AppStore {
 
   viewAs = (recipient: MessageRecipient) => {
     this.viewer = recipient;
-  };
-
-  markInboxRead = (recipient: MessageRecipient) => {
-    const nextState = markInboxRead(this.state, recipient);
-    if (nextState !== this.state) this.#update(nextState);
   };
 
   #update(nextState: AppState): void {

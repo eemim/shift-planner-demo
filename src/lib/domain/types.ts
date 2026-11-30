@@ -201,7 +201,6 @@ export type Message = {
   recipient: MessageRecipient;
   requestId: OfferRequestId;
   createdAt: IsoDate;
-  readAt: IsoDate | null;
 } & MessageContent;
 
 /** One line in the event log shown to the office. Later pieces add more kinds. */

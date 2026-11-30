@@ -48,7 +48,7 @@ function messagesFor(
   createdAt: IsoDate,
   event: CascadeEvent,
 ): WithoutId<Message>[] {
-  const base = { requestId, createdAt, readAt: null };
+  const base = { requestId, createdAt };
   const toEmployees = (employeeIds: readonly EmployeeId[], content: MessageContent) =>
     employeeIds.map((employeeId): WithoutId<Message> => ({
       ...base,

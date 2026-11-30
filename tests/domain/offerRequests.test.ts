@@ -63,7 +63,7 @@ describe('Opening a request offers the shift to the first priority group', () =>
   it('sends every member of the group an offer message', () => {
     for (const employeeId of [PETRI, JAKE, VEIKKO, LEENA, ANNA]) {
       expect(inboxOf(opened, employee(employeeId))).toEqual([
-        expect.objectContaining({ kind: 'shift_offered', requestId: REQUEST, readAt: null }),
+        expect.objectContaining({ kind: 'shift_offered', requestId: REQUEST }),
       ]);
     }
     expect(inboxOf(opened, employee(TOMMI))).toEqual([]);

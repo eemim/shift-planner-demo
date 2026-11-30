@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { inboxOf, unreadCount } from '../lib/domain/messages';
+  import { inboxOf } from '../lib/domain/messages';
   import { openOffersFor } from '../lib/domain/offerRequests';
   import type { EmployeeId, MessageRecipient } from '../lib/domain/types';
   import { messageText, offerText } from '../lib/messageTemplates';
@@ -12,7 +12,6 @@
   const appState = $derived(appStore.state);
   const viewer = $derived(appStore.viewer);
   const messages = $derived(inboxOf(appState, viewer));
-  const unread = $derived(unreadCount(appState, viewer));
   const viewedEmployee = $derived(viewer.kind === 'employee' ? viewer.employeeId : null);
   const openOffers = $derived(viewedEmployee ? openOffersFor(appState, viewedEmployee) : []);
 
@@ -42,14 +41,11 @@
       }}
     >
       <option value={OFFICE_KEY}>
-        {text.option(text.office, unreadCount(appState, { kind: 'office' }))}
+        {text.office}
       </option>
       {#each appState.employees as employee (employee.id)}
         <option value={employee.id}>
-          {text.option(
-            employee.name,
-            unreadCount(appState, { kind: 'employee', employeeId: employee.id }),
-          )}
+          {text.option(employee.name, openOffersFor(appState, employee.id).length)}
         </option>
       {/each}
     </select>
@@ -86,21 +82,10 @@
   {#if messages.length === 0}
     <p class="empty">{text.empty}</p>
   {:else}
-    {#if unread > 0}
-      <button
-        class="mark-read"
-        onclick={() => {
-          appStore.markInboxRead(viewer);
-        }}
-      >
-        {text.markAllRead}
-      </button>
-    {/if}
     <ul class="messages">
       {#each messages as message (message.id)}
-        <li class:unread={message.readAt === null}>
+        <li>
           <span class="date">{formatShortDate(message.createdAt)}</span>
-          {#if message.readAt === null}<span class="new">{text.unread}</span>{/if}
           {messageText(appState, message)}
         </li>
       {/each}
@@ -151,20 +136,7 @@
     border-bottom: 1px solid #d8dee4;
   }
 
-  .unread {
-    font-weight: 600;
-  }
-
   .date {
     margin-right: 0.5rem;
-  }
-
-  .new {
-    margin-right: 0.4rem;
-    padding: 0 0.4rem;
-    border-radius: 999px;
-    background: #0969da;
-    color: #ffffff;
-    font-size: 0.75rem;
   }
 </style>
