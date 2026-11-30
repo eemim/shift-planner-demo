@@ -63,17 +63,17 @@ export function assignmentsWithStatus(state: AppState, status: PlanStatus): Assi
   );
 }
 
+/** The draft or approved plan whose block contains the date, if any. Blocks never overlap. */
+export function planCovering(state: AppState, date: IsoDate): Plan | undefined {
+  return state.plans.find((plan) => plan.startDate <= date && date <= plan.endDate);
+}
+
 /**
  * The plan the schedule shows first: the draft waiting for approval, else the approved
  * plan running today, else the latest approved plan.
  */
 export function planOnDisplay(state: AppState): Plan | undefined {
-  const published = approvedPlans(state);
-  return (
-    draftPlan(state) ??
-    published.find((plan) => plan.startDate <= state.today && state.today <= plan.endDate) ??
-    published.at(-1)
-  );
+  return draftPlan(state) ?? planCovering(state, state.today) ?? approvedPlans(state).at(-1);
 }
 
 /** Every job in the plan's block. */
