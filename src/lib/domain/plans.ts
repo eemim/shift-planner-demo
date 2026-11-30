@@ -1,0 +1,112 @@
+// Plans: storing a generated block as a draft and approving it.
+//
+// Blocks are appended one after another and never overlap. The block to plan next is the
+// one after the last approved plan, so generating again while a draft exists replaces
+// that draft instead of planning a further block. Approved plans are never changed here,
+// which keeps "only one approved plan covers a date" true by construction.
+import { addDays, mondayOf, type IsoDate } from './dates';
+import type { PlanningState } from './planInput';
+import type { AppState, Assignment, Plan, PlanId, PlanStatus } from './types';
+
+/** The plan dates `storeDraftPlan` needs; a `PlanInput` fits. */
+export interface PlanBlock {
+  startDate: IsoDate;
+  endDate: IsoDate;
+}
+
+function lastApprovedPlan(state: AppState): Plan | undefined {
+  return state.plans
+    .filter((plan) => plan.status === 'approved')
+    .reduce<Plan | undefined>(
+      (latest, plan) => (latest && latest.endDate > plan.endDate ? latest : plan),
+      undefined,
+    );
+}
+
+/** Monday of the block to plan next: the period start, or the day after the last approved plan. */
+export function nextBlockStart(state: AppState): IsoDate {
+  const lastApproved = lastApprovedPlan(state);
+  return lastApproved ? addDays(lastApproved.endDate, 1) : mondayOf(state.periodStart);
+}
+
+/** The draft waiting for approval, if any. There is at most one. */
+export function draftPlan(state: AppState): Plan | undefined {
+  return state.plans.find((plan) => plan.status === 'draft');
+}
+
+/** The assignments of all plans with the given status. */
+export function assignmentsWithStatus(state: AppState, status: PlanStatus): Assignment[] {
+  const planIds = new Set(
+    state.plans.filter((plan) => plan.status === status).map((plan) => plan.id),
+  );
+  return state.assignments
+    .filter((assignment) => planIds.has(assignment.planId))
+    .map(({ jobId, employeeA, employeeB }) => ({ jobId, employeeA, employeeB }));
+}
+
+/** What planning reads from the app state: approved work counts as done. */
+export function planningStateOf(state: AppState): PlanningState {
+  return {
+    periodStart: state.periodStart,
+    employees: state.employees,
+    customers: state.customers,
+    orders: state.orders,
+    approvedAssignments: assignmentsWithStatus(state, 'approved'),
+    absences: state.absences,
+  };
+}
+
+function withoutPlan(state: AppState, planId: PlanId): AppState {
+  return {
+    ...state,
+    plans: state.plans.filter((plan) => plan.id !== planId),
+    assignments: state.assignments.filter((assignment) => assignment.planId !== planId),
+  };
+}
+
+/**
+ * Stores a generated block as the draft, replacing any earlier draft. The block must be
+ * the next one; anything else means the state changed while the plan was being solved.
+ */
+export function storeDraftPlan(
+  state: AppState,
+  block: PlanBlock,
+  assignments: readonly Assignment[],
+): AppState {
+  if (block.startDate !== nextBlockStart(state)) {
+    throw new Error(`Plan block ${block.startDate} is not the next block to plan.`);
+  }
+  const previousDraft = draftPlan(state);
+  const version = (previousDraft?.version ?? 0) + 1;
+  const plan: Plan = {
+    id: `plan-${block.startDate}-v${String(version)}`,
+    version,
+    startDate: block.startDate,
+    endDate: block.endDate,
+    status: 'draft',
+    createdAt: state.today,
+    approvedAt: null,
+  };
+  const base = previousDraft ? withoutPlan(state, previousDraft.id) : state;
+  return {
+    ...base,
+    plans: [...base.plans, plan],
+    assignments: [
+      ...base.assignments,
+      ...assignments.map((assignment) => ({ ...assignment, planId: plan.id })),
+    ],
+  };
+}
+
+/** Publishes the draft on the simulated today. */
+export function approvePlan(state: AppState, planId: PlanId): AppState {
+  if (draftPlan(state)?.id !== planId) {
+    throw new Error(`Plan ${planId} is not the draft.`);
+  }
+  return {
+    ...state,
+    plans: state.plans.map((plan) =>
+      plan.id === planId ? { ...plan, status: 'approved', approvedAt: state.today } : plan,
+    ),
+  };
+}

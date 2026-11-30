@@ -30,6 +30,12 @@ describe('The demo starts on Monday of week 1 with an empty schedule', () => {
     expect(seed.orders).toEqual([]);
     expect(seed.eventLog).toEqual([]);
   });
+
+  it('has no plans, assignments or absences', () => {
+    expect(seed.plans).toEqual([]);
+    expect(seed.assignments).toEqual([]);
+    expect(seed.absences).toEqual([]);
+  });
 });
 
 describe('Seed employees match the contract table', () => {

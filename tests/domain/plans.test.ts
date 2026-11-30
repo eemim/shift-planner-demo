@@ -1,0 +1,119 @@
+import { describe, expect, it } from 'vitest';
+import { advanceOneDay } from '../../src/lib/domain/clock';
+import { buildPlanInput } from '../../src/lib/domain/planInput';
+import {
+  approvePlan,
+  assignmentsWithStatus,
+  draftPlan,
+  nextBlockStart,
+  planningStateOf,
+  storeDraftPlan,
+} from '../../src/lib/domain/plans';
+import { createSeedState } from '../../src/lib/domain/seed';
+import type { AppState, Assignment } from '../../src/lib/domain/types';
+import { assign, JAKE, job, LEENA, PETRI, TOMMI } from './scheduleFixtures';
+
+const BLOCK_1 = { startDate: '2026-10-05', endDate: '2026-10-25' };
+const BLOCK_2 = { startDate: '2026-10-26', endDate: '2026-11-15' };
+
+const block1Assignments: Assignment[] = [assign(job('2026-10-05', 'AM'), PETRI, JAKE)];
+const block2Assignments: Assignment[] = [assign(job('2026-10-26', 'AM'), TOMMI, LEENA)];
+
+const seed = createSeedState();
+
+function approvedBlock1(): AppState {
+  const drafted = storeDraftPlan(seed, BLOCK_1, block1Assignments);
+  return approvePlan(drafted, draftPlan(drafted)?.id ?? '');
+}
+
+describe('The next block follows the last approved plan', () => {
+  it('starts at the leveling period start when nothing is approved', () => {
+    expect(nextBlockStart(seed)).toBe(BLOCK_1.startDate);
+  });
+
+  it('stays on the same block while its plan is only a draft', () => {
+    expect(nextBlockStart(storeDraftPlan(seed, BLOCK_1, block1Assignments))).toBe(
+      BLOCK_1.startDate,
+    );
+  });
+
+  it('moves to the Monday after an approved plan', () => {
+    expect(nextBlockStart(approvedBlock1())).toBe(BLOCK_2.startDate);
+  });
+});
+
+describe('A generated block is stored as a draft', () => {
+  it('stores the plan as draft version 1, created on the simulated today', () => {
+    const today = advanceOneDay(seed).today;
+    const state = storeDraftPlan({ ...seed, today }, BLOCK_1, block1Assignments);
+
+    expect(state.plans).toEqual([
+      {
+        id: 'plan-2026-10-05-v1',
+        version: 1,
+        ...BLOCK_1,
+        status: 'draft',
+        createdAt: today,
+        approvedAt: null,
+      },
+    ]);
+    expect(assignmentsWithStatus(state, 'draft')).toEqual(block1Assignments);
+  });
+
+  it('replaces the earlier draft and its assignments when generated again', () => {
+    const regenerated = [assign(job('2026-10-05', 'AM'), TOMMI, LEENA)];
+    const state = storeDraftPlan(
+      storeDraftPlan(seed, BLOCK_1, block1Assignments),
+      BLOCK_1,
+      regenerated,
+    );
+
+    expect(state.plans.map((plan) => plan.id)).toEqual(['plan-2026-10-05-v2']);
+    expect(assignmentsWithStatus(state, 'draft')).toEqual(regenerated);
+  });
+
+  it('keeps approved plans untouched when the next block is drafted', () => {
+    const state = storeDraftPlan(approvedBlock1(), BLOCK_2, block2Assignments);
+
+    expect(assignmentsWithStatus(state, 'approved')).toEqual(block1Assignments);
+    expect(assignmentsWithStatus(state, 'draft')).toEqual(block2Assignments);
+  });
+
+  it('refuses a block that is not the next one, so blocks never overlap', () => {
+    expect(() => storeDraftPlan(approvedBlock1(), BLOCK_1, block1Assignments)).toThrow();
+    expect(() => storeDraftPlan(seed, BLOCK_2, block2Assignments)).toThrow();
+  });
+});
+
+describe('Approving publishes the draft', () => {
+  it('sets the status to approved, dated on the simulated today', () => {
+    const state = approvedBlock1();
+
+    expect(state.plans[0]?.status).toBe('approved');
+    expect(state.plans[0]?.approvedAt).toBe(seed.today);
+    expect(draftPlan(state)).toBeUndefined();
+  });
+
+  it('refuses a plan that is not the current draft', () => {
+    const state = approvedBlock1();
+
+    expect(() => approvePlan(state, 'plan-2026-10-05-v1')).toThrow();
+    expect(() => approvePlan(seed, 'plan-unknown')).toThrow();
+  });
+});
+
+describe('Planning counts only approved work as done', () => {
+  it('passes approved assignments to planning and leaves drafts out', () => {
+    const state = storeDraftPlan(approvedBlock1(), BLOCK_2, block2Assignments);
+
+    expect(planningStateOf(state).approvedAssignments).toEqual(block1Assignments);
+  });
+
+  it('builds the next block from the app state', () => {
+    const state = approvedBlock1();
+
+    expect(buildPlanInput(planningStateOf(state), nextBlockStart(state)).startDate).toBe(
+      BLOCK_2.startDate,
+    );
+  });
+});
