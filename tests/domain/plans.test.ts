@@ -13,6 +13,7 @@ import {
   planOnDisplay,
   scheduleReminder,
   storeDraftPlan,
+  storedPlans,
   summarizeStoredPlan,
 } from '../../src/lib/domain/plans';
 import { createSeedState } from '../../src/lib/domain/seed';
@@ -252,5 +253,17 @@ describe('Only blocks inside the leveling period can be planned', () => {
 
   it('gives no reminder in week 5, since nothing more can be planned', () => {
     expect(scheduleReminder({ ...approvedBlock2(), today: '2026-11-05' })).toBeNull();
+  });
+});
+
+describe('Stored plans are listed oldest block first', () => {
+  it('lists the published block before the draft of the next one', () => {
+    const drafted = storeDraftPlan(approvedBlock1(), BLOCK_2, block2Assignments);
+    const reversed = { ...drafted, plans: drafted.plans.toReversed() };
+
+    expect(storedPlans(reversed).map((plan) => [plan.startDate, plan.status])).toEqual([
+      [BLOCK_1.startDate, 'approved'],
+      [BLOCK_2.startDate, 'draft'],
+    ]);
   });
 });

@@ -1,8 +1,8 @@
 <script lang="ts">
   import { mondayOf, workdaysInRange, type IsoDate } from '../lib/domain/dates';
   import type { PlanDay } from '../lib/domain/planSummary';
-  import { planOnDisplay, summarizeStoredPlan } from '../lib/domain/plans';
-  import type { EmployeeId } from '../lib/domain/types';
+  import { planOnDisplay, storedPlans, summarizeStoredPlan } from '../lib/domain/plans';
+  import type { EmployeeId, PlanId } from '../lib/domain/types';
   import { displayNamesOf } from '../lib/displayNames';
   import { appStore } from '../lib/state/appStore.svelte';
   import {
@@ -17,7 +17,20 @@
   const text = strings.scheduleGrid;
 
   const appState = $derived(appStore.state);
-  const plan = $derived(planOnDisplay(appState));
+  const plans = $derived(storedPlans(appState));
+  /** Changes when a plan is added, replaced or approved; not when the clock moves. */
+  const plansKey = $derived(plans.map((plan) => `${plan.id}:${plan.status}`).join(','));
+
+  /**
+   * The tab the office picked, remembered with the plans it was picked from. Once a plan
+   * is added, replaced or approved, the grid goes back to the plan to look at first.
+   */
+  let chosenTab = $state.raw<{ planId: PlanId; plansKey: string } | null>(null);
+  const plan = $derived(
+    (chosenTab?.plansKey === plansKey
+      ? plans.find((stored) => stored.id === chosenTab?.planId)
+      : undefined) ?? planOnDisplay(appState),
+  );
   const workdays = $derived(plan ? workdaysInRange(plan.startDate, plan.endDate) : []);
   const weeks = $derived([...Map.groupBy(workdays, (date) => mondayOf(date))]);
   const daysByEmployee = $derived(
@@ -62,7 +75,32 @@
 {#if !plan}
   <p class="empty">{text.empty}</p>
 {:else}
-  <section class="schedule" class:draft={plan.status === 'draft'}>
+  {#if plans.length > 1}
+    <div class="tabs" role="tablist" aria-label={text.tabsLabel}>
+      {#each plans as stored (stored.id)}
+        <button
+          role="tab"
+          aria-selected={stored.id === plan.id}
+          aria-controls="schedule-panel"
+          class:draft={stored.status === 'draft'}
+          onclick={() => {
+            chosenTab = { planId: stored.id, plansKey };
+          }}
+        >
+          {text.tab(
+            formatPlanWeeks(appState.periodStart, stored.startDate, stored.endDate),
+            stored.status,
+          )}
+        </button>
+      {/each}
+    </div>
+  {/if}
+  <section
+    id="schedule-panel"
+    role={plans.length > 1 ? 'tabpanel' : undefined}
+    class="schedule"
+    class:draft={plan.status === 'draft'}
+  >
     <div class="table-scroll">
       <table>
         <caption>
@@ -137,6 +175,38 @@
     border: 1px dashed #d0d7de;
     border-radius: 6px;
     color: #59636e;
+  }
+
+  .tabs {
+    display: flex;
+    gap: 0.25rem;
+    margin-top: 1rem;
+  }
+
+  .tabs button {
+    padding: 0.3rem 0.8rem;
+    border: 1px solid #d0d7de;
+    border-bottom: none;
+    border-radius: 6px 6px 0 0;
+    background: #f6f8fa;
+    font: inherit;
+    font-size: 0.85rem;
+    color: #59636e;
+    cursor: pointer;
+  }
+
+  .tabs button.draft {
+    border-style: dashed;
+  }
+
+  .tabs button[aria-selected='true'] {
+    background: #ffffff;
+    color: #1f2328;
+    font-weight: 600;
+  }
+
+  .tabs + .schedule {
+    margin-top: 0;
   }
 
   .schedule {

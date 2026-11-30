@@ -30,11 +30,14 @@ export interface PlanBlock {
   endDate: IsoDate;
 }
 
+/** Every stored plan, draft and approved, oldest block first. */
+export function storedPlans(state: AppState): Plan[] {
+  return state.plans.toSorted((first, second) => first.startDate.localeCompare(second.startDate));
+}
+
 /** Published plans, oldest block first. */
 export function approvedPlans(state: AppState): ApprovedPlan[] {
-  return state.plans
-    .filter((plan): plan is ApprovedPlan => plan.status === 'approved')
-    .toSorted((first, second) => first.startDate.localeCompare(second.startDate));
+  return storedPlans(state).filter((plan): plan is ApprovedPlan => plan.status === 'approved');
 }
 
 function lastApprovedPlan(state: AppState): ApprovedPlan | undefined {

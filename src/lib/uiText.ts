@@ -3,7 +3,7 @@
 import { toUtcMs, weekNumberInPeriod, type IsoDate } from './domain/dates';
 import type { OrderStatus } from './domain/orderStatus';
 import type { DayOffReason } from './domain/planSummary';
-import type { ContractPct, Slot } from './domain/types';
+import type { ContractPct, PlanStatus, Slot } from './domain/types';
 import type { ScheduleViolation } from './domain/validator';
 import type { InfeasibilityReason } from './solver/infeasibility';
 
@@ -135,6 +135,9 @@ export const strings = {
     empty: 'No schedule yet. Press “Generate schedule” to plan the first three weeks.',
     caption: (weeks: string) => `Schedule for ${weeks}`,
     status: { draft: 'Draft – not approved yet', approved: 'Approved' },
+    tabsLabel: 'Plan blocks',
+    tab: (weeks: string, status: PlanStatus) =>
+      `${weeks} · ${status === 'draft' ? 'draft' : 'approved'}`,
     employee: 'Employee',
     job: (slot: Slot, customerName: string) => `${slot} ${customerName}`,
     partner: (partnerName: string) => `with ${partnerName}`,
