@@ -5,7 +5,7 @@
 // Weekly load: 30 weekly customers (3 per slot) plus 8 biweekly customers per week give
 // 38 cleanings, about 92% of the team's capacity. Each parity leaves two slots with only
 // 3 cleanings; the scripted one-time orders are booked into those slots.
-import { addDays, type IsoDate } from './dates';
+import { dayInWeek, type IsoDate } from './dates';
 import type {
   AppState,
   Customer,
@@ -31,7 +31,7 @@ const FRI = 5;
 
 /** The date of a weekday in demo week 1, 2, 3, … */
 function demoDay(week: number, weekday: Weekday): IsoDate {
-  return addDays(DEMO_START_DATE, (week - 1) * 7 + (weekday - 1));
+  return dayInWeek(DEMO_START_DATE, week, weekday);
 }
 
 const EMPLOYEES: Employee[] = [

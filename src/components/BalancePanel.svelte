@@ -26,7 +26,7 @@
   <h2 id="balance-heading">{text.heading}</h2>
   <p class="description">{text.description}</p>
   <div class="table-scroll">
-    <table>
+    <table class="data-table">
       <thead>
         <tr>
           <th scope="col">{text.employee}</th>
@@ -88,20 +88,12 @@
     overflow-x: auto;
   }
 
-  table {
-    border-collapse: collapse;
-    font-size: 0.85rem;
-  }
-
   th,
   td {
-    padding: 0.3rem 0.6rem;
-    border: 1px solid #d8dee4;
     white-space: nowrap;
   }
 
   thead th {
-    background: #f6f8fa;
     vertical-align: bottom;
   }
 

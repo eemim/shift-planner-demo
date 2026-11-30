@@ -25,3 +25,19 @@ main {
 .contract-60 {
   --contract-colour: #bf8700;
 }
+
+/* Plain data tables (balances, orders). The schedule grid has its own, denser style. */
+.data-table {
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.data-table th,
+.data-table td {
+  padding: 0.3rem 0.6rem;
+  border: 1px solid #d8dee4;
+}
+
+.data-table thead th {
+  background: #f6f8fa;
+}

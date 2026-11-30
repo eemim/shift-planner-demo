@@ -1,8 +1,9 @@
 // All user-facing UI strings live here so a Finnish translation can be added in one place.
 // Date formatting lives here too, because the date format is part of the language.
 import { toUtcMs, weekNumberInPeriod, type IsoDate } from './domain/dates';
+import type { OrderStatus } from './domain/orderStatus';
 import type { DayOffReason } from './domain/planSummary';
-import type { ContractPct, Slot } from './domain/types';
+import type { ContractPct, PlanStatus, Slot } from './domain/types';
 import type { ScheduleViolation } from './domain/validator';
 import type { InfeasibilityReason } from './solver/infeasibility';
 
@@ -68,6 +69,8 @@ export function formatPlanWeeks(
   return `Weeks ${String(weekNumberInPeriod(periodStart, startDate))}–${String(weekNumberInPeriod(periodStart, endDate))}`;
 }
 
+const tabStatus: Readonly<Record<PlanStatus, string>> = { draft: 'draft', approved: 'approved' };
+
 export const strings = {
   appTitle: 'Cleaning shift planner',
   cancel: 'Cancel',
@@ -89,6 +92,12 @@ export const strings = {
     draft: (weeks: string, version: number, createdAt: string) =>
       `Draft for ${weeks} (version ${String(version)}, generated ${createdAt}), waiting for approval.`,
     approved: (weeks: string, approvedAt: string) => `${weeks} approved on ${approvedAt}.`,
+    reminder: (firstWeek: number, lastWeek: number) =>
+      `New schedule due: generate the schedule for weeks ${String(firstWeek)} to ${String(lastWeek)}, so workers see their shifts well ahead.`,
+    reminderDraftWaiting: (firstWeek: number, lastWeek: number) =>
+      `New schedule due: the draft for weeks ${String(firstWeek)} to ${String(lastWeek)} is waiting for approval.`,
+    periodPlanned:
+      'Every week of the 6-week leveling period is planned. The demo covers one period, so there is nothing more to generate.',
     generate: 'Generate schedule',
     solving: 'Generating…',
     approve: 'Approve',
@@ -101,6 +110,8 @@ export const strings = {
     confirmRegenerate:
       'The draft has manual edits. Generating again replaces the draft and discards them.',
     regenerateAnyway: 'Replace the draft',
+    orderMissingFromDraft: (weeks: string) =>
+      `A new order arrived for ${weeks} after this draft was generated. Generate again to include it.`,
     outcome: {
       planned: 'A new draft was generated.',
       plannedNotProven:
@@ -126,6 +137,8 @@ export const strings = {
     empty: 'No schedule yet. Press “Generate schedule” to plan the first three weeks.',
     caption: (weeks: string) => `Schedule for ${weeks}`,
     status: { draft: 'Draft – not approved yet', approved: 'Approved' },
+    tabsLabel: 'Plan blocks',
+    tab: (weeks: string, status: PlanStatus) => `${weeks} · ${tabStatus[status]}`,
     employee: 'Employee',
     job: (slot: Slot, customerName: string) => `${slot} ${customerName}`,
     partner: (partnerName: string) => `with ${partnerName}`,
@@ -178,6 +191,28 @@ export const strings = {
           return `${employeeName(violation.employeeId)} is absent on ${formatShortDate(violation.date)} but has work.`;
         case 'weekly_cap_exceeded':
           return `${employeeName(violation.employeeId)} works ${String(violation.workdays)} days in the week of ${formatShortDate(violation.weekStart)}; the contract allows ${String(violation.cap)}.`;
+      }
+    },
+  },
+  ordersPanel: {
+    heading: 'One-time orders',
+    empty: 'No one-time orders yet. They arrive as the simulated days pass.',
+    customer: 'Customer',
+    cleaning: 'Cleaning',
+    received: 'Received',
+    status: 'Status',
+    cleaningTime: (date: string, slot: Slot) => `${date} ${slot}`,
+    new: 'New',
+    statusLabel: (status: OrderStatus): string => {
+      switch (status.kind) {
+        case 'pending':
+          return 'Pending – included in the next schedule';
+        case 'planned':
+          return status.planStatus === 'draft' ? 'Planned in the draft' : 'Planned and published';
+        case 'missing_from_draft':
+          return 'Not in the draft yet – generate again to include it';
+        case 'extra_work':
+          return 'Falls in a published week – to be offered as extra work';
       }
     },
   },
