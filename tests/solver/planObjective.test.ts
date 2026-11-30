@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { createMilpSolver, type MilpSolver } from '../../src/lib/solver/highsSolver';
 import type { PlannedWorkday } from '../../src/lib/solver/planModel';
 import { JAKE, PETRI, TOMMI, VEIKKO, EMPLOYEES } from '../domain/scheduleFixtures';
-import { hoursOf, oneWeekInput, solveWorkdays, WEEK_1 } from './planFixtures';
+import { plannedHours, oneWeekInput, solveWorkdays, WEEK_1 } from './planFixtures';
 
 // One week, one cleaning per slot: 80 hours of work for four full-time workers.
 const FOUR_WORKERS = EMPLOYEES.filter((employee) =>
@@ -26,13 +26,13 @@ describe('Balance deviation: planned hours follow each employee’s target', () 
     const targets = { [PETRI]: 0, [JAKE]: 80 / 3, [TOMMI]: 80 / 3, [VEIKKO]: 80 / 3 };
     const workdays = solveWorkdays(solver, oneWeekInput(FOUR_WORKERS, targets));
 
-    expect(hoursOf(workdays, PETRI)).toBe(0);
+    expect(plannedHours(workdays, PETRI)).toBe(0);
   });
 
   it('meets targets exactly when whole days allow it', () => {
     const workdays = solveWorkdays(solver, oneWeekInput(FOUR_WORKERS, WHOLE_DAY_TARGETS));
 
-    expect([PETRI, JAKE, TOMMI, VEIKKO].map((id) => hoursOf(workdays, id))).toEqual([
+    expect([PETRI, JAKE, TOMMI, VEIKKO].map((id) => plannedHours(workdays, id))).toEqual([
       16, 24, 16, 24,
     ]);
   });
@@ -42,7 +42,7 @@ describe('Largest deviation: a shortfall is shared instead of left to one employ
   it('keeps everyone within one workday of each other when work runs short', () => {
     const targets = { [PETRI]: 40, [JAKE]: 40, [TOMMI]: 40, [VEIKKO]: 40 };
     const workdays = solveWorkdays(solver, oneWeekInput(FOUR_WORKERS, targets));
-    const hours = [PETRI, JAKE, TOMMI, VEIKKO].map((id) => hoursOf(workdays, id));
+    const hours = [PETRI, JAKE, TOMMI, VEIKKO].map((id) => plannedHours(workdays, id));
 
     expect(Math.max(...hours) - Math.min(...hours)).toBeLessThanOrEqual(8);
   });

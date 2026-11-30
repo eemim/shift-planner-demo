@@ -4,7 +4,13 @@
 // stopping at the first, so the office sees all problems at once.
 import { CONTRACTS, SLOTS } from './constants';
 import { mondayOf, type IsoDate } from './dates';
-import { groupByWorkerDay, toWorkerShifts, workerDayKey, type WorkerDay } from './workerShifts';
+import {
+  absentWorkerDays,
+  groupByWorkerDay,
+  toWorkerShifts,
+  workerDayKey,
+  type WorkerDay,
+} from './workerShifts';
 import type { Absence, Assignment, Employee, EmployeeId, Job, JobId, Slot } from './types';
 
 export type ScheduleViolation =
@@ -83,9 +89,7 @@ function absentWorkersAssigned(
   workerDays: readonly WorkerDay[],
   absences: readonly Absence[],
 ): ScheduleViolation[] {
-  const absentKeys = new Set(
-    absences.map((absence) => workerDayKey(absence.employeeId, absence.date)),
-  );
+  const absentKeys = absentWorkerDays(absences);
   return workerDays
     .filter(({ employeeId, date }) => absentKeys.has(workerDayKey(employeeId, date)))
     .map(({ employeeId, date }) => ({ rule: 'absent_worker_assigned', employeeId, date }));

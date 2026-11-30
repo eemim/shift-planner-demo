@@ -9,6 +9,7 @@
 import { CONTRACTS, WORKDAYS_PER_WEEK } from './constants';
 import { addDays, daysBetween, isoWeekday, isWorkday, mondayOf, type IsoDate } from './dates';
 import {
+  absentWorkerDays,
   groupByWorkerDay,
   hoursOf,
   toWorkerShifts,
@@ -97,9 +98,7 @@ export function summarizePlan(plan: PlanToSummarize): EmployeePlanSummary[] {
       workerDay,
     ]),
   );
-  const sickDays = new Set(
-    plan.absences.map((absence) => workerDayKey(absence.employeeId, absence.date)),
-  );
+  const sickDays = absentWorkerDays(plan.absences);
   const planDates = Array.from(
     { length: daysBetween(plan.startDate, plan.endDate) + 1 },
     (_, day) => addDays(plan.startDate, day),

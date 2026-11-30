@@ -1,6 +1,5 @@
 // Planning objective: the soft rules as a weighted sum to minimize, plus the helper
 // variables and constraints that linearize them. All weights live in OBJECTIVE_WEIGHTS.
-// Customer continuity is not here: it is about pairs, which the pairing step forms.
 import { CLEANING_HOURS } from '../domain/constants';
 import { addDays } from '../domain/dates';
 import { term, type LinearConstraint, type LinearTerm } from './linearModel';
@@ -27,7 +26,7 @@ export const OBJECTIVE_WEIGHTS = {
   isolatedDayOff: 20,
 } as const;
 
-export interface ObjectiveParts {
+interface ObjectiveParts {
   objective: LinearTerm[];
   constraints: LinearConstraint[];
 }

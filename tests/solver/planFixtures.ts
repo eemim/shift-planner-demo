@@ -1,5 +1,6 @@
 // Shared fixtures for solver tests: a one-week plan input with chosen targets, and a
 // helper that solves a plan input down to each worker's planned workdays.
+import { CLEANING_HOURS } from '../../src/lib/domain/constants';
 import { generateJobs } from '../../src/lib/domain/jobs';
 import type { PlanInput } from '../../src/lib/domain/planInput';
 import type { Employee, EmployeeId } from '../../src/lib/domain/types';
@@ -43,8 +44,8 @@ export function solveWorkdays(solver: MilpSolver, input: PlanInput): PlannedWork
   return decodeWorkdays(planModel, result.variableValues);
 }
 
-export function hoursOf(workdays: readonly PlannedWorkday[], employeeId: EmployeeId): number {
+export function plannedHours(workdays: readonly PlannedWorkday[], employeeId: EmployeeId): number {
   return workdays
     .filter((workday) => workday.employeeId === employeeId)
-    .reduce((hours, workday) => hours + 4 * workday.slots.length, 0);
+    .reduce((hours, workday) => hours + CLEANING_HOURS * workday.slots.length, 0);
 }

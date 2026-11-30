@@ -2,14 +2,14 @@
 // built from them, shared by the hard constraints and the soft objective.
 //
 // The model plans per worker, not per pair: x[e,d,s] = 1 when worker e cleans in slot s
-// on day d. Cleanings in the same slot are interchangeable for every rule except
-// customer continuity, so pairs and customers are matched to the planned workers after
-// solving, in the pairing step. This keeps the model small enough to solve in seconds.
+// on day d. Cleanings in the same slot are interchangeable for every rule, so pairs and
+// customers are matched to the planned workers after solving, in the pairing step. This
+// keeps the model small enough to solve in seconds.
 import { SLOTS } from '../domain/constants';
 import type { IsoDate } from '../domain/dates';
 import type { PlanEmployee, PlanInput } from '../domain/planInput';
 import type { EmployeeId, Slot } from '../domain/types';
-import { workerDayKey } from '../domain/workerShifts';
+import { absentWorkerDays, workerDayKey } from '../domain/workerShifts';
 import { term, type LinearTerm } from './linearModel';
 
 export interface IndexedEmployee {
@@ -30,9 +30,7 @@ export function indexedEmployees(input: PlanInput): IndexedEmployee[] {
 }
 
 export function modelDays(input: PlanInput): ModelDay[] {
-  const absentWorkerDays = new Set(
-    input.absences.map((absence) => workerDayKey(absence.employeeId, absence.date)),
-  );
+  const absentDays = absentWorkerDays(input.absences);
   return input.workdays.map((date, index) => {
     const jobsThatDay = input.jobs.filter((job) => job.date === date);
     const cleaningsIn = (slot: Slot) => jobsThatDay.filter((job) => job.slot === slot).length;
@@ -42,14 +40,14 @@ export function modelDays(input: PlanInput): ModelDay[] {
       cleaningsPerSlot: { AM: cleaningsIn('AM'), PM: cleaningsIn('PM') },
       availableEmployeeIds: new Set(
         input.employees
-          .filter((employee) => !absentWorkerDays.has(workerDayKey(employee.id, date)))
+          .filter((employee) => !absentDays.has(workerDayKey(employee.id, date)))
           .map((employee) => employee.id),
       ),
     };
   });
 }
 
-/** 7. An absent worker gets no variables that day, which fixes works[e,d] = 0. */
+/** 5. An absent worker gets no variables that day, which fixes works[e,d] = 0. */
 export function isAvailable({ employee }: IndexedEmployee, day: ModelDay): boolean {
   return day.availableEmployeeIds.has(employee.id);
 }
