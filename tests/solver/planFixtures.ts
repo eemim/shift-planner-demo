@@ -5,6 +5,7 @@ import type { PlanInput } from '../../src/lib/domain/planInput';
 import type { Employee, EmployeeId } from '../../src/lib/domain/types';
 import type { MilpSolver } from '../../src/lib/solver/highsSolver';
 import { toLpText } from '../../src/lib/solver/linearModel';
+import { SOLVER_OPTIONS } from '../../src/lib/solver/solvePlan';
 import {
   buildPlanModel,
   decodeWorkdays,
@@ -37,7 +38,7 @@ export function oneWeekInput(
 
 export function solveWorkdays(solver: MilpSolver, input: PlanInput): PlannedWorkday[] {
   const planModel = buildPlanModel(input);
-  const result = solver.solve(toLpText(planModel.model), { timeLimitSeconds: 10 });
+  const result = solver.solve(toLpText(planModel.model), SOLVER_OPTIONS);
   if (result.kind !== 'solved') throw new Error(`Expected a plan, got ${result.kind}`);
   return decodeWorkdays(planModel, result.variableValues);
 }

@@ -5,6 +5,7 @@ import { buildPlanInput, type PlanningState } from '../../src/lib/domain/planInp
 import type { Absence } from '../../src/lib/domain/types';
 import { createMilpSolver, type MilpSolver } from '../../src/lib/solver/highsSolver';
 import { toLpText } from '../../src/lib/solver/linearModel';
+import { SOLVER_OPTIONS } from '../../src/lib/solver/solvePlan';
 import { buildPlanModel, type PlannedWorkday } from '../../src/lib/solver/planModel';
 import { EMPLOYEES, TOMMI, weeklyCustomersInEverySlot } from '../domain/scheduleFixtures';
 import { solveWorkdays } from './planFixtures';
@@ -86,7 +87,7 @@ describe('Weekly workday cap per contract', () => {
 
   it('makes the plan infeasible when the cleanings need more workdays than allowed', () => {
     const input = buildPlanInput(planningState(3), BLOCK_START);
-    const result = solver.solve(toLpText(buildPlanModel(input).model), { timeLimitSeconds: 10 });
+    const result = solver.solve(toLpText(buildPlanModel(input).model), SOLVER_OPTIONS);
 
     expect(result.kind).toBe('infeasible');
   });
