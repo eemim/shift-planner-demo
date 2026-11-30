@@ -38,17 +38,7 @@
             <td>{text.cleaningTime(formatDate(order.date), order.slot)}</td>
             <td>{formatShortDate(order.orderedAt)}</td>
             <td class="status">
-              {#if canOfferExtraWork(appState, order.id)}
-                {text.statusLabel(status)}
-                <button
-                  class="button-primary"
-                  onclick={() => {
-                    appStore.offerExtraWork(order.id);
-                  }}
-                >
-                  {text.offerExtraWork}
-                </button>
-              {:else if status.kind === 'extra_work'}
+              {#if status.kind === 'extra_work' && !canOfferExtraWork(appState, order.id)}
                 {text.extraWorkOffered}
               {:else}
                 {text.statusLabel(status)}
@@ -72,10 +62,6 @@
 
   th {
     text-align: left;
-  }
-
-  .status button {
-    margin-left: var(--space-2);
   }
 
   .chip {

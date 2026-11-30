@@ -1,11 +1,9 @@
 <script lang="ts">
   import BalancePanel from './components/BalancePanel.svelte';
   import InboxPanel from './components/InboxPanel.svelte';
-  import OfferPanel from './components/OfferPanel.svelte';
   import OrdersPanel from './components/OrdersPanel.svelte';
-  import PlanActions from './components/PlanActions.svelte';
   import ScheduleGrid from './components/ScheduleGrid.svelte';
-  import SickCallNotice from './components/SickCallNotice.svelte';
+  import TodoPanel from './components/TodoPanel.svelte';
   import TopBar from './components/TopBar.svelte';
   import { strings } from './lib/uiText';
 </script>
@@ -18,9 +16,7 @@
     <OrdersPanel />
   </main>
   <aside aria-label={strings.sidebarLabel}>
-    <SickCallNotice />
-    <PlanActions />
-    <OfferPanel />
+    <TodoPanel />
     <InboxPanel />
   </aside>
 </div>

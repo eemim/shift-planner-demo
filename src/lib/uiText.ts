@@ -148,19 +148,41 @@ export const strings = {
     plusOneWeek: '+1 week',
     resetDemo: 'Reset demo',
   },
-  planActions: {
-    heading: 'Schedule',
-    nextBlock: (weeks: string, from: string, to: string) =>
-      `Next to plan: ${weeks} (${from} – ${to}).`,
-    draft: (weeks: string, version: number, createdAt: string) =>
-      `Draft for ${weeks} (version ${String(version)}, generated ${createdAt}), waiting for approval.`,
-    approved: (weeks: string, approvedAt: string) => `${weeks} approved on ${approvedAt}.`,
-    reminder: (firstWeek: number, lastWeek: number) =>
-      `New schedule due: generate the schedule for weeks ${String(firstWeek)} to ${String(lastWeek)}, so workers see their shifts well ahead.`,
-    reminderDraftWaiting: (firstWeek: number, lastWeek: number) =>
-      `New schedule due: the draft for weeks ${String(firstWeek)} to ${String(lastWeek)} is waiting for approval.`,
-    periodPlanned:
-      'Every week of the 6-week leveling period is planned. The demo covers one period, so there is nothing more to generate.',
+  todo: {
+    heading: 'To do',
+    empty: 'All caught up. Move the clock forward to see what happens next.',
+    label: {
+      schedule: 'Schedule',
+      sickCall: 'Sick call',
+      order: 'One-time order',
+      approval: 'Needs your approval',
+      unfilled: 'Not covered',
+      offering: 'Waiting for workers',
+    },
+    sickCallTitle: (employee: string) => `${employee} called in sick`,
+    sickCallBody: (dates: string, coverRequests: number) =>
+      coverRequests === 0
+        ? `Off on ${dates}. No published work falls on those days, so no cover is needed.`
+        : `Off on ${dates}. Cover offers for ${String(coverRequests)} ${coverRequests === 1 ? 'day' : 'days'} went out to the free workers.`,
+    extraWorkTitle: (customer: string) => `Extra work: ${customer}`,
+    extraWorkBody: (cleaning: string) =>
+      `${cleaning} falls in a published week, so it is offered to the free workers. Two volunteers work it as a pair.`,
+    offerExtraWork: 'Offer as extra work',
+    newOrderTitle: (customer: string) => `New order: ${customer}`,
+    newOrderBody: (cleaning: string) =>
+      `${cleaning}. That week is not planned yet, so the next schedule includes it.`,
+  },
+  planCard: {
+    firstBlockTitle: (weeks: string) => `Plan the first schedule: ${weeks}`,
+    firstBlockBody: (from: string, to: string) =>
+      `Nothing is planned yet. The solver plans ${from} – ${to} for every employee.`,
+    nextBlockTitle: (weeks: string) => `New schedule due: ${weeks}`,
+    nextBlockBody: (from: string, to: string) =>
+      `Generate ${from} – ${to} now, so workers see their shifts well ahead.`,
+    draftTitle: (weeks: string) => `Approve the draft for ${weeks}`,
+    draftBody: (version: number, createdAt: string) =>
+      `Version ${String(version)}, generated ${createdAt}. Click a day in the schedule to edit it.`,
+    generateAgain: 'Generate again',
     generate: 'Generate schedule',
     solving: 'Generating…',
     approve: 'Approve',
@@ -173,8 +195,8 @@ export const strings = {
     confirmRegenerate:
       'The draft has manual edits. Generating again replaces the draft and discards them.',
     regenerateAnyway: 'Replace the draft',
-    orderMissingFromDraft: (weeks: string) =>
-      `A new order arrived for ${weeks} after this draft was generated. Generate again to include it.`,
+    ordersMissingFromDraft: (orders: string) =>
+      `Arrived after this draft was generated: ${orders}. Generate again to include them.`,
     outcome: {
       planned: 'A new draft was generated.',
       plannedNotProven:
@@ -271,8 +293,7 @@ export const strings = {
     status: 'Status',
     cleaningTime: (date: string, slot: Slot) => `${date} ${slot}`,
     new: 'New',
-    offerExtraWork: 'Offer as extra work',
-    extraWorkOffered: 'Offered as extra work – see “Replacements and extra work”',
+    extraWorkOffered: 'Offered as extra work – see To do',
     statusLabel: (status: OrderStatus): string => {
       switch (status.kind) {
         case 'pending':
@@ -286,16 +307,7 @@ export const strings = {
       }
     },
   },
-  sickCallNotice: {
-    reported: (employee: string, dates: string, coverRequests: number) =>
-      coverRequests === 0
-        ? `${employee} called in sick today for ${dates}. No published work falls on those days, so no cover is needed.`
-        : `${employee} called in sick today for ${dates}. Cover offers for ${String(coverRequests)} ${coverRequests === 1 ? 'day' : 'days'} went out to the free workers – see “Replacements and extra work”.`,
-  },
-  offerPanel: {
-    heading: 'Replacements and extra work',
-    empty:
-      'Sick-cover requests and extra-work offers appear here, with each priority group and how its workers answered.',
+  offerCard: {
     status: (status: CascadeStatus, groupNumber: number, volunteers: string): string => {
       switch (status) {
         case 'offering':
