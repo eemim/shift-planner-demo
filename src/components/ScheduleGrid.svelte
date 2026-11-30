@@ -125,11 +125,11 @@
 {/if}
 
 {#if !plan}
-  <p class="empty">{text.empty}</p>
+  <p class="empty-state">{text.empty}</p>
 {:else}
   <header class="plan-header">
     <div>
-      <h2>
+      <h2 class="view-heading">
         {weeksOf(plan.startDate, plan.endDate)}
         <span
           class="chip"
@@ -293,15 +293,6 @@
 {/if}
 
 <style>
-  .empty {
-    margin: 0;
-    padding: var(--space-6);
-    border: 2px dashed var(--color-border);
-    border-radius: var(--radius);
-    text-align: center;
-    color: var(--color-text-muted);
-  }
-
   .plan-header {
     display: flex;
     flex-wrap: wrap;
@@ -314,8 +305,6 @@
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    margin: 0;
-    font-size: var(--font-size-xl);
   }
 
   .plan-info {

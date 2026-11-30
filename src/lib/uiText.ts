@@ -321,6 +321,8 @@ export const strings = {
   },
   ordersPanel: {
     heading: 'One-time orders',
+    description:
+      'Orders must come at least 7 days ahead. An order for a week not planned yet joins the next schedule; one for a published week is offered to free workers as extra work.',
     empty: 'No one-time orders yet. They arrive as the simulated days pass.',
     customer: 'Customer',
     cleaning: 'Cleaning',
@@ -328,20 +330,38 @@ export const strings = {
     status: 'Status',
     cleaningTime: (date: string, slot: Slot) => `${date} ${slot}`,
     new: 'New',
-    extraWorkOffered: 'Offered as extra work – see To do',
-    statusLabel: (status: OrderStatus): string => {
+    offered: {
+      chip: 'Offered as extra work',
+      help: 'Waiting for volunteers – see To do.',
+    },
+    statusChip: (status: OrderStatus): string => {
       switch (status.kind) {
         case 'pending':
-          return 'Pending – included in the next schedule';
+          return 'Pending';
         case 'planned':
-          return status.planStatus === 'draft' ? 'Planned in the draft' : 'Planned and published';
+          return status.planStatus === 'draft' ? 'Planned in the draft' : 'Published';
         case 'missing_from_draft':
-          return 'Not in the draft yet – generate again to include it';
+          return 'Missing from the draft';
         case 'extra_work':
-          return 'Falls in a published week – to be offered as extra work';
+          return 'Extra work';
+      }
+    },
+    statusHelp: (status: OrderStatus): string => {
+      switch (status.kind) {
+        case 'pending':
+          return 'The next schedule includes it.';
+        case 'planned':
+          return status.planStatus === 'draft'
+            ? 'Assigned in the draft, waiting for approval.'
+            : 'Assigned in the published schedule.';
+        case 'missing_from_draft':
+          return 'Arrived after the draft was generated – generate again to include it.';
+        case 'extra_work':
+          return 'Falls in a published week – offer it as extra work from To do.';
       }
     },
   },
+
   offerCard: {
     status: (status: CascadeStatus, groupNumber: number, volunteers: string): string => {
       switch (status) {
@@ -401,13 +421,17 @@ export const strings = {
   balancePanel: {
     heading: 'Work-time balance',
     description:
-      'Planned hours against the contract target, per week and for the 6-week leveling period. Negative means behind target.',
+      'Planned hours against the contract target, per week and for the 6-week leveling period. Days are 8 hours, so single weeks can’t match the target; the solver levels the hours over the period.',
     employee: 'Employee',
-    contract: 'Contract',
     thisWeek: 'this week',
     period: '6 weeks',
-    plannedOfTarget: (hours: string, target: string) => `${hours} / ${target}`,
+    ofTarget: (target: string) => `/ ${target}`,
     balanceToDate: 'Balance to date',
     projectedBalance: 'Projected at period end',
+    legend: {
+      toDate: 'Balance to date: hours worked before today minus the target so far.',
+      projected:
+        'Projected: hours worked plus the approved and draft schedule, minus the 6-week target. Red is behind target.',
+    },
   },
 } as const;
