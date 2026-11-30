@@ -7,16 +7,16 @@
 // only when the draft is generated again.
 import { jobId } from './jobs';
 import { planCovering } from './plans';
-import type { AppState, Order, PlanId, PlanStatus } from './types';
+import type { AppState, Order, PlanStatus } from './types';
 
 export type OrderStatus =
   /** No plan covers the order's date yet; the next generated block includes it. */
   | { kind: 'pending' }
-  | { kind: 'planned'; planId: PlanId; planStatus: PlanStatus }
+  | { kind: 'planned'; planStatus: PlanStatus }
   /** The order arrived after the draft covering its date was generated. */
-  | { kind: 'missing_from_draft'; planId: PlanId }
+  | { kind: 'missing_from_draft' }
   /** The order falls in a published week, so it needs volunteers instead of the solver. */
-  | { kind: 'extra_work'; planId: PlanId };
+  | { kind: 'extra_work' };
 
 export interface OrderWithStatus {
   order: Order;
@@ -30,10 +30,8 @@ function statusOf(state: AppState, order: Order): OrderStatus {
   const assigned = state.assignments.some(
     (assignment) => assignment.planId === plan.id && assignment.jobId === orderJobId,
   );
-  if (assigned) return { kind: 'planned', planId: plan.id, planStatus: plan.status };
-  return plan.status === 'draft'
-    ? { kind: 'missing_from_draft', planId: plan.id }
-    : { kind: 'extra_work', planId: plan.id };
+  if (assigned) return { kind: 'planned', planStatus: plan.status };
+  return { kind: plan.status === 'draft' ? 'missing_from_draft' : 'extra_work' };
 }
 
 /** Every one-time order with its status, in the order the orders were received. */

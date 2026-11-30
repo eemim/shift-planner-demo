@@ -53,16 +53,14 @@ describe('An order no plan covers yet is pending for the next schedule', () => {
 
 describe('An order assigned in a plan is planned', () => {
   it('is planned in the draft when the draft assigns it', () => {
-    const state = drafted([week3OrderAssignment]);
-    expect(statusOfWeek3Order(state)).toEqual({
+    expect(statusOfWeek3Order(drafted([week3OrderAssignment]))).toEqual({
       kind: 'planned',
-      planId: draftPlan(state)?.id,
       planStatus: 'draft',
     });
   });
 
   it('stays planned once the plan is approved', () => {
-    expect(statusOfWeek3Order(approved([week3OrderAssignment]))).toMatchObject({
+    expect(statusOfWeek3Order(approved([week3OrderAssignment]))).toEqual({
       kind: 'planned',
       planStatus: 'approved',
     });
@@ -71,19 +69,15 @@ describe('An order assigned in a plan is planned', () => {
 
 describe('An order that arrived after its draft was generated is missing from the draft', () => {
   it('is missing when the draft covers its date but does not assign it', () => {
-    const state = drafted([otherAssignment]);
-    expect(statusOfWeek3Order(state)).toEqual({
+    expect(statusOfWeek3Order(drafted([otherAssignment]))).toEqual({
       kind: 'missing_from_draft',
-      planId: draftPlan(state)?.id,
     });
   });
 });
 
 describe('An order in a published week becomes extra work', () => {
   it('is extra work when the approved plan covers its date but does not assign it', () => {
-    expect(statusOfWeek3Order(approved([otherAssignment]))).toMatchObject({
-      kind: 'extra_work',
-    });
+    expect(statusOfWeek3Order(approved([otherAssignment]))).toEqual({ kind: 'extra_work' });
   });
 });
 

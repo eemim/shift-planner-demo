@@ -16,7 +16,7 @@
   {#if orders.length === 0}
     <p class="empty">{text.empty}</p>
   {:else}
-    <table>
+    <table class="data-table">
       <thead>
         <tr>
           <th scope="col">{text.customer}</th>
@@ -53,20 +53,8 @@
     color: #59636e;
   }
 
-  table {
-    border-collapse: collapse;
-    font-size: 0.85rem;
-  }
-
-  th,
-  td {
-    padding: 0.3rem 0.6rem;
-    border: 1px solid #d8dee4;
+  th {
     text-align: left;
-  }
-
-  thead th {
-    background: #f6f8fa;
   }
 
   .new {

@@ -1,6 +1,7 @@
-// Domain constants: the single source for cleaning hours, contract terms, the leveling
-// period and the order lead time. Every rule that needs one of these numbers imports it
-// from here; constants are added when a rule first needs them.
+// Domain constants: the single source for the numbers in the domain rules (hours, slots,
+// contracts, the leveling period, plan blocks, the order lead time). Every rule that
+// needs one of these numbers imports it from here; constants are added when a rule first
+// needs them.
 import type { ContractPct, Slot, Weekday } from './types';
 
 export const CLEANING_HOURS = 4;

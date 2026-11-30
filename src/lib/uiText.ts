@@ -69,6 +69,8 @@ export function formatPlanWeeks(
   return `Weeks ${String(weekNumberInPeriod(periodStart, startDate))}–${String(weekNumberInPeriod(periodStart, endDate))}`;
 }
 
+const tabStatus: Readonly<Record<PlanStatus, string>> = { draft: 'draft', approved: 'approved' };
+
 export const strings = {
   appTitle: 'Cleaning shift planner',
   cancel: 'Cancel',
@@ -136,8 +138,7 @@ export const strings = {
     caption: (weeks: string) => `Schedule for ${weeks}`,
     status: { draft: 'Draft – not approved yet', approved: 'Approved' },
     tabsLabel: 'Plan blocks',
-    tab: (weeks: string, status: PlanStatus) =>
-      `${weeks} · ${status === 'draft' ? 'draft' : 'approved'}`,
+    tab: (weeks: string, status: PlanStatus) => `${weeks} · ${tabStatus[status]}`,
     employee: 'Employee',
     job: (slot: Slot, customerName: string) => `${slot} ${customerName}`,
     partner: (partnerName: string) => `with ${partnerName}`,

@@ -144,9 +144,12 @@ describe('Approve publishes the draft', () => {
 });
 
 describe('The next block is planned on top of the published one', () => {
-  // Demo script steps 2–4: block 1 is generated and approved on Monday of week 1, both
-  // scripted orders arrive in week 1, and block 2 is generated on Thursday of week 2.
-  it('plans weeks 4–6 with the week-4 order, keeping weeks 1–3 as published', async () => {
+  /**
+   * Demo script steps 2–4 with the real solver: block 1 is generated and approved on
+   * Monday of week 1, both scripted orders arrive in week 1, and block 2 is generated on
+   * Thursday of week 2.
+   */
+  async function generateBlock2OnTopOfBlock1() {
     const milpSolver = await createMilpSolver();
     const planInputs: PlanInput[] = [];
     const store = new AppStore((input) => {
@@ -158,14 +161,18 @@ describe('The next block is planned on top of the published one', () => {
     const publishedBlock1 = store.state.assignments;
     // Monday of week 1 + 8 workdays = Thursday of week 2.
     for (let day = 0; day < 8; day++) store.advanceOneDay();
-
     await store.generateSchedule();
+    return { store, block2Input: planInputs[1], publishedBlock1 };
+  }
+
+  it('plans weeks 4–6 with the week-4 order, keeping weeks 1–3 as published', async () => {
+    const { store, block2Input, publishedBlock1 } = await generateBlock2OnTopOfBlock1();
 
     expect(store.generateOutcome?.kind).toBe('planned');
     expect(draftViolations(store.state)).toEqual([]);
     // The week-4 order goes to the solver; the week-3 order stays out, as extra work.
-    expect(planInputs[1]?.jobs.map((job) => job.customerId)).toContain('cust-48');
-    expect(planInputs[1]?.jobs.map((job) => job.customerId)).not.toContain('cust-47');
+    expect(block2Input?.jobs.map((job) => job.customerId)).toContain('cust-48');
+    expect(block2Input?.jobs.map((job) => job.customerId)).not.toContain('cust-47');
     expect(orderStatuses(store.state).map((entry) => entry.status.kind)).toEqual([
       'extra_work',
       'planned',
@@ -184,12 +191,7 @@ describe('The next block is planned on top of the published one', () => {
   }, 60_000);
 
   it('levels the hours of both blocks over the period', async () => {
-    const milpSolver = await createMilpSolver();
-    const store = new AppStore((input) => Promise.resolve(solvePlan(milpSolver, input)));
-    await store.generateSchedule();
-    store.approveDraft();
-    for (let day = 0; day < 8; day++) store.advanceOneDay();
-    await store.generateSchedule();
+    const { store } = await generateBlock2OnTopOfBlock1();
     store.approveDraft();
 
     const balances = currentBalances(store.state);
