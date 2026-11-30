@@ -1,20 +1,24 @@
 // Shared fixtures for schedule tests: six of the seed employees, and helpers that build
-// jobs and assignments. Demo week 1 starts on Mon 2026-10-05.
-import type { IsoDate } from '../../src/lib/domain/dates';
+// jobs, assignments and published plans. Demo week 1 starts on Mon 2026-10-05.
+import { isoWeekday, type IsoDate } from '../../src/lib/domain/dates';
 import { jobId } from '../../src/lib/domain/jobs';
+import { approvePlan, draftPlan, storeDraftPlan } from '../../src/lib/domain/plans';
 import type {
+  AppState,
   Assignment,
   Customer,
   Employee,
   EmployeeId,
   Job,
+  MessageRecipient,
   Slot,
   Weekday,
 } from '../../src/lib/domain/types';
 
+// The seed's ids. The contracts below are chosen for the tests: Veikko is 80% in the seed.
 export const PETRI = 'emp-01';
 export const JAKE = 'emp-02';
-export const TOMMI = 'emp-05';
+export const TOMMI = 'emp-04';
 export const VEIKKO = 'emp-06';
 export const LEENA = 'emp-07';
 export const ANNA = 'emp-09';
@@ -73,4 +77,35 @@ export function weeklyCustomersInEverySlot(perSlot: number): Customer[] {
       })),
     ),
   );
+}
+
+/** The job of weekly customer `cust-<weekday><slot>-<number>` (`weeklyCustomersInEverySlot`). */
+export function weeklyJob(date: IsoDate, slot: Slot, number = 1): Job {
+  return job(date, slot, `cust-${String(isoWeekday(date))}${slot}-${String(number)}`);
+}
+
+/** The pair cleans weekly customer `number`'s AM and PM jobs on the date. */
+export function weeklyFullDay(
+  date: IsoDate,
+  employeeA: EmployeeId,
+  employeeB: EmployeeId,
+  number = 1,
+): Assignment[] {
+  return [
+    assign(weeklyJob(date, 'AM', number), employeeA, employeeB),
+    assign(weeklyJob(date, 'PM', number), employeeA, employeeB),
+  ];
+}
+
+/** The first plan block: demo weeks 1–3. */
+export const BLOCK_1 = { startDate: '2026-10-05', endDate: '2026-10-25' };
+
+/** The state with the assignments generated and approved as block 1. */
+export function withPublishedBlock(state: AppState, assignments: readonly Assignment[]): AppState {
+  const drafted = storeDraftPlan(state, BLOCK_1, assignments);
+  return approvePlan(drafted, draftPlan(drafted)?.id ?? '');
+}
+
+export function employeeRecipient(employeeId: EmployeeId): MessageRecipient {
+  return { kind: 'employee', employeeId };
 }

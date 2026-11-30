@@ -119,6 +119,11 @@ export function scheduleReminder(state: AppState): ScheduleReminder | null {
   };
 }
 
+/** Every job on one day, from subscriptions and orders. */
+export function jobsOn(state: AppState, date: IsoDate): Job[] {
+  return generateJobs(state.customers, state.orders, date, date);
+}
+
 /** Every job in the plan's block. */
 export function jobsOfPlan(state: AppState, plan: Plan): Job[] {
   return generateJobs(state.customers, state.orders, plan.startDate, plan.endDate);

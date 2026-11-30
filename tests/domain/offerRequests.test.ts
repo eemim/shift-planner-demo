@@ -10,21 +10,22 @@ import {
   respondToOfferRequest,
 } from '../../src/lib/domain/offerRequests';
 import { createSeedState } from '../../src/lib/domain/seed';
-import type { AppState, EmployeeId, OfferSubject } from '../../src/lib/domain/types';
+import type { AppState, OfferSubject } from '../../src/lib/domain/types';
 import {
   ANNA,
   EMPLOYEES,
   JAKE,
-  job,
   LEENA,
   PETRI,
   TOMMI,
   VEIKKO,
+  employeeRecipient,
   weeklyCustomersInEverySlot,
+  weeklyJob,
 } from './scheduleFixtures';
 
 const WEDNESDAY = '2026-10-07';
-const WEDNESDAY_JOBS = [job(WEDNESDAY, 'AM', 'cust-3AM-1'), job(WEDNESDAY, 'PM', 'cust-3PM-1')];
+const WEDNESDAY_JOBS = [weeklyJob(WEDNESDAY, 'AM'), weeklyJob(WEDNESDAY, 'PM')];
 
 /** Six workers and no plan: everyone is free, and every balance is behind target. */
 const base: AppState = {
@@ -45,8 +46,6 @@ const sickCover: OfferSubject = {
 const opened = openOfferRequest(base, sickCover);
 const REQUEST = 'offer-1';
 
-const employee = (employeeId: EmployeeId) => ({ kind: 'employee' as const, employeeId });
-
 describe('Opening a request offers the shift to the first priority group', () => {
   it('stores the request with the groups of the workers free that day', () => {
     const request = offerRequestById(opened, REQUEST);
@@ -62,11 +61,11 @@ describe('Opening a request offers the shift to the first priority group', () =>
 
   it('sends every member of the group an offer message', () => {
     for (const employeeId of [PETRI, JAKE, VEIKKO, LEENA, ANNA]) {
-      expect(inboxOf(opened, employee(employeeId))).toEqual([
+      expect(inboxOf(opened, employeeRecipient(employeeId))).toEqual([
         expect.objectContaining({ kind: 'shift_offered', requestId: REQUEST }),
       ]);
     }
-    expect(inboxOf(opened, employee(TOMMI))).toEqual([]);
+    expect(inboxOf(opened, employeeRecipient(TOMMI))).toEqual([]);
   });
 
   it('logs the notified group', () => {
@@ -108,10 +107,10 @@ describe('Answers move the cascade on and notify the right people', () => {
   const accepted = respondToOfferRequest(opened, REQUEST, LEENA, 'accept');
 
   it('tells the rest of the group the shift is taken', () => {
-    expect(inboxOf(accepted, employee(ANNA))[0]).toEqual(
+    expect(inboxOf(accepted, employeeRecipient(ANNA))[0]).toEqual(
       expect.objectContaining({ kind: 'shift_taken' }),
     );
-    expect(inboxOf(accepted, employee(LEENA))).toHaveLength(1);
+    expect(inboxOf(accepted, employeeRecipient(LEENA))).toHaveLength(1);
   });
 
   it('asks the office to approve the volunteer', () => {

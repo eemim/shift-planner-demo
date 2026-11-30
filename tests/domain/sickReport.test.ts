@@ -1,39 +1,27 @@
 import { describe, expect, it } from 'vitest';
-import { isoWeekday } from '../../src/lib/domain/dates';
-import { approvePlan, draftPlan, storeDraftPlan } from '../../src/lib/domain/plans';
+import { storeDraftPlan } from '../../src/lib/domain/plans';
 import { createSeedState } from '../../src/lib/domain/seed';
 import { coverRequestsOf, reportSick, sickReportsOn } from '../../src/lib/domain/sickReport';
-import type { AppState, Assignment, EmployeeId } from '../../src/lib/domain/types';
+import type { AppState, Assignment } from '../../src/lib/domain/types';
 import {
   ANNA,
   assign,
+  BLOCK_1,
   EMPLOYEES,
   JAKE,
-  job,
   LEENA,
   PETRI,
   TOMMI,
   VEIKKO,
   weeklyCustomersInEverySlot,
+  weeklyFullDay,
+  weeklyJob,
+  withPublishedBlock,
 } from './scheduleFixtures';
 
-const BLOCK_1 = { startDate: '2026-10-05', endDate: '2026-10-25' };
 const WEDNESDAY = '2026-10-07';
 const THURSDAY = '2026-10-08';
 const FRIDAY = '2026-10-09';
-
-/** Weekly customer `cust-<weekday><slot>-1` is cleaned in every slot of the week. */
-function dayJob(date: string, slot: 'AM' | 'PM') {
-  const weekday = isoWeekday(date);
-  return job(date, slot, `cust-${String(weekday)}${slot}-1`);
-}
-
-function fullDay(date: string, employeeA: EmployeeId, employeeB: EmployeeId): Assignment[] {
-  return [
-    assign(dayJob(date, 'AM'), employeeA, employeeB),
-    assign(dayJob(date, 'PM'), employeeA, employeeB),
-  ];
-}
 
 const base: AppState = {
   ...createSeedState(),
@@ -41,15 +29,14 @@ const base: AppState = {
   customers: weeklyCustomersInEverySlot(1),
 };
 
-function withApprovedBlock(assignments: readonly Assignment[], today = WEDNESDAY): AppState {
-  const drafted = storeDraftPlan(base, BLOCK_1, assignments);
-  return { ...approvePlan(drafted, draftPlan(drafted)?.id ?? ''), today };
+function withApprovedBlock(assignments: readonly Assignment[]): AppState {
+  return { ...withPublishedBlock(base, assignments), today: WEDNESDAY };
 }
 
 // Tommi works with Petri on Wednesday and Thursday; Friday is his day off.
 const published = withApprovedBlock([
-  ...fullDay(WEDNESDAY, PETRI, TOMMI),
-  ...fullDay(THURSDAY, PETRI, TOMMI),
+  ...weeklyFullDay(WEDNESDAY, PETRI, TOMMI),
+  ...weeklyFullDay(THURSDAY, PETRI, TOMMI),
 ]);
 const reported = reportSick(published, TOMMI);
 
@@ -90,7 +77,7 @@ describe('A sick day is credited with the published hours', () => {
   });
 
   it('credits a single-cleaning day with 4 h', () => {
-    const singleCleaning = withApprovedBlock([assign(dayJob(WEDNESDAY, 'AM'), PETRI, TOMMI)]);
+    const singleCleaning = withApprovedBlock([assign(weeklyJob(WEDNESDAY, 'AM'), PETRI, TOMMI)]);
 
     expect(reportSick(singleCleaning, TOMMI).absences[0]?.creditedHours).toBe(4);
   });
@@ -99,7 +86,7 @@ describe('A sick day is credited with the published hours', () => {
     const drafted = storeDraftPlan(
       { ...base, today: WEDNESDAY },
       BLOCK_1,
-      fullDay(WEDNESDAY, PETRI, TOMMI),
+      weeklyFullDay(WEDNESDAY, PETRI, TOMMI),
     );
     const state = reportSick(drafted, TOMMI);
 
@@ -114,14 +101,14 @@ describe('Each day with published work opens one cover request', () => {
       {
         kind: 'sick_cover',
         date: WEDNESDAY,
-        jobIds: fullDay(WEDNESDAY, PETRI, TOMMI).map((assignment) => assignment.jobId),
+        jobIds: weeklyFullDay(WEDNESDAY, PETRI, TOMMI).map((assignment) => assignment.jobId),
         absentEmployeeId: TOMMI,
         partnerId: PETRI,
       },
       {
         kind: 'sick_cover',
         date: THURSDAY,
-        jobIds: fullDay(THURSDAY, PETRI, TOMMI).map((assignment) => assignment.jobId),
+        jobIds: weeklyFullDay(THURSDAY, PETRI, TOMMI).map((assignment) => assignment.jobId),
         absentEmployeeId: TOMMI,
         partnerId: PETRI,
       },

@@ -9,8 +9,7 @@
 //      so any day off is a leveling day
 // Each worker sits only in the highest group they qualify for.
 import type { IsoDate } from './dates';
-import { generateJobs } from './jobs';
-import { assignmentsWithStatus, currentBalances } from './plans';
+import { assignmentsWithStatus, currentBalances, jobsOn } from './plans';
 import type { AppState, Employee, EmployeeId } from './types';
 import { absentWorkerDays, toWorkerShifts, workerDayKey } from './workerShifts';
 
@@ -23,11 +22,10 @@ export interface CandidateGroup {
 
 /** Workers with no work and no absence on `date`, in the order of `state.employees`. */
 export function freeWorkersOn(state: AppState, date: IsoDate): Employee[] {
-  const jobsOnDate = generateJobs(state.customers, state.orders, date, date);
   const working = new Set(
     toWorkerShifts(
       [...assignmentsWithStatus(state, 'approved'), ...assignmentsWithStatus(state, 'draft')],
-      jobsOnDate,
+      jobsOn(state, date),
     ).map((shift) => shift.employeeId),
   );
   const absent = absentWorkerDays(state.absences);

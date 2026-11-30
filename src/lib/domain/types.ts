@@ -203,7 +203,7 @@ export type Message = {
   createdAt: IsoDate;
 } & MessageContent;
 
-/** One line in the event log shown to the office. Later pieces add more kinds. */
+/** One line in the event log shown to the office. */
 export type EventLogEntry =
   | { id: string; at: IsoDate; kind: 'order_received'; order: Order }
   | { id: string; at: IsoDate; kind: 'order_rejected'; order: Order; reason: OrderRejection }

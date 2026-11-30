@@ -4,32 +4,24 @@ import {
   groupCandidates,
   priorityGroups,
 } from '../../src/lib/domain/offerCandidates';
-import { approvePlan, draftPlan, storeDraftPlan } from '../../src/lib/domain/plans';
+import { storeDraftPlan } from '../../src/lib/domain/plans';
 import { createSeedState } from '../../src/lib/domain/seed';
-import type { AppState, Assignment, EmployeeId } from '../../src/lib/domain/types';
+import type { AppState, EmployeeId } from '../../src/lib/domain/types';
 import {
   ANNA,
-  assign,
+  BLOCK_1,
   EMPLOYEES,
   JAKE,
-  job,
   LEENA,
   PETRI,
   TOMMI,
   VEIKKO,
   weeklyCustomersInEverySlot,
+  weeklyFullDay,
+  withPublishedBlock,
 } from './scheduleFixtures';
 
-const BLOCK_1 = { startDate: '2026-10-05', endDate: '2026-10-25' };
 const WEDNESDAY = '2026-10-07';
-
-/** Weekly customer `cust-3AM-1` / `cust-3PM-1` is cleaned on Wednesdays. */
-function wednesdayFullDay(employeeA: EmployeeId, employeeB: EmployeeId): Assignment[] {
-  return [
-    assign(job(WEDNESDAY, 'AM', 'cust-3AM-1'), employeeA, employeeB),
-    assign(job(WEDNESDAY, 'PM', 'cust-3PM-1'), employeeA, employeeB),
-  ];
-}
 
 const base: AppState = {
   ...createSeedState(),
@@ -37,22 +29,17 @@ const base: AppState = {
   customers: weeklyCustomersInEverySlot(1),
 };
 
-function withApprovedBlock(state: AppState, assignments: readonly Assignment[]): AppState {
-  const drafted = storeDraftPlan(state, BLOCK_1, assignments);
-  return approvePlan(drafted, draftPlan(drafted)?.id ?? '');
-}
-
 const ids = (employees: readonly { id: EmployeeId }[]) => employees.map((employee) => employee.id);
 
 describe('A candidate has no work and no absence that day', () => {
   it('leaves out workers with approved work that day', () => {
-    const state = withApprovedBlock(base, wednesdayFullDay(PETRI, JAKE));
+    const state = withPublishedBlock(base, weeklyFullDay(WEDNESDAY, PETRI, JAKE));
 
     expect(ids(freeWorkersOn(state, WEDNESDAY))).toEqual([TOMMI, VEIKKO, LEENA, ANNA]);
   });
 
   it('leaves out workers with draft work that day', () => {
-    const state = storeDraftPlan(base, BLOCK_1, wednesdayFullDay(PETRI, JAKE));
+    const state = storeDraftPlan(base, BLOCK_1, weeklyFullDay(WEDNESDAY, PETRI, JAKE));
 
     expect(ids(freeWorkersOn(state, WEDNESDAY))).toEqual([TOMMI, VEIKKO, LEENA, ANNA]);
   });
@@ -68,7 +55,7 @@ describe('A candidate has no work and no absence that day', () => {
 
   it('counts only work and absences on that day', () => {
     const state: AppState = {
-      ...withApprovedBlock(base, wednesdayFullDay(PETRI, JAKE)),
+      ...withPublishedBlock(base, weeklyFullDay(WEDNESDAY, PETRI, JAKE)),
       absences: [{ employeeId: TOMMI, date: WEDNESDAY, type: 'sick', creditedHours: 8 }],
     };
 
@@ -127,7 +114,7 @@ describe('Groups use the projected balance seen from the simulated today', () =>
   it('ranks free workers by how far they are behind their period target', () => {
     // Petri and Jake work on Wednesday; nobody else has work in the period, so every
     // projected balance is negative and the largest targets are furthest behind.
-    const state = withApprovedBlock(base, wednesdayFullDay(PETRI, JAKE));
+    const state = withPublishedBlock(base, weeklyFullDay(WEDNESDAY, PETRI, JAKE));
 
     expect(priorityGroups(state, WEDNESDAY)).toEqual([
       { priority: 'behind_target', employeeIds: [TOMMI, VEIKKO, LEENA, ANNA] },

@@ -9,6 +9,7 @@ import type {
   ContractPct,
   EmployeeId,
   EventLogEntry,
+  OfferRequestId,
   Order,
   OrderRejection,
   PlanStatus,
@@ -105,7 +106,7 @@ const orderRejection: Readonly<Record<OrderRejection, string>> = {
 export interface EventLogNames {
   employee: (employeeId: EmployeeId) => string;
   employeeList: (employeeIds: readonly EmployeeId[]) => string;
-  offerRequest: (requestId: string) => string;
+  offerRequest: (requestId: OfferRequestId) => string;
   order: (order: Order) => string;
 }
 

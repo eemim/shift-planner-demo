@@ -4,9 +4,9 @@
 import { OFFER_PLACES } from './constants';
 import type { IsoDate } from './dates';
 import { appendToEventLog } from './eventLog';
-import { generateJobs } from './jobs';
 import { sendMessages } from './messages';
 import { priorityGroups } from './offerCandidates';
+import { jobsOn } from './plans';
 import {
   openCascade,
   respondToOffer,
@@ -36,9 +36,8 @@ export function offerRequestById(state: AppState, requestId: OfferRequestId): Of
 
 /** The jobs the request hands out, in slot order. */
 export function jobsOfRequest(state: AppState, request: OfferRequest): Job[] {
-  const { date, jobIds } = request.subject;
-  return generateJobs(state.customers, state.orders, date, date).filter((job) =>
-    jobIds.includes(job.id),
+  return jobsOn(state, request.subject.date).filter((job) =>
+    request.subject.jobIds.includes(job.id),
   );
 }
 

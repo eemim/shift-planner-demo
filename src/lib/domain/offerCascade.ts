@@ -115,7 +115,7 @@ function offerNextGroup(cascade: OfferCascade): CascadeStep {
 
 /** After an answer: close the cascade when all places are taken, move on when nobody is left. */
 function settle(cascade: OfferCascade): CascadeStep {
-  const accepted = employeeIdsWith(cascade, 'accepted');
+  const accepted = volunteersOf(cascade);
   if (accepted.length >= cascade.places) {
     const filled = employeeIdsWith(cascade, 'pending');
     return {
@@ -173,14 +173,14 @@ export function approveAcceptances(cascade: OfferCascade): CascadeStep {
   requireStatus(cascade, 'awaiting_approval');
   return {
     cascade: { ...cascade, status: 'approved' },
-    events: [{ kind: 'acceptances_approved', employeeIds: employeeIdsWith(cascade, 'accepted') }],
+    events: [{ kind: 'acceptances_approved', employeeIds: volunteersOf(cascade) }],
   };
 }
 
 /** The office rejects the volunteers; the cascade continues where it stopped. */
 export function rejectAcceptances(cascade: OfferCascade): CascadeStep {
   requireStatus(cascade, 'awaiting_approval');
-  const rejected = employeeIdsWith(cascade, 'accepted');
+  const rejected = volunteersOf(cascade);
   const reopened = employeeIdsWith(cascade, 'filled');
   const reopenedCascade: OfferCascade = {
     ...withStatus(withStatus(cascade, 'accepted', 'rejected'), 'filled', 'pending'),

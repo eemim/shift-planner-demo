@@ -1,6 +1,7 @@
 // Message templates: the text of every in-app message, with placeholders for the date,
 // partner, customers and times. Messages are stored as typed content and turned into text
-// only here, so a Finnish version needs only this file and uiText.
+// only here, so a Finnish version needs only this file and uiText. Messages name a request
+// in running text ("the cover for Tommi"); headings use `DisplayNames.offerRequest`.
 import { SLOT_TIMES } from './domain/constants';
 import { jobsOfRequest, offerRequestById, partnerFor } from './domain/offerRequests';
 import type { AppState, EmployeeId, Message, OfferRequest } from './domain/types';

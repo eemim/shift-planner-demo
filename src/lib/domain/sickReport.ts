@@ -9,9 +9,8 @@
 import { SICK_REPORT_WORKDAYS } from './constants';
 import { workdaysFrom, type IsoDate } from './dates';
 import { appendToEventLog } from './eventLog';
-import { generateJobs } from './jobs';
 import { openOfferRequest } from './offerRequests';
-import { assignmentsWithStatus } from './plans';
+import { assignmentsWithStatus, jobsOn } from './plans';
 import type {
   Absence,
   AppState,
@@ -35,9 +34,8 @@ function publishedWorkerDay(
   employeeId: EmployeeId,
   date: IsoDate,
 ): WorkerDay | undefined {
-  const jobsOnDate = generateJobs(state.customers, state.orders, date, date);
   return groupByWorkerDay(
-    toWorkerShifts(assignmentsWithStatus(state, 'approved'), jobsOnDate),
+    toWorkerShifts(assignmentsWithStatus(state, 'approved'), jobsOn(state, date)),
   ).find((workerDay) => workerDay.employeeId === employeeId);
 }
 
