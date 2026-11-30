@@ -5,16 +5,7 @@ import { calculateBalances, dailyTargetHours } from './balance';
 import { PLAN_BLOCK_WEEKS } from './constants';
 import { addDays, workdaysInRange, type IsoDate } from './dates';
 import { generateJobs } from './jobs';
-import type {
-  Absence,
-  Assignment,
-  Customer,
-  CustomerId,
-  Employee,
-  Job,
-  Order,
-  Pair,
-} from './types';
+import type { Absence, Assignment, Customer, Employee, Job, Order } from './types';
 
 export interface PlanEmployee extends Employee {
   /**
@@ -35,8 +26,6 @@ export interface PlanInput {
   jobs: Job[];
   /** Absences inside the block. */
   absences: Absence[];
-  /** The pair of each customer's latest approved cleaning before the block, for continuity. */
-  previousPairs: Map<CustomerId, Pair>;
 }
 
 /** The part of the app state that planning reads. */
@@ -47,28 +36,6 @@ export interface PlanningState {
   orders: readonly Order[];
   approvedAssignments: readonly Assignment[];
   absences: readonly Absence[];
-}
-
-function compareJobsByTime(first: Job, second: Job): number {
-  return first.date.localeCompare(second.date) || first.slot.localeCompare(second.slot);
-}
-
-function latestPairPerCustomer(
-  approvedAssignments: readonly Assignment[],
-  jobsBeforeBlock: readonly Job[],
-): Map<CustomerId, Pair> {
-  const assignmentsByJobId = new Map(
-    approvedAssignments.map((assignment) => [assignment.jobId, assignment]),
-  );
-  const previousPairs = new Map<CustomerId, Pair>();
-  for (const job of [...jobsBeforeBlock].sort(compareJobsByTime)) {
-    const assignment = assignmentsByJobId.get(job.id);
-    if (assignment) {
-      const { employeeA, employeeB } = assignment;
-      previousPairs.set(job.customerId, { employeeA, employeeB });
-    }
-  }
-  return previousPairs;
 }
 
 /**
@@ -110,6 +77,5 @@ export function buildPlanInput(state: PlanningState, startDate: IsoDate): PlanIn
     absences: state.absences.filter(
       (absence) => absence.date >= startDate && absence.date <= endDate,
     ),
-    previousPairs: latestPairPerCustomer(state.approvedAssignments, jobsBeforeBlock),
   };
 }

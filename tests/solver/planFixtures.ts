@@ -32,7 +32,6 @@ export function oneWeekInput(
     })),
     jobs: generateJobs(weeklyCustomersInEverySlot(1), [], '2026-10-05', '2026-10-09'),
     absences: [],
-    previousPairs: new Map(),
   };
 }
 

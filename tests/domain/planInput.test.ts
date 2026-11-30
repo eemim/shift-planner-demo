@@ -11,7 +11,6 @@ import {
   LEENA,
   PETRI,
   TOMMI,
-  VEIKKO,
   weeklyCustomersInEverySlot,
 } from './scheduleFixtures';
 
@@ -109,28 +108,5 @@ describe('Absences are passed on for the block only', () => {
     const state = { ...seedPlanningState, absences: [sick('2026-10-23'), sick('2026-10-27')] };
 
     expect(buildPlanInput(state, BLOCK_2).absences).toEqual([sick('2026-10-27')]);
-  });
-});
-
-describe('Continuity: each customer’s previous pair', () => {
-  it('is the pair of the customer’s latest approved cleaning', () => {
-    const lastFriday = generateJobs(everySlotCustomers, [], '2026-10-23', '2026-10-23');
-    const state: PlanningState = {
-      ...afterBlock1,
-      approvedAssignments: [
-        ...afterBlock1.approvedAssignments.filter(
-          (assignment) => !assignment.jobId.includes('2026-10-23'),
-        ),
-        ...lastFriday.map((job) => assign(job, TOMMI, VEIKKO)),
-      ],
-    };
-    const previousPairs = buildPlanInput(state, BLOCK_2).previousPairs;
-
-    expect(previousPairs.get('cust-5AM-1')).toMatchObject({ employeeA: TOMMI, employeeB: VEIKKO });
-    expect(previousPairs.get('cust-1AM-1')).toMatchObject({ employeeA: PETRI, employeeB: JAKE });
-  });
-
-  it('is missing for a customer without approved cleanings', () => {
-    expect(buildPlanInput(seedPlanningState, BLOCK_1).previousPairs.size).toBe(0);
   });
 });
