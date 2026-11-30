@@ -347,3 +347,15 @@ describe('The demo script runs end to end with the real solver', () => {
     );
   }, 90_000);
 });
+
+describe('"View as" switches whose inbox the demo shows', () => {
+  it('starts with the office and goes back to it on reset', () => {
+    expect(appStore.viewer).toEqual({ kind: 'office' });
+
+    appStore.viewAs({ kind: 'employee', employeeId: 'emp-04' });
+    expect(appStore.viewer).toEqual({ kind: 'employee', employeeId: 'emp-04' });
+
+    appStore.resetDemo();
+    expect(appStore.viewer).toEqual({ kind: 'office' });
+  });
+});

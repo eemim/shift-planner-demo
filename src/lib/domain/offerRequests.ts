@@ -146,3 +146,14 @@ export function partnerFor(request: OfferRequest, employeeId: EmployeeId): Emplo
   if (request.subject.kind === 'sick_cover') return request.subject.partnerId;
   return volunteersOf(request.cascade).find((volunteer) => volunteer !== employeeId) ?? null;
 }
+
+/** The requests the worker can still answer, oldest first. */
+export function openOffersFor(state: AppState, employeeId: EmployeeId): OfferRequest[] {
+  return state.offerRequests.filter(
+    (request) =>
+      request.cascade.status === 'offering' &&
+      request.cascade.offers.some(
+        (offer) => offer.employeeId === employeeId && offer.status === 'pending',
+      ),
+  );
+}

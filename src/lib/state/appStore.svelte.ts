@@ -63,6 +63,8 @@ export class AppStore {
   storageAvailable = $state(this.#loaded.storageAvailable);
   solving = $state(false);
   generateOutcome = $state.raw<GenerateOutcome | null>(null);
+  /** Whose inbox the demo shows: "view as" stands in for each person's own device. */
+  viewer = $state.raw<MessageRecipient>({ kind: 'office' });
 
   constructor(solvePlan: PlanSolver) {
     this.#solvePlan = solvePlan;
@@ -78,6 +80,7 @@ export class AppStore {
 
   resetDemo = () => {
     this.generateOutcome = null;
+    this.viewer = { kind: 'office' };
     this.#update(createSeedState());
   };
 
@@ -137,6 +140,10 @@ export class AppStore {
 
   rejectOffer = (requestId: OfferRequestId) => {
     this.#update(rejectOfferRequest(this.state, requestId));
+  };
+
+  viewAs = (recipient: MessageRecipient) => {
+    this.viewer = recipient;
   };
 
   markInboxRead = (recipient: MessageRecipient) => {

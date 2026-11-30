@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { inboxOf, markInboxRead, sendMessages } from '../../src/lib/domain/messages';
+import { inboxOf, markInboxRead, sendMessages, unreadCount } from '../../src/lib/domain/messages';
 import { createSeedState } from '../../src/lib/domain/seed';
 import type { Message, MessageRecipient, WithoutId } from '../../src/lib/domain/types';
 import { LEENA, PETRI } from './scheduleFixtures';
@@ -44,6 +44,14 @@ describe('Opening an inbox marks its messages read', () => {
       '2026-10-06',
     ]);
     expect(inboxOf(read, petri)[0]?.readAt).toBeNull();
+  });
+
+  it('counts the unread messages per inbox', () => {
+    const read = markInboxRead(state, leena);
+
+    expect(unreadCount(state, leena)).toBe(2);
+    expect(unreadCount(read, leena)).toBe(0);
+    expect(unreadCount(read, OFFICE)).toBe(1);
   });
 
   it('keeps the state as it is when nothing is unread', () => {

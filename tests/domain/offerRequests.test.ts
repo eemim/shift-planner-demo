@@ -5,6 +5,7 @@ import {
   jobsOfRequest,
   offerRequestById,
   openOfferRequest,
+  openOffersFor,
   partnerFor,
   respondToOfferRequest,
 } from '../../src/lib/domain/offerRequests';
@@ -136,6 +137,17 @@ describe('Answers move the cascade on and notify the right people', () => {
 
   it('refuses an answer from a worker without an open offer', () => {
     expect(() => respondToOfferRequest(accepted, REQUEST, ANNA, 'accept')).toThrow();
+  });
+});
+
+describe('A worker sees the offers they can still answer', () => {
+  it('lists an offer while it is pending, and not after it is answered or taken', () => {
+    const accepted = respondToOfferRequest(opened, REQUEST, LEENA, 'accept');
+
+    expect(openOffersFor(opened, ANNA).map((request) => request.id)).toEqual([REQUEST]);
+    expect(openOffersFor(accepted, LEENA)).toEqual([]);
+    expect(openOffersFor(accepted, ANNA)).toEqual([]);
+    expect(openOffersFor(opened, TOMMI)).toEqual([]);
   });
 });
 
