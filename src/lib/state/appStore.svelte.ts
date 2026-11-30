@@ -5,6 +5,10 @@
 // so deep reactivity isn't needed, and the state stays a plain object for JSON.
 // Actions are arrow functions so they keep `this` when passed straight to onclick.
 import * as clock from '../domain/clock';
+import { offerExtraWork } from '../domain/extraWork';
+import type { OfferResponse } from '../domain/offerCascade';
+import { approveOfferRequest, rejectOfferRequest } from '../domain/offerDecisions';
+import { respondToOfferRequest } from '../domain/offerRequests';
 import * as planEdits from '../domain/planEdits';
 import { buildPlanInput, type PlanInput } from '../domain/planInput';
 import {
@@ -16,7 +20,13 @@ import {
   storeDraftPlan,
 } from '../domain/plans';
 import { createSeedState } from '../domain/seed';
-import type { AppState } from '../domain/types';
+import type {
+  AppState,
+  EmployeeId,
+  MessageRecipient,
+  OfferRequestId,
+  OrderId,
+} from '../domain/types';
 import { solve } from '../solver/solverClient';
 import type { PlanResult } from '../solver/solvePlan';
 import { loadState, saveState, type KeyValueStorage } from './persistence';
@@ -52,6 +62,8 @@ export class AppStore {
   storageAvailable = $state(this.#loaded.storageAvailable);
   solving = $state(false);
   generateOutcome = $state.raw<GenerateOutcome | null>(null);
+  /** Whose inbox the demo shows: "view as" stands in for each person's own device. */
+  viewer = $state.raw<MessageRecipient>({ kind: 'office' });
 
   constructor(solvePlan: PlanSolver) {
     this.#solvePlan = solvePlan;
@@ -67,6 +79,7 @@ export class AppStore {
 
   resetDemo = () => {
     this.generateOutcome = null;
+    this.viewer = { kind: 'office' };
     this.#update(createSeedState());
   };
 
@@ -107,6 +120,29 @@ export class AppStore {
     if (!draft) return;
     this.generateOutcome = null;
     this.#update(approvePlan(this.state, draft.id));
+  };
+
+  /** The office offers a one-time order in a published week to free workers. */
+  offerExtraWork = (orderId: OrderId) => {
+    this.#update(offerExtraWork(this.state, orderId));
+  };
+
+  /** A worker answers an offer in their inbox ("view as" in the demo). */
+  respondToOffer = (requestId: OfferRequestId, employeeId: EmployeeId, response: OfferResponse) => {
+    this.#update(respondToOfferRequest(this.state, requestId, employeeId, response));
+  };
+
+  /** Approves the volunteers, even if the approval breaks a hard rule (the office decides). */
+  approveOffer = (requestId: OfferRequestId) => {
+    this.#update(approveOfferRequest(this.state, requestId));
+  };
+
+  rejectOffer = (requestId: OfferRequestId) => {
+    this.#update(rejectOfferRequest(this.state, requestId));
+  };
+
+  viewAs = (recipient: MessageRecipient) => {
+    this.viewer = recipient;
   };
 
   #update(nextState: AppState): void {

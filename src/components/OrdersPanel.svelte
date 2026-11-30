@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { canOfferExtraWork } from '../lib/domain/extraWork';
   import { orderStatuses } from '../lib/domain/orderStatus';
   import { displayNamesOf } from '../lib/displayNames';
   import { appStore } from '../lib/state/appStore.svelte';
@@ -36,7 +37,22 @@
             </th>
             <td>{text.cleaningTime(formatDate(order.date), order.slot)}</td>
             <td>{formatShortDate(order.orderedAt)}</td>
-            <td class="status">{text.statusLabel(status)}</td>
+            <td class="status">
+              {#if canOfferExtraWork(appState, order.id)}
+                {text.statusLabel(status)}
+                <button
+                  onclick={() => {
+                    appStore.offerExtraWork(order.id);
+                  }}
+                >
+                  {text.offerExtraWork}
+                </button>
+              {:else if status.kind === 'extra_work'}
+                {text.extraWorkOffered}
+              {:else}
+                {text.statusLabel(status)}
+              {/if}
+            </td>
           </tr>
         {/each}
       </tbody>
@@ -55,6 +71,10 @@
 
   th {
     text-align: left;
+  }
+
+  .status button {
+    margin-left: 0.5rem;
   }
 
   .new {

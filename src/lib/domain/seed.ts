@@ -14,12 +14,13 @@ import type {
   Employee,
   IncomingOrderEvent,
   OrderId,
+  ScheduledEvent,
   Slot,
   WeekParity,
   Weekday,
 } from './types';
 
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 
 /** Monday of ISO week 41. The demo stays inside one year, so week parity never breaks. */
 export const DEMO_START_DATE: IsoDate = '2026-10-05';
@@ -141,11 +142,14 @@ function incomingOrder(
   return { id, kind: 'incoming_order', at, order: { id, customerId, date, slot, orderedAt: at } };
 }
 
-const SCHEDULED_EVENTS: IncomingOrderEvent[] = [
+const SCHEDULED_EVENTS: ScheduledEvent[] = [
   // Falls in the first published block (weeks 1–3), so it becomes an extra-work offer.
   incomingOrder('order-1', demoDay(1, TUE), 'cust-47', demoDay(3, WED), 'PM'),
   // Falls after the first block, so it stays pending until weeks 4–6 are generated.
   incomingOrder('order-2', demoDay(1, THU), 'cust-48', demoDay(4, TUE), 'AM'),
+  // Tommi (emp-04) calls in sick on Friday of week 2, the day after the reminder to plan
+  // weeks 4–6, for Fri, Mon and Tue: all in the published first block.
+  { id: 'sick-call-1', kind: 'sick_call', at: demoDay(2, FRI), employeeId: 'emp-04' },
 ];
 
 /** A fresh copy of the demo state, starting on Monday of week 1 with an empty schedule. */
@@ -162,5 +166,7 @@ export function createSeedState(): AppState {
     plans: [],
     assignments: [],
     absences: [],
+    offerRequests: [],
+    messages: [],
   });
 }

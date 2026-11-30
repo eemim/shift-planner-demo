@@ -1,18 +1,21 @@
 <script lang="ts">
   import type { ScheduleViolation } from '../lib/domain/validator';
-  import { draftPlan, jobsOfPlan } from '../lib/domain/plans';
+  import { jobsOfPlan, storedPlans } from '../lib/domain/plans';
   import { displayNamesOf } from '../lib/displayNames';
   import { appStore } from '../lib/state/appStore.svelte';
   import { strings } from '../lib/uiText';
 
-  /** Violations of the current draft, as `draftViolations` reports them. */
+  /** Violations of a stored plan: the draft's, or the warnings before an offer approval. */
   let { violations }: { violations: readonly ScheduleViolation[] } = $props();
 
   const appState = $derived(appStore.state);
   const names = $derived(displayNamesOf(appState));
-  const draft = $derived(draftPlan(appState));
   const jobsById = $derived(
-    new Map((draft ? jobsOfPlan(appState, draft) : []).map((job) => [job.id, job])),
+    new Map(
+      storedPlans(appState)
+        .flatMap((plan) => jobsOfPlan(appState, plan))
+        .map((job) => [job.id, job]),
+    ),
   );
 
   function jobLabel(jobId: string): string {

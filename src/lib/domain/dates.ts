@@ -45,6 +45,19 @@ export function nextWorkday(date: IsoDate): IsoDate {
   return candidate;
 }
 
+/** The first `count` workdays from `date` on, `date` included when it is a workday. */
+export function workdaysFrom(date: IsoDate, count: number): IsoDate[] {
+  const workdays: IsoDate[] = [];
+  for (
+    let workday = isWorkday(date) ? date : nextWorkday(date);
+    workdays.length < count;
+    workday = nextWorkday(workday)
+  ) {
+    workdays.push(workday);
+  }
+  return workdays;
+}
+
 export function mondayOf(date: IsoDate): IsoDate {
   return addDays(date, 1 - isoWeekday(date));
 }

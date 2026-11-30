@@ -2,6 +2,10 @@
 // and workdays per week, and for every day of the plan either the work (jobs and
 // partner) or the reason for the day off.
 //
+// A sick day is shown as sick even while the worker still has its jobs: they stay
+// assigned in the published plan until the office approves a replacement. Such a day is
+// not counted as work, and the partner's day notes that their partner is sick.
+//
 // Day-off reasons: weekends and sick days are clear. Of the remaining days off in a week,
 // 5 − (weekly workday cap) are `contract` days (none for full-time), given to the days
 // closest to the weekend first; any further days off are `leveling` days, which keep the
@@ -21,8 +25,11 @@ import type { Absence, Assignment, Employee, EmployeeId, Job } from './types';
 export type DayOffReason = 'weekend' | 'contract' | 'leveling' | 'sick';
 
 export type PlanDay =
-  /** `jobs` are the day's cleanings in slot order: AM before PM. */
-  | { date: IsoDate; kind: 'work'; jobs: Job[]; partnerId: EmployeeId }
+  /**
+   * `jobs` are the day's cleanings in slot order: AM before PM. `partnerSick`: the partner
+   * called in sick and still waits for a replacement.
+   */
+  | { date: IsoDate; kind: 'work'; jobs: Job[]; partnerId: EmployeeId; partnerSick: boolean }
   | { date: IsoDate; kind: 'off'; reason: DayOffReason };
 
 export interface PlanWeek {
@@ -58,14 +65,16 @@ function compareForContractDayOff(first: IsoDate, second: IsoDate): number {
   return distanceToWeekend(first) - distanceToWeekend(second) || second.localeCompare(first);
 }
 
-function workDay(workerDay: WorkerDay): PlanDay {
+function workDay(workerDay: WorkerDay, sickDays: ReadonlySet<string>): PlanDay {
+  const partnerId = workerDay.shifts[0].partnerId;
   return {
     date: workerDay.date,
     kind: 'work',
     jobs: workerDay.shifts
       .map((shift) => shift.job)
       .toSorted((first, second) => SLOTS.indexOf(first.slot) - SLOTS.indexOf(second.slot)),
-    partnerId: workerDay.shifts[0].partnerId,
+    partnerId,
+    partnerSick: sickDays.has(workerDayKey(partnerId, workerDay.date)),
   };
 }
 
@@ -87,7 +96,7 @@ function weekDays(
   );
   return weekDates.map((date): PlanDay => {
     const workerDay = workerDays.get(keyOf(date));
-    if (workerDay) return workDay(workerDay);
+    if (workerDay) return workDay(workerDay, sickDays);
     if (!isWorkday(date)) return { date, kind: 'off', reason: 'weekend' };
     if (sickDays.has(keyOf(date))) return { date, kind: 'off', reason: 'sick' };
     return { date, kind: 'off', reason: contractDaysOff.has(date) ? 'contract' : 'leveling' };
@@ -95,13 +104,15 @@ function weekDays(
 }
 
 export function summarizePlan(plan: PlanToSummarize): EmployeePlanSummary[] {
-  const workerDays = new Map(
-    groupByWorkerDay(toWorkerShifts(plan.assignments, plan.jobs)).map((workerDay) => [
-      workerDayKey(workerDay.employeeId, workerDay.date),
-      workerDay,
-    ]),
-  );
   const sickDays = absentWorkerDays(plan.absences);
+  const workerDays = new Map(
+    groupByWorkerDay(toWorkerShifts(plan.assignments, plan.jobs))
+      .map((workerDay): [string, WorkerDay] => [
+        workerDayKey(workerDay.employeeId, workerDay.date),
+        workerDay,
+      ])
+      .filter(([key]) => !sickDays.has(key)),
+  );
   const planDates = Array.from(
     { length: daysBetween(plan.startDate, plan.endDate) + 1 },
     (_, day) => addDays(plan.startDate, day),

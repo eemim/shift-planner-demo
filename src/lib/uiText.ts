@@ -1,9 +1,20 @@
 // All user-facing UI strings live here so a Finnish translation can be added in one place.
 // Date formatting lives here too, because the date format is part of the language.
 import { toUtcMs, weekNumberInPeriod, type IsoDate } from './domain/dates';
+import type { CandidatePriority } from './domain/offerCandidates';
+import type { CascadeEvent, CascadeStatus, OfferStatus } from './domain/offerCascade';
 import type { OrderStatus } from './domain/orderStatus';
 import type { DayOffReason } from './domain/planSummary';
-import type { ContractPct, PlanStatus, Slot } from './domain/types';
+import type {
+  ContractPct,
+  EmployeeId,
+  EventLogEntry,
+  OfferRequestId,
+  Order,
+  OrderRejection,
+  PlanStatus,
+  Slot,
+} from './domain/types';
 import type { ScheduleViolation } from './domain/validator';
 import type { InfeasibilityReason } from './solver/infeasibility';
 
@@ -32,6 +43,13 @@ export function formatDate(date: IsoDate): string {
 /** E.g. "Mon 5 Oct", for column headers. */
 export function formatShortDate(date: IsoDate): string {
   return shortDateFormat.format(toUtcMs(date)).replace(',', '');
+}
+
+const listFormat = new Intl.ListFormat(LOCALE, { type: 'conjunction' });
+
+/** E.g. "Petri, Leena and Anna". */
+export function formatList(items: readonly string[]): string {
+  return listFormat.format(items);
 }
 
 const hoursFormat = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 1 });
@@ -70,6 +88,50 @@ export function formatPlanWeeks(
 }
 
 const tabStatus: Readonly<Record<PlanStatus, string>> = { draft: 'draft', approved: 'approved' };
+
+const priorityLabel: Readonly<Record<CandidatePriority, string>> = {
+  behind_target: 'behind target',
+  part_time: 'part-time, day off',
+  full_time: 'full-time, leveling day off',
+};
+
+const orderRejection: Readonly<Record<OrderRejection, string>> = {
+  unknown_customer: 'unknown customer',
+  weekend: 'weekends are off',
+  too_soon: 'less than 7 days ahead',
+  already_booked: 'the customer already has a cleaning in that slot',
+};
+
+/** The names an event log line needs; `DisplayNames` provides them. */
+export interface EventLogNames {
+  employee: (employeeId: EmployeeId) => string;
+  employeeList: (employeeIds: readonly EmployeeId[]) => string;
+  offerRequest: (requestId: OfferRequestId) => string;
+  order: (order: Order) => string;
+}
+
+function describeCascadeEvent(event: CascadeEvent, names: EventLogNames): string {
+  switch (event.kind) {
+    case 'group_offered':
+      return `group ${String(event.groupIndex + 1)} (${priorityLabel[event.group.priority]}) notified: ${names.employeeList(event.group.employeeIds)}.`;
+    case 'offer_accepted':
+      return `${names.employee(event.employeeId)} accepted.`;
+    case 'offer_declined':
+      return `${names.employee(event.employeeId)} declined.`;
+    case 'offers_filled':
+      return `offers to ${names.employeeList(event.employeeIds)} closed, already taken.`;
+    case 'awaiting_approval':
+      return `${names.employeeList(event.employeeIds)} awaiting office approval.`;
+    case 'acceptances_approved':
+      return `the office approved ${names.employeeList(event.employeeIds)}.`;
+    case 'acceptances_rejected':
+      return `the office rejected ${names.employeeList(event.employeeIds)}.`;
+    case 'offers_reopened':
+      return `offered again to ${names.employeeList(event.employeeIds)}.`;
+    case 'unfilled':
+      return 'nobody took the shift; the office handles it manually.';
+  }
+}
 
 export const strings = {
   appTitle: 'Cleaning shift planner',
@@ -142,6 +204,7 @@ export const strings = {
     employee: 'Employee',
     job: (slot: Slot, customerName: string) => `${slot} ${customerName}`,
     partner: (partnerName: string) => `with ${partnerName}`,
+    partnerSick: (partnerName: string) => `with ${partnerName} (sick, cover needed)`,
     dayOff: {
       weekend: 'Weekend',
       contract: 'Off (contract)',
@@ -166,6 +229,10 @@ export const strings = {
     applyAnyway: 'Apply anyway',
   },
   jobLabel: (customerName: string, date: string, slot: Slot) => `${customerName} ${date} ${slot}`,
+  offerRequestTitle: {
+    sickCover: (absentWorker: string, date: string) => `Cover for ${absentWorker}, ${date}`,
+    extraWork: (customers: string, date: string) => `Extra work for ${customers}, ${date}`,
+  },
   violations: {
     describe: (
       violation: ScheduleViolation,
@@ -203,6 +270,8 @@ export const strings = {
     status: 'Status',
     cleaningTime: (date: string, slot: Slot) => `${date} ${slot}`,
     new: 'New',
+    offerExtraWork: 'Offer as extra work',
+    extraWorkOffered: 'Offered as extra work – see “Replacements and extra work”',
     statusLabel: (status: OrderStatus): string => {
       switch (status.kind) {
         case 'pending':
@@ -215,6 +284,78 @@ export const strings = {
           return 'Falls in a published week – to be offered as extra work';
       }
     },
+  },
+  sickCallNotice: {
+    reported: (employee: string, dates: string, coverRequests: number) =>
+      coverRequests === 0
+        ? `${employee} called in sick today for ${dates}. No published work falls on those days, so no cover is needed.`
+        : `${employee} called in sick today for ${dates}. Cover offers for ${String(coverRequests)} ${coverRequests === 1 ? 'day' : 'days'} went out to the free workers – see “Replacements and extra work”.`,
+  },
+  offerPanel: {
+    heading: 'Replacements and extra work',
+    empty:
+      'Sick-cover requests and extra-work offers appear here, with each priority group and how its workers answered.',
+    status: (status: CascadeStatus, groupNumber: number, volunteers: string): string => {
+      switch (status) {
+        case 'offering':
+          return `Offered to group ${String(groupNumber)}, waiting for answers.`;
+        case 'awaiting_approval':
+          return `${volunteers} accepted. Waiting for your approval.`;
+        case 'approved':
+          return `Approved: ${volunteers} took the shift. The schedule and balances are updated.`;
+        case 'unfilled':
+          return 'Nobody took the shift. Please arrange it manually.';
+      }
+    },
+    placesTaken: (taken: number, places: number) =>
+      `${String(taken)} of ${String(places)} places taken.`,
+    group: (groupNumber: number, priority: CandidatePriority) =>
+      `Group ${String(groupNumber)}: ${priorityLabel[priority]}`,
+    offerStatus: {
+      pending: 'offered',
+      accepted: 'accepted',
+      declined: 'declined',
+      filled: 'already taken',
+      rejected: 'rejected by the office',
+    } satisfies Record<OfferStatus, string>,
+    notOffered: 'not offered yet',
+    noWarnings: 'Approving breaks no hard rule.',
+    warnings: 'Approving would break these hard rules:',
+    approve: 'Approve',
+    approveAnyway: 'Approve anyway',
+    reject: 'Reject',
+  },
+  eventLog: {
+    heading: (count: number) => `Event log (${String(count)})`,
+    empty: 'Nothing has happened yet. Orders, sick calls and offers are logged here.',
+    describe: (entry: EventLogEntry, names: EventLogNames): string => {
+      switch (entry.kind) {
+        case 'order_received':
+          return `New one-time order: ${names.order(entry.order)}.`;
+        case 'order_rejected':
+          return `Order rejected: ${names.order(entry.order)}, ${orderRejection[entry.reason]}.`;
+        case 'sick_reported':
+          return `${names.employee(entry.employeeId)} called in sick for ${entry.dates.map(formatShortDate).join(', ')}.`;
+        case 'offer_progress':
+          return `${names.offerRequest(entry.requestId)}: ${describeCascadeEvent(entry.event, names)}`;
+      }
+    },
+  },
+  inbox: {
+    heading: 'Inbox',
+    viewAs: 'View as',
+    viewAsHelp:
+      'The demo stands in for everyone’s phone: switch to a worker to read their messages and answer offers.',
+    office: 'Office',
+    option: (name: string, openOffers: number) =>
+      openOffers === 0
+        ? name
+        : `${name} (${String(openOffers)} open ${openOffers === 1 ? 'offer' : 'offers'})`,
+    openOffers: 'Open offers',
+    accept: 'Accept',
+    decline: 'Decline',
+    messages: 'Messages',
+    empty: 'No messages yet.',
   },
   balancePanel: {
     heading: 'Work-time balance',

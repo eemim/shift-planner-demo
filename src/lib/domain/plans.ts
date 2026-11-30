@@ -23,6 +23,7 @@ import type {
   PlanId,
   PlanStatus,
 } from './types';
+import { validateSchedule, type ScheduleViolation } from './validator';
 
 /** The plan dates `storeDraftPlan` needs; a `PlanInput` fits. */
 export interface PlanBlock {
@@ -118,6 +119,11 @@ export function scheduleReminder(state: AppState): ScheduleReminder | null {
   };
 }
 
+/** Every job on one day, from subscriptions and orders. */
+export function jobsOn(state: AppState, date: IsoDate): Job[] {
+  return generateJobs(state.customers, state.orders, date, date);
+}
+
 /** Every job in the plan's block. */
 export function jobsOfPlan(state: AppState, plan: Plan): Job[] {
   return generateJobs(state.customers, state.orders, plan.startDate, plan.endDate);
@@ -128,6 +134,19 @@ export function summarizeStoredPlan(state: AppState, plan: Plan): EmployeePlanSu
   return summarizePlan({
     startDate: plan.startDate,
     endDate: plan.endDate,
+    employees: state.employees,
+    jobs: jobsOfPlan(state, plan),
+    assignments: assignmentsOfPlans(state, new Set([plan.id])),
+    absences: state.absences,
+  });
+}
+
+/**
+ * Every hard rule the plan breaks. Blocks never overlap and cover whole weeks, so a plan
+ * can be checked on its own, weekly caps included.
+ */
+export function planViolations(state: AppState, plan: Plan): ScheduleViolation[] {
+  return validateSchedule({
     employees: state.employees,
     jobs: jobsOfPlan(state, plan),
     assignments: assignmentsOfPlans(state, new Set([plan.id])),

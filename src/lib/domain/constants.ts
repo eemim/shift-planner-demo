@@ -2,11 +2,17 @@
 // contracts, the leveling period, plan blocks, the order lead time). Every rule that
 // needs one of these numbers imports it from here; constants are added when a rule first
 // needs them.
-import type { ContractPct, Slot, Weekday } from './types';
+import type { ContractPct, OfferSubject, Slot, Weekday } from './types';
 
 export const CLEANING_HOURS = 4;
 
 export const SLOTS: readonly Slot[] = ['AM', 'PM'];
+
+/** Clock times of the slots; the hour between them covers lunch and travel. */
+export const SLOT_TIMES: Readonly<Record<Slot, { start: string; end: string }>> = {
+  AM: { start: '08:00', end: '12:00' },
+  PM: { start: '13:00', end: '17:00' },
+};
 
 /** Mon–Fri. Weekly contract targets are prorated per workday over this many days. */
 export const WORKDAYS_PER_WEEK = 5;
@@ -40,3 +46,15 @@ export const SCHEDULE_REMINDER_DAY: Readonly<{ week: number; weekday: Weekday }>
 
 /** One-time orders must be placed at least this many days before the cleaning date. */
 export const ORDER_MIN_LEAD_DAYS = 7;
+
+/** A sick report covers this many workdays, starting on the day it is made. */
+export const SICK_REPORT_WORKDAYS = 3;
+
+/**
+ * Volunteers an offer request needs: a sick worker's partner keeps the jobs, so one
+ * replacement; an extra-work job needs a whole pair.
+ */
+export const OFFER_PLACES: Readonly<Record<OfferSubject['kind'], number>> = {
+  sick_cover: 1,
+  extra_work: 2,
+};

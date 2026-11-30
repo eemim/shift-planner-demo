@@ -3,16 +3,13 @@ import { orderStatuses, type OrderStatus } from '../../src/lib/domain/orderStatu
 import { approvePlan, draftPlan, storeDraftPlan } from '../../src/lib/domain/plans';
 import { createSeedState } from '../../src/lib/domain/seed';
 import type { AppState, Assignment, Order } from '../../src/lib/domain/types';
-import { assign, JAKE, job, PETRI } from './scheduleFixtures';
-
-const BLOCK_1 = { startDate: '2026-10-05', endDate: '2026-10-25' };
+import { assign, BLOCK_1, JAKE, job, PETRI } from './scheduleFixtures';
 
 const seed = createSeedState();
 // The two scripted orders: Kokkonen in week 3 (block 1) and Lindroos in week 4 (block 2).
-const [WEEK_3_ORDER, WEEK_4_ORDER] = seed.scheduledEvents.map((event) => event.order) as [
-  Order,
-  Order,
-];
+const [WEEK_3_ORDER, WEEK_4_ORDER] = seed.scheduledEvents.flatMap((event) =>
+  event.kind === 'incoming_order' ? [event.order] : [],
+) as [Order, Order];
 const withOrders: AppState = { ...seed, orders: [WEEK_3_ORDER, WEEK_4_ORDER] };
 
 const week3OrderAssignment = assign(
