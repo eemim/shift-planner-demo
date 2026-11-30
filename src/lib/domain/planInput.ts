@@ -5,7 +5,16 @@ import { calculateBalances, dailyTargetHours } from './balance';
 import { PLAN_BLOCK_WEEKS } from './constants';
 import { addDays, workdaysInRange, type IsoDate } from './dates';
 import { generateJobs } from './jobs';
-import type { Absence, Assignment, Customer, CustomerId, Employee, Job, Order } from './types';
+import type {
+  Absence,
+  Assignment,
+  Customer,
+  CustomerId,
+  Employee,
+  Job,
+  Order,
+  Pair,
+} from './types';
 
 export interface PlanEmployee extends Employee {
   /**
@@ -27,7 +36,7 @@ export interface PlanInput {
   /** Absences inside the block. */
   absences: Absence[];
   /** The pair of each customer's latest approved cleaning before the block, for continuity. */
-  previousPairs: Map<CustomerId, Assignment>;
+  previousPairs: Map<CustomerId, Pair>;
 }
 
 /** The part of the app state that planning reads. */
@@ -47,14 +56,17 @@ function compareJobsByTime(first: Job, second: Job): number {
 function latestPairPerCustomer(
   approvedAssignments: readonly Assignment[],
   jobsBeforeBlock: readonly Job[],
-): Map<CustomerId, Assignment> {
+): Map<CustomerId, Pair> {
   const assignmentsByJobId = new Map(
     approvedAssignments.map((assignment) => [assignment.jobId, assignment]),
   );
-  const previousPairs = new Map<CustomerId, Assignment>();
+  const previousPairs = new Map<CustomerId, Pair>();
   for (const job of [...jobsBeforeBlock].sort(compareJobsByTime)) {
     const assignment = assignmentsByJobId.get(job.id);
-    if (assignment) previousPairs.set(job.customerId, assignment);
+    if (assignment) {
+      const { employeeA, employeeB } = assignment;
+      previousPairs.set(job.customerId, { employeeA, employeeB });
+    }
   }
   return previousPairs;
 }

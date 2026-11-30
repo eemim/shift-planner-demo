@@ -80,14 +80,15 @@ export interface Employee {
   contractPct: ContractPct;
 }
 
-/**
- * A pair of workers doing one job together. The order of the two workers carries no
- * meaning. Plans group assignments; the plan shape is added with plan storage.
- */
-export interface Assignment {
-  jobId: JobId;
+/** Two workers who work together. The order of the two carries no meaning. */
+export interface Pair {
   employeeA: EmployeeId;
   employeeB: EmployeeId;
+}
+
+/** A pair doing one job. Plans group assignments; the plan shape comes with plan storage. */
+export interface Assignment extends Pair {
+  jobId: JobId;
 }
 
 /**

@@ -2,8 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { generateJobs } from '../../src/lib/domain/jobs';
 import { buildPlanInput, type PlanningState } from '../../src/lib/domain/planInput';
 import { createSeedState } from '../../src/lib/domain/seed';
-import type { Absence, Customer, Weekday } from '../../src/lib/domain/types';
-import { ANNA, assign, EMPLOYEES, JAKE, LEENA, PETRI, TOMMI, VEIKKO } from './scheduleFixtures';
+import type { Absence } from '../../src/lib/domain/types';
+import {
+  ANNA,
+  assign,
+  EMPLOYEES,
+  JAKE,
+  LEENA,
+  PETRI,
+  TOMMI,
+  VEIKKO,
+  weeklyCustomersInEverySlot,
+} from './scheduleFixtures';
 
 // Block 1 is weeks 1–3 (Mon 2026-10-05 to Sun 10-25); block 2 starts on Mon 2026-10-26.
 const BLOCK_1 = '2026-10-05';
@@ -15,17 +25,7 @@ const seedPlanningState: PlanningState = {
   absences: [],
 };
 
-/** One weekly customer in every slot, so a pair doing all their jobs works full days. */
-const everySlotCustomers: Customer[] = ([1, 2, 3, 4, 5] as Weekday[]).flatMap((weekday) =>
-  (['AM', 'PM'] as const).map((slot) => ({
-    id: `cust-${String(weekday)}${slot}`,
-    name: 'Virtanen',
-    address: 'osoite_example1',
-    frequency: 'weekly' as const,
-    weekday,
-    slot,
-  })),
-);
+const everySlotCustomers = weeklyCustomersInEverySlot(1);
 
 /** A state where Petri and Jake did every job of block 1 and it is approved. */
 const afterBlock1: PlanningState = {
@@ -126,8 +126,8 @@ describe('Continuity: each customer’s previous pair', () => {
     };
     const previousPairs = buildPlanInput(state, BLOCK_2).previousPairs;
 
-    expect(previousPairs.get('cust-5AM')).toMatchObject({ employeeA: TOMMI, employeeB: VEIKKO });
-    expect(previousPairs.get('cust-1AM')).toMatchObject({ employeeA: PETRI, employeeB: JAKE });
+    expect(previousPairs.get('cust-5AM-1')).toMatchObject({ employeeA: TOMMI, employeeB: VEIKKO });
+    expect(previousPairs.get('cust-1AM-1')).toMatchObject({ employeeA: PETRI, employeeB: JAKE });
   });
 
   it('is missing for a customer without approved cleanings', () => {
