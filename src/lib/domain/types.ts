@@ -150,7 +150,15 @@ export interface IncomingOrderEvent {
   order: Order;
 }
 
-export type ScheduledEvent = IncomingOrderEvent;
+/** A scripted demo event: a worker calls in sick when the clock reaches `at`. */
+export interface SickCallEvent {
+  id: string;
+  kind: 'sick_call';
+  at: IsoDate;
+  employeeId: EmployeeId;
+}
+
+export type ScheduledEvent = IncomingOrderEvent | SickCallEvent;
 
 export type OfferRequestId = string;
 
@@ -200,6 +208,7 @@ export type Message = {
 export type EventLogEntry =
   | { id: string; at: IsoDate; kind: 'order_received'; order: Order }
   | { id: string; at: IsoDate; kind: 'order_rejected'; order: Order; reason: OrderRejection }
+  | { id: string; at: IsoDate; kind: 'sick_reported'; employeeId: EmployeeId; dates: IsoDate[] }
   | {
       id: string;
       at: IsoDate;

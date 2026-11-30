@@ -9,10 +9,9 @@ const BLOCK_1 = { startDate: '2026-10-05', endDate: '2026-10-25' };
 
 const seed = createSeedState();
 // The two scripted orders: Kokkonen in week 3 (block 1) and Lindroos in week 4 (block 2).
-const [WEEK_3_ORDER, WEEK_4_ORDER] = seed.scheduledEvents.map((event) => event.order) as [
-  Order,
-  Order,
-];
+const [WEEK_3_ORDER, WEEK_4_ORDER] = seed.scheduledEvents.flatMap((event) =>
+  event.kind === 'incoming_order' ? [event.order] : [],
+) as [Order, Order];
 const withOrders: AppState = { ...seed, orders: [WEEK_3_ORDER, WEEK_4_ORDER] };
 
 const week3OrderAssignment = assign(

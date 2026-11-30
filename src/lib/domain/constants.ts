@@ -47,6 +47,9 @@ export const SCHEDULE_REMINDER_DAY: Readonly<{ week: number; weekday: Weekday }>
 /** One-time orders must be placed at least this many days before the cleaning date. */
 export const ORDER_MIN_LEAD_DAYS = 7;
 
+/** A sick report covers this many workdays, starting on the day it is made. */
+export const SICK_REPORT_WORKDAYS = 3;
+
 /**
  * Volunteers an offer request needs: a sick worker's partner keeps the jobs, so one
  * replacement; an extra-work job needs a whole pair.

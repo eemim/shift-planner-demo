@@ -3,7 +3,7 @@ import { addDays, isoWeekday } from '../../src/lib/domain/dates';
 import { generateJobs } from '../../src/lib/domain/jobs';
 import { validateOrder } from '../../src/lib/domain/orders';
 import { createSeedState, DEMO_START_DATE } from '../../src/lib/domain/seed';
-import type { Job } from '../../src/lib/domain/types';
+import type { IncomingOrderEvent, Job } from '../../src/lib/domain/types';
 
 const seed = createSeedState();
 const DEMO_WEEKS = [1, 2, 3, 4, 5, 6];
@@ -80,7 +80,9 @@ describe('Seed customers load about 99% of capacity', () => {
 });
 
 describe('Scripted one-time orders', () => {
-  const events = seed.scheduledEvents;
+  const events = seed.scheduledEvents.filter(
+    (event): event is IncomingOrderEvent => event.kind === 'incoming_order',
+  );
 
   it('arrive on Tuesday and Thursday of week 1, for weeks 3 and 4', () => {
     expect(events.map((event) => [event.at, event.order.date])).toEqual([
@@ -97,6 +99,17 @@ describe('Scripted one-time orders', () => {
     const orders = events.map((event) => event.order);
     expect(mostJobsInOneSlot(jobsInWeek(3, orders))).toBeLessThanOrEqual(4);
     expect(mostJobsInOneSlot(jobsInWeek(4, orders))).toBeLessThanOrEqual(4);
+  });
+});
+
+describe('Scripted sick call', () => {
+  it('has Tommi call in sick on Friday of week 2', () => {
+    const sickCalls = seed.scheduledEvents.filter((event) => event.kind === 'sick_call');
+    const tommi = seed.employees.find((employee) => employee.name === 'Tommi');
+
+    expect(sickCalls).toEqual([
+      { id: 'sick-call-1', kind: 'sick_call', at: '2026-10-16', employeeId: tommi?.id },
+    ]);
   });
 });
 

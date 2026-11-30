@@ -7,6 +7,7 @@ import {
   mondayOf,
   nextWorkday,
   weekNumberInPeriod,
+  workdaysFrom,
   workdaysInRange,
 } from '../../src/lib/domain/dates';
 
@@ -32,6 +33,11 @@ describe('Workdays are Monday to Friday', () => {
       '2026-10-08',
       '2026-10-09',
     ]);
+  });
+
+  it('counts workdays from a date on, skipping the weekend', () => {
+    expect(workdaysFrom('2026-10-08', 3)).toEqual(['2026-10-08', '2026-10-09', '2026-10-12']);
+    expect(workdaysFrom('2026-10-10', 1)).toEqual(['2026-10-12']);
   });
 });
 

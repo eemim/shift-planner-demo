@@ -46,7 +46,7 @@ describe('Scripted orders arrive when the clock reaches their date', () => {
   it('logs a rejected order instead of placing it', () => {
     const seed = createSeedState();
     const firstEvent = seed.scheduledEvents[0];
-    if (!firstEvent) throw new Error('The seed has no scripted events');
+    if (firstEvent?.kind !== 'incoming_order') throw new Error('The seed starts with an order');
     const tooSoon = { ...firstEvent.order, date: '2026-10-07' };
     const state = { ...seed, scheduledEvents: [{ ...firstEvent, order: tooSoon }] };
 
@@ -56,5 +56,31 @@ describe('Scripted orders arrive when the clock reaches their date', () => {
     expect(tuesday.eventLog).toEqual([
       expect.objectContaining({ kind: 'order_rejected', reason: 'too_soon' }),
     ]);
+  });
+});
+
+describe('The scripted sick call happens on its own date', () => {
+  // Tommi (emp-04) calls in sick on Fri 2026-10-16, for Fri, Mon and Tue.
+  const SICK_DATES = ['2026-10-16', '2026-10-19', '2026-10-20'];
+  const sickDates = (state: AppState) =>
+    state.absences
+      .filter((absence) => absence.employeeId === 'emp-04')
+      .map((absence) => absence.date);
+
+  it('reports Tommi sick when the clock reaches Friday of week 2, and not before', () => {
+    const thursday = advanceDays(createSeedState(), 8);
+
+    expect(sickDates(thursday)).toEqual([]);
+    expect(sickDates(advanceOneDay(thursday))).toEqual(SICK_DATES);
+  });
+
+  it('dates the report on Friday also when +1 week jumps past it', () => {
+    const nextThursday = advanceOneWeek(advanceDays(createSeedState(), 8));
+
+    expect(nextThursday.today).toBe('2026-10-22');
+    expect(sickDates(nextThursday)).toEqual(SICK_DATES);
+    expect(nextThursday.eventLog.at(-1)).toEqual(
+      expect.objectContaining({ at: '2026-10-16', kind: 'sick_reported' }),
+    );
   });
 });
