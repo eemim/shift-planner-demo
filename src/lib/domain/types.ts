@@ -96,8 +96,7 @@ export type PlanId = string;
 /** A draft is the office's proposal; an approved plan is published and never changes. */
 export type PlanStatus = 'draft' | 'approved';
 
-/** One generated 3-week block. Its assignments are stored separately, tagged with its id. */
-export interface Plan {
+interface PlanBase {
   id: PlanId;
   /** Counts the drafts generated for this block; regenerating replaces the draft. */
   version: number;
@@ -105,10 +104,21 @@ export interface Plan {
   startDate: IsoDate;
   /** Sunday of the block's last week. */
   endDate: IsoDate;
-  status: PlanStatus;
   createdAt: IsoDate;
-  approvedAt: IsoDate | null;
 }
+
+export interface DraftPlan extends PlanBase {
+  status: 'draft';
+  approvedAt: null;
+}
+
+export interface ApprovedPlan extends PlanBase {
+  status: 'approved';
+  approvedAt: IsoDate;
+}
+
+/** One generated 3-week block. Its assignments are stored separately, tagged with its id. */
+export type Plan = DraftPlan | ApprovedPlan;
 
 export interface PlannedAssignment extends Assignment {
   planId: PlanId;

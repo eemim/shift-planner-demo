@@ -6,7 +6,15 @@
 // which keeps "only one approved plan covers a date" true by construction.
 import { addDays, mondayOf, type IsoDate } from './dates';
 import type { PlanningState } from './planInput';
-import type { AppState, Assignment, Plan, PlanId, PlanStatus } from './types';
+import type {
+  AppState,
+  ApprovedPlan,
+  Assignment,
+  DraftPlan,
+  Plan,
+  PlanId,
+  PlanStatus,
+} from './types';
 
 /** The plan dates `storeDraftPlan` needs; a `PlanInput` fits. */
 export interface PlanBlock {
@@ -14,13 +22,15 @@ export interface PlanBlock {
   endDate: IsoDate;
 }
 
-function lastApprovedPlan(state: AppState): Plan | undefined {
+/** Published plans, oldest block first. */
+export function approvedPlans(state: AppState): ApprovedPlan[] {
   return state.plans
-    .filter((plan) => plan.status === 'approved')
-    .reduce<Plan | undefined>(
-      (latest, plan) => (latest && latest.endDate > plan.endDate ? latest : plan),
-      undefined,
-    );
+    .filter((plan): plan is ApprovedPlan => plan.status === 'approved')
+    .toSorted((first, second) => first.startDate.localeCompare(second.startDate));
+}
+
+function lastApprovedPlan(state: AppState): ApprovedPlan | undefined {
+  return approvedPlans(state).at(-1);
 }
 
 /** Monday of the block to plan next: the period start, or the day after the last approved plan. */
@@ -30,8 +40,8 @@ export function nextBlockStart(state: AppState): IsoDate {
 }
 
 /** The draft waiting for approval, if any. There is at most one. */
-export function draftPlan(state: AppState): Plan | undefined {
-  return state.plans.find((plan) => plan.status === 'draft');
+export function draftPlan(state: AppState): DraftPlan | undefined {
+  return state.plans.find((plan): plan is DraftPlan => plan.status === 'draft');
 }
 
 /** The assignments of all plans with the given status. */
@@ -78,7 +88,7 @@ export function storeDraftPlan(
   }
   const previousDraft = draftPlan(state);
   const version = (previousDraft?.version ?? 0) + 1;
-  const plan: Plan = {
+  const plan: DraftPlan = {
     id: `plan-${block.startDate}-v${String(version)}`,
     version,
     startDate: block.startDate,
@@ -105,7 +115,7 @@ export function approvePlan(state: AppState, planId: PlanId): AppState {
   }
   return {
     ...state,
-    plans: state.plans.map((plan) =>
+    plans: state.plans.map((plan): Plan =>
       plan.id === planId ? { ...plan, status: 'approved', approvedAt: state.today } : plan,
     ),
   };

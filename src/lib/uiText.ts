@@ -2,6 +2,7 @@
 // Date formatting lives here too, because the date format is part of the language.
 import { toUtcMs, type IsoDate } from './domain/dates';
 import type { Slot } from './domain/types';
+import type { InfeasibilityReason } from './solver/infeasibility';
 
 const LOCALE = 'en-GB';
 
@@ -40,5 +41,38 @@ export const strings = {
     noPendingOrders: 'No one-time orders yet.',
     order: (customerName: string, date: string, slot: Slot, orderedAt: string) =>
       `${customerName}: ${date} ${slot} (ordered ${orderedAt})`,
+  },
+  planActions: {
+    heading: 'Schedule',
+    weeks: (firstWeek: number, lastWeek: number) =>
+      `Weeks ${String(firstWeek)}–${String(lastWeek)}`,
+    nextBlock: (weeks: string, from: string, to: string) =>
+      `Next to plan: ${weeks} (${from} – ${to}).`,
+    draft: (weeks: string, version: number, createdAt: string) =>
+      `Draft for ${weeks} (version ${String(version)}, generated ${createdAt}), waiting for approval.`,
+    approved: (weeks: string, approvedAt: string) => `${weeks} approved on ${approvedAt}.`,
+    generate: 'Generate schedule',
+    solving: 'Generating…',
+    approve: 'Approve',
+    outcome: {
+      planned: 'A new draft was generated.',
+      plannedNotProven:
+        'A new draft was generated. The time limit stopped the search, so a slightly better plan may exist.',
+      infeasible: 'No valid schedule exists for this block:',
+      invalid:
+        'The solver returned a schedule that breaks a hard rule, so it was not stored. Please report this.',
+      failed: (reason: string) => `The solver failed: ${reason}`,
+      outdated: 'The demo changed while the schedule was being generated. Please generate again.',
+    },
+    infeasibilityReason: (reason: InfeasibilityReason): string => {
+      switch (reason.kind) {
+        case 'not_enough_workers':
+          return `${formatDate(reason.date)} ${reason.slot}: ${String(reason.needed)} workers needed, ${String(reason.available)} available.`;
+        case 'not_enough_workdays':
+          return `Week of ${formatDate(reason.weekStart)}: ${String(reason.needed)} workdays needed, contracts allow ${String(reason.available)}.`;
+        case 'unknown':
+          return 'No single cause found; the rules together leave no valid schedule.';
+      }
+    },
   },
 } as const;

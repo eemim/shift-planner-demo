@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { advanceOneDay } from '../../src/lib/domain/clock';
 import { buildPlanInput } from '../../src/lib/domain/planInput';
 import {
+  approvedPlans,
   approvePlan,
   assignmentsWithStatus,
   draftPlan,
@@ -92,6 +93,7 @@ describe('Approving publishes the draft', () => {
     expect(state.plans[0]?.status).toBe('approved');
     expect(state.plans[0]?.approvedAt).toBe(seed.today);
     expect(draftPlan(state)).toBeUndefined();
+    expect(approvedPlans(state).map((plan) => plan.startDate)).toEqual([BLOCK_1.startDate]);
   });
 
   it('refuses a plan that is not the current draft', () => {

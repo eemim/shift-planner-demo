@@ -5,9 +5,32 @@
 // so deep reactivity isn't needed, and the state stays a plain object for JSON.
 // Actions are arrow functions so they keep `this` when passed straight to onclick.
 import * as clock from '../domain/clock';
+import { buildPlanInput, type PlanInput } from '../domain/planInput';
+import {
+  approvePlan,
+  draftPlan,
+  nextBlockStart,
+  planningStateOf,
+  storeDraftPlan,
+} from '../domain/plans';
 import { createSeedState } from '../domain/seed';
 import type { AppState } from '../domain/types';
+import { solve } from '../solver/solverClient';
+import type { PlanResult } from '../solver/solvePlan';
 import { loadState, saveState, type KeyValueStorage } from './persistence';
+
+/** Plans one block; the browser solves in a Web Worker, tests can pass anything else. */
+export type PlanSolver = (input: PlanInput) => Promise<PlanResult>;
+
+/**
+ * What the last "Generate schedule" led to, shown next to the plan actions. Not part of
+ * `AppState`: it describes this session's last button press, not the company's data.
+ */
+export type GenerateOutcome =
+  | { kind: 'planned'; provenOptimal: boolean }
+  | Exclude<PlanResult, { kind: 'planned' }>
+  /** The demo changed while solving (clock, reset), so the plan was built on old data. */
+  | { kind: 'outdated' };
 
 function browserStorage(): KeyValueStorage | undefined {
   try {
@@ -18,12 +41,19 @@ function browserStorage(): KeyValueStorage | undefined {
   }
 }
 
-class AppStore {
+export class AppStore {
+  readonly #solvePlan: PlanSolver;
   readonly #storage = browserStorage();
   readonly #loaded = loadState(this.#storage);
 
   state = $state.raw<AppState>(this.#loaded.state);
   storageAvailable = $state(this.#loaded.storageAvailable);
+  solving = $state(false);
+  generateOutcome = $state.raw<GenerateOutcome | null>(null);
+
+  constructor(solvePlan: PlanSolver) {
+    this.#solvePlan = solvePlan;
+  }
 
   advanceOneDay = () => {
     this.#update(clock.advanceOneDay(this.state));
@@ -34,7 +64,39 @@ class AppStore {
   };
 
   resetDemo = () => {
+    this.generateOutcome = null;
     this.#update(createSeedState());
+  };
+
+  /** Plans the next block and stores it as the draft, replacing any earlier draft. */
+  generateSchedule = async () => {
+    if (this.solving) return;
+    this.solving = true;
+    this.generateOutcome = null;
+    const stateAtStart = this.state;
+    try {
+      const input = buildPlanInput(planningStateOf(stateAtStart), nextBlockStart(stateAtStart));
+      const result = await this.#solvePlan(input);
+      if (this.state !== stateAtStart) {
+        this.generateOutcome = { kind: 'outdated' };
+      } else if (result.kind === 'planned') {
+        this.#update(storeDraftPlan(this.state, input, result.assignments));
+        this.generateOutcome = { kind: 'planned', provenOptimal: result.provenOptimal };
+      } else {
+        this.generateOutcome = result;
+      }
+    } catch (error) {
+      this.generateOutcome = { kind: 'failed', reason: String(error) };
+    } finally {
+      this.solving = false;
+    }
+  };
+
+  approveDraft = () => {
+    const draft = draftPlan(this.state);
+    if (!draft) return;
+    this.generateOutcome = null;
+    this.#update(approvePlan(this.state, draft.id));
   };
 
   #update(nextState: AppState): void {
@@ -43,4 +105,4 @@ class AppStore {
   }
 }
 
-export const appStore = new AppStore();
+export const appStore = new AppStore(solve);

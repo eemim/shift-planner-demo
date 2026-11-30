@@ -38,13 +38,18 @@ export interface PlanningState {
   absences: readonly Absence[];
 }
 
+/** The Sunday that ends the block starting on Monday `startDate`. */
+export function planBlockEnd(startDate: IsoDate): IsoDate {
+  return addDays(startDate, PLAN_BLOCK_WEEKS * 7 - 1);
+}
+
 /**
  * The input for planning the block that starts on `startDate` (a Monday). The block is
  * assumed to lie inside the leveling period, and earlier blocks to be approved: they
  * count towards each employee's balance and are not planned again.
  */
 export function buildPlanInput(state: PlanningState, startDate: IsoDate): PlanInput {
-  const endDate = addDays(startDate, PLAN_BLOCK_WEEKS * 7 - 1);
+  const endDate = planBlockEnd(startDate);
   const workdays = workdaysInRange(startDate, endDate);
   const jobsBeforeBlock = generateJobs(
     state.customers,

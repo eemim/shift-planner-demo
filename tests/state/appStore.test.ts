@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import type { PlanInput } from '../../src/lib/domain/planInput';
+import { assignmentsWithStatus, draftPlan } from '../../src/lib/domain/plans';
 import { createSeedState } from '../../src/lib/domain/seed';
-import { appStore } from '../../src/lib/state/appStore.svelte';
+import { createMilpSolver } from '../../src/lib/solver/highsSolver';
+import { solvePlan, type PlanResult } from '../../src/lib/solver/solvePlan';
+import { AppStore, appStore, type PlanSolver } from '../../src/lib/state/appStore.svelte';
 
 // Node has no localStorage, so the store runs on its in-memory fallback here.
 // The store is a single shared instance, so every test starts from a reset.
@@ -34,5 +38,99 @@ describe('Without storage the store keeps working in memory', () => {
     appStore.advanceOneDay();
 
     expect(appStore.storageAvailable).toBe(false);
+  });
+});
+
+/** A solver whose answer the test hands over when it chooses, to look at the store mid-solve. */
+function controlledSolver() {
+  let answer: (result: PlanResult) => void = () => undefined;
+  const calls: PlanInput[] = [];
+  const solvePlanInput: PlanSolver = (input) => {
+    calls.push(input);
+    return new Promise((resolve) => {
+      answer = resolve;
+    });
+  };
+  return {
+    solvePlanInput,
+    calls,
+    answer: (result: PlanResult) => {
+      answer(result);
+    },
+  };
+}
+
+const INFEASIBLE: PlanResult = { kind: 'infeasible', reasons: [{ kind: 'unknown' }] };
+
+describe('Generate schedule stores the solved block as a draft', () => {
+  it('plans weeks 1–3 of the seed and keeps them as a draft', async () => {
+    const milpSolver = await createMilpSolver();
+    const store = new AppStore((input) => Promise.resolve(solvePlan(milpSolver, input)));
+
+    await store.generateSchedule();
+
+    expect(store.generateOutcome?.kind).toBe('planned');
+    expect(draftPlan(store.state)?.startDate).toBe('2026-10-05');
+    expect(assignmentsWithStatus(store.state, 'draft')).toHaveLength(3 * 38);
+  }, 30_000);
+
+  it('shows that it is solving, and ignores a second press meanwhile', async () => {
+    const solver = controlledSolver();
+    const store = new AppStore(solver.solvePlanInput);
+
+    const firstPress = store.generateSchedule();
+    void store.generateSchedule();
+    expect(store.solving).toBe(true);
+    expect(solver.calls).toHaveLength(1);
+
+    solver.answer(INFEASIBLE);
+    await firstPress;
+    expect(store.solving).toBe(false);
+  });
+});
+
+describe('A schedule that cannot be stored is reported instead', () => {
+  it('reports an infeasible block and stores nothing', async () => {
+    const store = new AppStore(() => Promise.resolve(INFEASIBLE));
+
+    await store.generateSchedule();
+
+    expect(store.generateOutcome).toEqual(INFEASIBLE);
+    expect(store.state.plans).toEqual([]);
+  });
+
+  it('reports a crashed solver as failed', async () => {
+    const store = new AppStore(() => Promise.reject(new Error('worker crashed')));
+
+    await store.generateSchedule();
+
+    expect(store.generateOutcome).toEqual({ kind: 'failed', reason: 'Error: worker crashed' });
+  });
+
+  it('discards a plan solved for a demo that changed meanwhile', async () => {
+    const solver = controlledSolver();
+    const store = new AppStore(solver.solvePlanInput);
+
+    const press = store.generateSchedule();
+    store.advanceOneDay();
+    solver.answer({ kind: 'planned', provenOptimal: true, assignments: [], summary: [] });
+    await press;
+
+    expect(store.generateOutcome).toEqual({ kind: 'outdated' });
+    expect(store.state.plans).toEqual([]);
+  });
+});
+
+describe('Approve publishes the draft', () => {
+  it('turns the draft into an approved plan', async () => {
+    const store = new AppStore(() =>
+      Promise.resolve({ kind: 'planned', provenOptimal: true, assignments: [], summary: [] }),
+    );
+    await store.generateSchedule();
+
+    store.approveDraft();
+
+    expect(draftPlan(store.state)).toBeUndefined();
+    expect(store.state.plans.map((plan) => plan.status)).toEqual(['approved']);
   });
 });
