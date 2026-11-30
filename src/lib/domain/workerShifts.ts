@@ -1,6 +1,7 @@
 // Worker shifts: the per-worker view of assignments. An assignment names a pair for a
 // job, but most rules (double booking, weekly caps, hours) are about one worker, so the
 // validator and the balance calculator both read assignments through this view.
+import { CLEANING_HOURS } from './constants';
 import type { IsoDate } from './dates';
 import type { Assignment, EmployeeId, Job } from './types';
 
@@ -37,11 +38,11 @@ export function workerDayKey(employeeId: EmployeeId, date: IsoDate): string {
   return `${employeeId}|${date}`;
 }
 
-/** All of one worker's shifts on one day. */
+/** All of one worker's shifts on one day; a worker day always has at least one shift. */
 export interface WorkerDay {
   employeeId: EmployeeId;
   date: IsoDate;
-  shifts: WorkerShift[];
+  shifts: [WorkerShift, ...WorkerShift[]];
 }
 
 export function groupByWorkerDay(shifts: readonly WorkerShift[]): WorkerDay[] {
@@ -51,4 +52,8 @@ export function groupByWorkerDay(shifts: readonly WorkerShift[]): WorkerDay[] {
   return [...shiftsPerKey.values()].flatMap(([first, ...rest]) =>
     first ? [{ employeeId: first.employeeId, date: first.job.date, shifts: [first, ...rest] }] : [],
   );
+}
+
+export function hoursOf(workerDay: WorkerDay): number {
+  return workerDay.shifts.length * CLEANING_HOURS;
 }

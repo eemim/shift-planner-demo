@@ -6,9 +6,9 @@
 // count the approved and draft plan. On a sick day the worker gets the credited hours
 // instead of any assignment, so the day is neutral whether or not a replacement has
 // taken over the assignments yet.
-import { CLEANING_HOURS, CONTRACTS, LEVELING_PERIOD_WEEKS, WORKDAYS_PER_WEEK } from './constants';
+import { CONTRACTS, LEVELING_PERIOD_WEEKS, WORKDAYS_PER_WEEK } from './constants';
 import { addDays, mondayOf, workdaysInRange, type IsoDate } from './dates';
-import { groupByWorkerDay, toWorkerShifts, workerDayKey } from './workerShifts';
+import { groupByWorkerDay, hoursOf, toWorkerShifts, workerDayKey } from './workerShifts';
 import type { Absence, Assignment, ContractPct, Employee, EmployeeId, Job } from './types';
 
 export interface BalanceInput {
@@ -57,9 +57,9 @@ function hoursPerWorkerDay(
   jobs: readonly Job[],
 ): Map<string, number> {
   return new Map(
-    groupByWorkerDay(toWorkerShifts(assignments, jobs)).map(({ employeeId, date, shifts }) => [
-      workerDayKey(employeeId, date),
-      shifts.length * CLEANING_HOURS,
+    groupByWorkerDay(toWorkerShifts(assignments, jobs)).map((workerDay) => [
+      workerDayKey(workerDay.employeeId, workerDay.date),
+      hoursOf(workerDay),
     ]),
   );
 }
