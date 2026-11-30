@@ -1,194 +1,138 @@
-// Planning model: turns a PlanInput into a MILP and decodes the solver's values back
-// into assignments. Constraint numbers in the comments follow the "Solver model" section
-// of the spec. Variables are named by index (pair p, day d, job j) because LP names must
-// be short and plain; the model keeps the lookups that translate them back to domain IDs.
+// Planning model: turns a PlanInput into a MILP (hard constraints here, soft rules in
+// planObjective.ts) and decodes the solution into the slots each worker cleans each day.
+// Constraint numbers in the comments follow the "Solver model" section of the spec.
 import { CONTRACTS, SLOTS } from '../domain/constants';
 import { mondayOf, type IsoDate } from '../domain/dates';
 import type { PlanInput } from '../domain/planInput';
-import type { Assignment, Employee, EmployeeId, Job, Pair } from '../domain/types';
-import { workerDayKey } from '../domain/workerShifts';
-import { term, type LinearConstraint, type LinearModel, type LinearTerm } from './linearModel';
+import type { EmployeeId, Slot } from '../domain/types';
+import { term, type LinearConstraint, type LinearModel } from './linearModel';
+import { planObjective } from './planObjective';
+import {
+  cleaningsOn,
+  fullDayVariable,
+  indexedEmployees,
+  isAvailable,
+  modelDays,
+  slotVariable,
+  worksOn,
+  type IndexedEmployee,
+  type ModelDay,
+} from './planVariables';
 
-interface IndexedPair extends Pair {
-  index: number;
-}
-
-interface IndexedJob {
-  job: Job;
-  index: number;
-}
-
-/** One workday of the block with the pairs available and the jobs to do. */
-interface ModelDay {
+/** A day one worker works: the slots they clean. Pairs are formed in the pairing step. */
+export interface PlannedWorkday {
+  employeeId: EmployeeId;
   date: IsoDate;
-  index: number;
-  pairs: IndexedPair[];
-  jobs: IndexedJob[];
-}
-
-/** The LP variable for "pair does job", with its meaning in domain terms. */
-interface JobVariable {
-  name: string;
-  job: Job;
-  pair: Pair;
+  slots: Slot[];
 }
 
 export interface PlanModel {
   model: LinearModel;
-  jobVariables: JobVariable[];
+  employees: IndexedEmployee[];
+  days: ModelDay[];
 }
 
-/** Every unordered pair of employees: 45 for 10 people. */
-function allPairs(employees: readonly Employee[]): IndexedPair[] {
-  return employees
-    .flatMap((first, firstIndex) =>
-      employees
-        .slice(firstIndex + 1)
-        .map((second) => ({ employeeA: first.id, employeeB: second.id })),
-    )
-    .map((pair, index) => ({ ...pair, index }));
+/** `k[d]`: the number of pairs working a full day on day d. */
+function fullDayPairsVariable(day: ModelDay): string {
+  return `k_${String(day.index)}`;
 }
 
-function includes(pair: Pair, employeeId: EmployeeId): boolean {
-  return pair.employeeA === employeeId || pair.employeeB === employeeId;
-}
-
-/** `u[p,d]`: pair p works together on day d. */
-function workVariable(pair: IndexedPair, day: ModelDay): string {
-  return `u_${String(pair.index)}_${String(day.index)}`;
-}
-
-/** `a[p,j]`: pair p does job j. */
-function jobVariable(pair: IndexedPair, job: IndexedJob): string {
-  return `a_${String(pair.index)}_${String(job.index)}`;
-}
-
-function modelDays(input: PlanInput): ModelDay[] {
-  const pairs = allPairs(input.employees);
-  const absentWorkerDays = new Set(
-    input.absences.map((absence) => workerDayKey(absence.employeeId, absence.date)),
-  );
-  const isAvailable = (employeeId: EmployeeId, date: IsoDate) =>
-    !absentWorkerDays.has(workerDayKey(employeeId, date));
-  const jobs = input.jobs.map((job, index) => ({ job, index }));
-  return input.workdays.map((date, index) => ({
-    date,
-    index,
-    // 7. An absent worker's pairs get no variables that day, which fixes works[e,d] = 0.
-    pairs: pairs.filter(
-      (pair) => isAvailable(pair.employeeA, date) && isAvailable(pair.employeeB, date),
-    ),
-    jobs: jobs.filter(({ job }) => job.date === date),
-  }));
-}
-
-/** 1. Every job gets exactly one pair. */
-function jobConstraints(jobVariables: readonly JobVariable[]): LinearConstraint[] {
-  // A job with no available pair has no variables and so no constraint; the validator
-  // then reports it as unassigned.
-  const variablesPerJob = Map.groupBy(jobVariables, (variable) => variable.job.id);
-  return [...variablesPerJob.values()].map((variables, index) => ({
-    name: `job_${String(index)}`,
-    terms: variables.map((variable) => term(variable.name)),
+/**
+ * 1. Every cleaning gets a pair: each slot has exactly two workers per cleaning.
+ * 2. Full-day workers can be paired: their number is even. Then the single-slot workers
+ *    of each slot are even too, so every planned worker gets a partner for the whole day.
+ */
+function dayConstraints(day: ModelDay, employees: readonly IndexedEmployee[]): LinearConstraint[] {
+  const available = employees.filter((employee) => isAvailable(employee, day));
+  const coverage = SLOTS.map((slot): LinearConstraint => ({
+    name: `cover_${slot}_${String(day.index)}`,
+    terms: available.map((employee) => term(slotVariable(employee, day, slot))),
     sense: '=',
-    rightHandSide: 1,
+    rightHandSide: 2 * day.cleaningsPerSlot[slot],
   }));
+  const evenFullDays: LinearConstraint = {
+    name: `even_full_days_${String(day.index)}`,
+    terms: [
+      ...available.map((employee) => term(fullDayVariable(employee, day))),
+      term(fullDayPairsVariable(day), -2),
+    ],
+    sense: '=',
+    rightHandSide: 0,
+  };
+  return [...coverage, evenFullDays];
 }
 
-function pairDayConstraints(day: ModelDay): LinearConstraint[] {
-  return day.pairs.flatMap((pair) => {
-    const pairDay = `${String(pair.index)}_${String(day.index)}`;
-    const notWorking = term(workVariable(pair, day), -1);
-    const jobTerms = (jobs: readonly IndexedJob[]) =>
-      jobs.map((job) => term(jobVariable(pair, job)));
-    // 2 + 3. At most one job per slot, and only on a day the pair works. The per-slot
-    //    sum also covers the single-job form a[p,j] ≤ u[p,d].
-    const perSlot = SLOTS.map((slot) => ({
-      slot,
-      slotJobs: day.jobs.filter(({ job }) => job.slot === slot),
-    }))
-      .filter(({ slotJobs }) => slotJobs.length > 0)
-      .map(({ slot, slotJobs }): LinearConstraint => ({
-        name: `slot_${slot}_${pairDay}`,
-        terms: [...jobTerms(slotJobs), notWorking],
-        sense: '<=',
-        rightHandSide: 0,
-      }));
-    // 4. A working pair does at least one job.
-    const busy: LinearConstraint = {
-      name: `busy_${pairDay}`,
-      terms: [...jobTerms(day.jobs), notWorking],
+/** 3. f[e,d] = x[e,d,AM] AND x[e,d,PM]. */
+function fullDayDefinition(employee: IndexedEmployee, day: ModelDay): LinearConstraint[] {
+  const fullDay = term(fullDayVariable(employee, day));
+  const workerDay = `${String(employee.index)}_${String(day.index)}`;
+  const morning = term(slotVariable(employee, day, 'AM'), -1);
+  const afternoon = term(slotVariable(employee, day, 'PM'), -1);
+  return [
+    { name: `full_am_${workerDay}`, terms: [fullDay, morning], sense: '<=', rightHandSide: 0 },
+    { name: `full_pm_${workerDay}`, terms: [fullDay, afternoon], sense: '<=', rightHandSide: 0 },
+    {
+      name: `full_both_${workerDay}`,
+      terms: [fullDay, morning, afternoon],
       sense: '>=',
-      rightHandSide: 0,
-    };
-    return [...perSlot, busy];
-  });
+      rightHandSide: -1,
+    },
+  ];
 }
 
-function workerConstraints(
-  employee: Employee,
-  employeeIndex: number,
-  days: readonly ModelDay[],
-): LinearConstraint[] {
-  /** works[e,d] = Σ_{p ∋ e} u[p,d] */
-  const worksOn = (day: ModelDay): LinearTerm[] =>
-    day.pairs
-      .filter((pair) => includes(pair, employee.id))
-      .map((pair) => term(workVariable(pair, day)));
-
-  // 5. One pair per worker per day.
-  const onePairPerDay = days.map((day): LinearConstraint => ({
-    name: `one_pair_${String(employeeIndex)}_${String(day.index)}`,
-    terms: worksOn(day),
-    sense: '<=',
-    rightHandSide: 1,
-  }));
-  // 6. Weekly workday cap per contract.
-  const weeklyCaps = [...Map.groupBy(days, (day) => mondayOf(day.date)).values()].map(
-    (weekDays, weekIndex): LinearConstraint => ({
-      name: `week_cap_${String(employeeIndex)}_${String(weekIndex)}`,
-      terms: weekDays.flatMap(worksOn),
+/** 4. Weekly workday cap per contract. */
+function weeklyCaps(employee: IndexedEmployee, days: readonly ModelDay[]): LinearConstraint[] {
+  const weeks = [...Map.groupBy(days, (day) => mondayOf(day.date)).values()];
+  return weeks
+    .map((weekDays, weekIndex): LinearConstraint => ({
+      name: `week_cap_${String(employee.index)}_${String(weekIndex)}`,
+      terms: weekDays.flatMap((day) => worksOn(employee, day)),
       sense: '<=',
-      rightHandSide: CONTRACTS[employee.contractPct].maxWorkdaysPerWeek,
-    }),
-  );
-  // An absent worker has no terms on that day; an empty "≤" constraint always holds.
-  return [...onePairPerDay, ...weeklyCaps].filter((constraint) => constraint.terms.length > 0);
+      rightHandSide: CONTRACTS[employee.employee.contractPct].maxWorkdaysPerWeek,
+    }))
+    .filter((constraint) => constraint.terms.length > 0);
 }
 
 export function buildPlanModel(input: PlanInput): PlanModel {
+  const employees = indexedEmployees(input);
   const days = modelDays(input);
-  const jobVariables = days.flatMap((day) =>
-    day.jobs.flatMap((job) =>
-      day.pairs.map((pair) => ({ name: jobVariable(pair, job), job: job.job, pair })),
-    ),
+  const availableWorkerDays = days.flatMap((day) =>
+    employees
+      .filter((employee) => isAvailable(employee, day))
+      .map((employee) => ({ employee, day })),
   );
-  const workVariables = days.flatMap((day) => day.pairs.map((pair) => workVariable(pair, day)));
+  const objective = planObjective(employees, days);
 
   return {
     model: {
-      objective: [],
+      objective: objective.objective,
       constraints: [
-        ...jobConstraints(jobVariables),
-        ...days.flatMap(pairDayConstraints),
-        ...input.employees.flatMap((employee, index) => workerConstraints(employee, index, days)),
+        ...days.flatMap((day) => dayConstraints(day, employees)),
+        ...availableWorkerDays.flatMap(({ employee, day }) => fullDayDefinition(employee, day)),
+        ...employees.flatMap((employee) => weeklyCaps(employee, days)),
+        ...objective.constraints,
       ],
-      binaryVariables: [...workVariables, ...jobVariables.map((variable) => variable.name)],
+      binaryVariables: availableWorkerDays.flatMap(({ employee, day }) => [
+        ...cleaningsOn(employee, day).map((cleaning) => cleaning.variable),
+        fullDayVariable(employee, day),
+      ]),
+      integerVariables: days.map(fullDayPairsVariable),
     },
-    jobVariables,
+    employees,
+    days,
   };
 }
 
-/** The assignments chosen by the solver: every job variable set to 1. */
-export function decodeAssignments(
+/** The days each worker works, with the slots the solver chose. */
+export function decodeWorkdays(
   planModel: PlanModel,
   variableValues: Readonly<Record<string, number>>,
-): Assignment[] {
-  return planModel.jobVariables
-    .filter((variable) => (variableValues[variable.name] ?? 0) > 0.5)
-    .map(({ job, pair }) => ({
-      jobId: job.id,
-      employeeA: pair.employeeA,
-      employeeB: pair.employeeB,
-    }));
+): PlannedWorkday[] {
+  const isChosen = (variable: string) => (variableValues[variable] ?? 0) > 0.5;
+  return planModel.days.flatMap((day) =>
+    planModel.employees.flatMap((employee) => {
+      const slots = SLOTS.filter((slot) => isChosen(slotVariable(employee, day, slot)));
+      return slots.length > 0 ? [{ employeeId: employee.employee.id, date: day.date, slots }] : [];
+    }),
+  );
 }

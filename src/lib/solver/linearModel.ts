@@ -13,12 +13,16 @@ export interface LinearConstraint {
   rightHandSide: number;
 }
 
-/** Variables are continuous and non-negative unless listed as binary. */
+/**
+ * Variables are continuous and non-negative unless listed as binary or integer. A variable
+ * may repeat within one expression; HiGHS adds the coefficients up.
+ */
 export interface LinearModel {
   /** Minimized. */
   objective: LinearTerm[];
   constraints: LinearConstraint[];
   binaryVariables: string[];
+  integerVariables: string[];
 }
 
 /** Shorthand for a term with coefficient 1. */
@@ -40,13 +44,15 @@ export function toLpText(model: LinearModel): string {
     ({ name, terms, sense, rightHandSide }) =>
       ` ${name}: ${formatTerms(terms)} ${sense} ${String(rightHandSide)}`,
   );
+  const variableSection = (heading: string, variables: readonly string[]) =>
+    variables.length > 0 ? [heading, ` ${variables.join(' ')}`] : [];
   return [
     'Minimize',
     ` obj: ${formatTerms(model.objective)}`,
     'Subject To',
     ...constraints,
-    'Binary',
-    ` ${model.binaryVariables.join(' ')}`,
+    ...variableSection('Binary', model.binaryVariables),
+    ...variableSection('General', model.integerVariables),
     'End',
     '',
   ].join('\n');
