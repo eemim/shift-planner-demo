@@ -39,8 +39,8 @@ describe('The full demo seed is planned within the time limit', () => {
 
     expect(elapsedMs).toBeLessThan(20_000);
     expect(result.assignments).toHaveLength(input.jobs.length);
-    // The seed has less work than the targets, so everyone is somewhat short; leveling
-    // keeps every employee within two workdays of their target.
+    // 8 h days can't hit every block target exactly; leveling keeps every employee within
+    // two workdays of their target.
     const deviations = input.employees.map((employee) => {
       const summary = result.summary.find((candidate) => candidate.employeeId === employee.id);
       const hours = summary?.weeks.reduce((sum, week) => sum + week.hours, 0) ?? 0;

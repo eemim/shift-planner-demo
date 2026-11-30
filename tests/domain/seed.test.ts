@@ -39,30 +39,30 @@ describe('The demo starts on Monday of week 1 with an empty schedule', () => {
 });
 
 describe('Seed employees match the contract table', () => {
-  it('has six full-time, two 80% and two 60% workers', () => {
+  it('has four full-time, four 80% and two 60% workers', () => {
     const namesByContract = (contractPct: number) =>
       seed.employees
         .filter((employee) => employee.contractPct === contractPct)
         .map((employee) => employee.name);
 
-    expect(namesByContract(100)).toEqual(['Petri', 'Jake', 'Ulla', 'Marja', 'Tommi', 'Veikko']);
-    expect(namesByContract(80)).toEqual(['Leena', 'Emmi']);
+    expect(namesByContract(100)).toEqual(['Petri', 'Jake', 'Ulla', 'Tommi']);
+    expect(namesByContract(80)).toEqual(['Marja', 'Veikko', 'Leena', 'Emmi']);
     expect(namesByContract(60)).toEqual(['Anna', 'Laura']);
   });
 });
 
-describe('Seed customers load about 92% of capacity', () => {
-  it('has 30 weekly and 16 biweekly customers, half of them in odd weeks', () => {
+describe('Seed customers load about 99% of capacity', () => {
+  it('has 30 weekly and 18 biweekly customers, half of them in odd weeks', () => {
     const weekly = seed.customers.filter((customer) => customer.frequency === 'weekly');
     const biweekly = seed.customers.filter((customer) => customer.frequency === 'biweekly');
 
     expect(weekly).toHaveLength(30);
-    expect(biweekly).toHaveLength(16);
-    expect(biweekly.filter((customer) => customer.parity === 'odd')).toHaveLength(8);
+    expect(biweekly).toHaveLength(18);
+    expect(biweekly.filter((customer) => customer.parity === 'odd')).toHaveLength(9);
   });
 
-  it('gives 38 cleanings in every week of the leveling period', () => {
-    for (const week of DEMO_WEEKS) expect(jobsInWeek(week)).toHaveLength(38);
+  it('gives 39 cleanings in every week of the leveling period', () => {
+    for (const week of DEMO_WEEKS) expect(jobsInWeek(week)).toHaveLength(39);
   });
 
   it('never needs more than 4 of the 5 possible pairs in one slot', () => {
@@ -72,8 +72,8 @@ describe('Seed customers load about 92% of capacity', () => {
   });
 
   it('gives every customer a unique ID and address', () => {
-    expect(new Set(seed.customers.map((customer) => customer.id)).size).toBe(48);
-    expect(new Set(seed.customers.map((customer) => customer.address)).size).toBe(48);
+    expect(new Set(seed.customers.map((customer) => customer.id)).size).toBe(50);
+    expect(new Set(seed.customers.map((customer) => customer.address)).size).toBe(50);
   });
 });
 

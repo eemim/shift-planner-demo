@@ -2,9 +2,10 @@
 // It plays the role of the company's existing database, so it is a plain hand-written
 // list rather than generated data.
 //
-// Weekly load: 30 weekly customers (3 per slot) plus 8 biweekly customers per week give
-// 38 cleanings, about 92% of the team's capacity. Each parity leaves two slots with only
-// 3 cleanings; the scripted one-time orders are booked into those slots.
+// Weekly load: 30 weekly customers (3 per slot) plus 9 biweekly customers per week give
+// 39 cleanings. With the two scripted orders that is about 99% of the team's contract
+// hours, so balances end close to 0. Each parity leaves one slot with only 3 cleanings;
+// the scripted one-time orders are booked into those slots.
 import { dayInWeek, type IsoDate } from './dates';
 import type {
   AppState,
@@ -18,7 +19,7 @@ import type {
   Weekday,
 } from './types';
 
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 /** Monday of ISO week 41. The demo stays inside one year, so week parity never breaks. */
 export const DEMO_START_DATE: IsoDate = '2026-10-05';
@@ -38,9 +39,9 @@ const EMPLOYEES: Employee[] = [
   { id: 'emp-01', name: 'Petri', contractPct: 100 },
   { id: 'emp-02', name: 'Jake', contractPct: 100 },
   { id: 'emp-03', name: 'Ulla', contractPct: 100 },
-  { id: 'emp-04', name: 'Marja', contractPct: 100 },
-  { id: 'emp-05', name: 'Tommi', contractPct: 100 },
-  { id: 'emp-06', name: 'Veikko', contractPct: 100 },
+  { id: 'emp-04', name: 'Tommi', contractPct: 100 },
+  { id: 'emp-05', name: 'Marja', contractPct: 80 },
+  { id: 'emp-06', name: 'Veikko', contractPct: 80 },
   { id: 'emp-07', name: 'Leena', contractPct: 80 },
   { id: 'emp-08', name: 'Emmi', contractPct: 80 },
   { id: 'emp-09', name: 'Anna', contractPct: 60 },
@@ -103,18 +104,20 @@ const CUSTOMERS: Customer[] = [
   weekly('cust-29', 'Lahtinen', FRI, 'PM'),
   weekly('cust-30', 'Ahonen', FRI, 'PM'),
 
-  // Biweekly, odd ISO weeks: every slot except Wed PM and Thu AM.
+  // Biweekly, odd ISO weeks: every slot except Wed PM.
   biweekly('cust-31', 'Leinonen', MON, 'AM', 'odd'),
   biweekly('cust-32', 'Hiltunen', MON, 'PM', 'odd'),
   biweekly('cust-33', 'Hirvonen', TUE, 'AM', 'odd'),
   biweekly('cust-34', 'Kallio', TUE, 'PM', 'odd'),
   biweekly('cust-35', 'Miettinen', WED, 'AM', 'odd'),
   biweekly('cust-36', 'Leppänen', THU, 'PM', 'odd'),
+  biweekly('cust-49', 'Räsänen', THU, 'AM', 'odd'),
   biweekly('cust-37', 'Aaltonen', FRI, 'AM', 'odd'),
   biweekly('cust-38', 'Manninen', FRI, 'PM', 'odd'),
 
-  // Biweekly, even ISO weeks: every slot except Mon PM and Tue AM.
+  // Biweekly, even ISO weeks: every slot except Tue AM.
   biweekly('cust-39', 'Laaksonen', MON, 'AM', 'even'),
+  biweekly('cust-50', 'Koivisto', MON, 'PM', 'even'),
   biweekly('cust-40', 'Hakala', TUE, 'PM', 'even'),
   biweekly('cust-41', 'Seppälä', WED, 'AM', 'even'),
   biweekly('cust-42', 'Kettunen', WED, 'PM', 'even'),

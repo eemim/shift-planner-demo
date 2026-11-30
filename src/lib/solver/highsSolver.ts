@@ -7,6 +7,8 @@ export interface MilpSolveOptions {
   timeLimitSeconds: number;
   /** Stop once the plan is proven within this fraction of the best possible objective. */
   relativeGap?: number;
+  /** Stop once the plan is proven within this many objective points of the best possible. */
+  absoluteGap?: number;
 }
 
 export type MilpSolveResult =
@@ -14,7 +16,7 @@ export type MilpSolveResult =
       kind: 'solved';
       /**
        * False when the time limit stopped the search: the solution is feasible but maybe not
-       * optimal. True means optimal within the relative gap.
+       * optimal. True means optimal within the gaps.
        */
       provenOptimal: boolean;
       objectiveValue: number;
@@ -43,6 +45,7 @@ export async function createMilpSolver(locateWasm?: () => string): Promise<MilpS
         output_flag: false,
         time_limit: options.timeLimitSeconds,
         ...(options.relativeGap === undefined ? {} : { mip_rel_gap: options.relativeGap }),
+        ...(options.absoluteGap === undefined ? {} : { mip_abs_gap: options.absoluteGap }),
       });
       return toSolveResult(solution);
     },

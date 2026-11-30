@@ -13,11 +13,17 @@ import { pairPlannedWorkers } from './pairing';
 import { buildPlanModel, decodeWorkdays } from './planModel';
 
 /**
- * At the time limit the solver keeps the best plan found. A 1% gap (about one hour of
- * deviation on the seed) gave the same plans as an exact solve in tests, several times
- * faster on hard inputs.
+ * At the time limit the solver keeps the best plan found. The search stops at whichever
+ * gap is proven first. With balances close to 0 the objective is small, so 1% alone
+ * means proving an almost exact optimum: on the seed that took 35 s for weeks 1–3. The
+ * absolute gap of 40 points (4 h of deviation or two single-cleaning days, summed over
+ * the team) proves the same plan for weeks 1–3 in about 2.5 s.
  */
-export const SOLVER_OPTIONS: MilpSolveOptions = { timeLimitSeconds: 20, relativeGap: 0.01 };
+export const SOLVER_OPTIONS: MilpSolveOptions = {
+  timeLimitSeconds: 20,
+  relativeGap: 0.01,
+  absoluteGap: 40,
+};
 
 export type PlanResult =
   | {

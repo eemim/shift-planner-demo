@@ -184,7 +184,7 @@ describe('Balances count approved work as done and the draft as projected', () =
 
   it('starts every employee at 0 hours with their period target', () => {
     expect(currentBalances(seed).map((balance) => balance.periodTargetHours)).toEqual([
-      225, 225, 225, 225, 225, 225, 180, 180, 135, 135,
+      225, 225, 225, 225, 180, 180, 180, 180, 135, 135,
     ]);
     expect(currentBalances(seed).every((balance) => balance.projectedHours === 0)).toBe(true);
   });
