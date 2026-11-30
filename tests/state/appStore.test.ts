@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { jobId } from '../../src/lib/domain/jobs';
 import type { PlanInput } from '../../src/lib/domain/planInput';
+import { inboxOf } from '../../src/lib/domain/messages';
 import { orderStatuses } from '../../src/lib/domain/orderStatus';
 import { draftViolations } from '../../src/lib/domain/planEdits';
 import {
@@ -10,6 +11,7 @@ import {
   draftPlan,
 } from '../../src/lib/domain/plans';
 import { createSeedState } from '../../src/lib/domain/seed';
+import type { OfferRequest } from '../../src/lib/domain/types';
 import { createMilpSolver } from '../../src/lib/solver/highsSolver';
 import { solvePlan, type PlanResult } from '../../src/lib/solver/solvePlan';
 import { AppStore, appStore, type PlanSolver } from '../../src/lib/state/appStore.svelte';
@@ -258,4 +260,90 @@ describe('The office edits the draft by hand', () => {
     ]);
     expect(draftPlan(store.state)?.manuallyEdited).toBe(true);
   });
+});
+
+describe('The demo script runs end to end with the real solver', () => {
+  /** The request as the store holds it now. */
+  function requestIn(store: AppStore, requestId: string): OfferRequest {
+    const request = store.state.offerRequests.find((candidate) => candidate.id === requestId);
+    if (!request) throw new Error(`No request ${requestId}`);
+    return request;
+  }
+
+  function pendingOffers(store: AppStore, requestId: string): string[] {
+    return requestIn(store, requestId)
+      .cascade.offers.filter((offer) => offer.status === 'pending')
+      .map((offer) => offer.employeeId);
+  }
+
+  /** Workers accept in offer order until every place is taken. */
+  function acceptUntilFilled(store: AppStore, requestId: string): void {
+    for (const employeeId of pendingOffers(store, requestId)) {
+      if (requestIn(store, requestId).cascade.status !== 'offering') return;
+      store.respondToOffer(requestId, employeeId, 'accept');
+    }
+  }
+
+  it('fills the extra-work order and the sick cover, and the office approves both', async () => {
+    const milpSolver = await createMilpSolver();
+    const store = new AppStore((input) => Promise.resolve(solvePlan(milpSolver, input)));
+
+    // Steps 1–2: generate and approve weeks 1–3 on Monday of week 1.
+    await store.generateSchedule();
+    store.approveDraft();
+
+    // Step 3: on Tuesday the week-3 order arrives and is offered as extra work.
+    store.advanceOneDay();
+    store.offerExtraWork('order-1');
+    acceptUntilFilled(store, 'offer-1');
+    expect(requestIn(store, 'offer-1').cascade.status).toBe('awaiting_approval');
+    store.approveOffer('offer-1');
+    expect(orderStatuses(store.state)[0]?.status).toEqual({
+      kind: 'planned',
+      planStatus: 'approved',
+    });
+
+    // Step 4: on Thursday of week 2 weeks 4–6 are generated and approved.
+    for (let day = 0; day < 7; day++) store.advanceOneDay();
+    await store.generateSchedule();
+    store.approveDraft();
+
+    // Step 5: on Friday Tommi calls in sick for Fri, Mon and Tue.
+    store.advanceOneDay();
+    const TOMMI = 'emp-04';
+    expect(
+      store.state.absences
+        .filter((absence) => absence.employeeId === TOMMI)
+        .map((absence) => absence.date),
+    ).toEqual(['2026-10-16', '2026-10-19', '2026-10-20']);
+    const coverRequests = store.state.offerRequests.filter(
+      (request) => request.subject.kind === 'sick_cover',
+    );
+    expect(coverRequests.length).toBeGreaterThan(0);
+
+    // The first group gets the offer; one declines if there are others, the next accepts.
+    const cover = coverRequests[0];
+    if (!cover) throw new Error('Tommi had no published work on his sick days');
+    const [first, second] = pendingOffers(store, cover.id);
+    if (first && second) store.respondToOffer(cover.id, first, 'decline');
+    acceptUntilFilled(store, cover.id);
+    const [replacement] = requestIn(store, cover.id)
+      .cascade.offers.filter((offer) => offer.status === 'accepted')
+      .map((offer) => offer.employeeId);
+    if (!replacement) throw new Error('Nobody accepted the cover');
+    store.approveOffer(cover.id);
+
+    // Tommi's jobs that day now belong to the replacement; the partner keeps theirs.
+    const coveredJobs = assignmentsWithStatus(store.state, 'approved').filter((assignment) =>
+      cover.subject.jobIds.includes(assignment.jobId),
+    );
+    expect(coveredJobs).toHaveLength(cover.subject.jobIds.length);
+    for (const assignment of coveredJobs) {
+      expect([assignment.employeeA, assignment.employeeB]).toContain(replacement);
+      expect([assignment.employeeA, assignment.employeeB]).not.toContain(TOMMI);
+    }
+    expect(inboxOf(store.state, { kind: 'employee', employeeId: replacement })[0]?.kind).toBe(
+      'acceptance_approved',
+    );
+  }, 90_000);
 });
