@@ -2,6 +2,7 @@
   import BalancePanel from './components/BalancePanel.svelte';
   import ClockBar from './components/ClockBar.svelte';
   import InboxPanel from './components/InboxPanel.svelte';
+  import OfferPanel from './components/OfferPanel.svelte';
   import OrdersPanel from './components/OrdersPanel.svelte';
   import PlanActions from './components/PlanActions.svelte';
   import ScheduleGrid from './components/ScheduleGrid.svelte';
@@ -18,6 +19,7 @@
   <ClockBar />
   <PlanActions />
   <OrdersPanel />
+  <OfferPanel />
   <InboxPanel />
   <ScheduleGrid />
   <BalancePanel />
