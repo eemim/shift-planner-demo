@@ -5,6 +5,7 @@
 // so deep reactivity isn't needed, and the state stays a plain object for JSON.
 // Actions are arrow functions so they keep `this` when passed straight to onclick.
 import * as clock from '../domain/clock';
+import * as planEdits from '../domain/planEdits';
 import { buildPlanInput, type PlanInput } from '../domain/planInput';
 import {
   approvePlan,
@@ -90,6 +91,11 @@ export class AppStore {
     } finally {
       this.solving = false;
     }
+  };
+
+  /** Applies the office's edit to the draft, even if it breaks a hard rule. */
+  editDraft = (edit: planEdits.DraftEdit) => {
+    this.#update(planEdits.editDraft(this.state, edit));
   };
 
   approveDraft = () => {

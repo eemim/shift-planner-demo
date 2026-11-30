@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { jobId } from '../../src/lib/domain/jobs';
 import type { PlanInput } from '../../src/lib/domain/planInput';
 import { assignmentsWithStatus, draftPlan } from '../../src/lib/domain/plans';
 import { createSeedState } from '../../src/lib/domain/seed';
@@ -132,5 +133,32 @@ describe('Approve publishes the draft', () => {
 
     expect(draftPlan(store.state)).toBeUndefined();
     expect(store.state.plans.map((plan) => plan.status)).toEqual(['approved']);
+  });
+});
+
+describe('The office edits the draft by hand', () => {
+  it('applies the edit and keeps it in the state', async () => {
+    const mondayAm = jobId('cust-01', '2026-10-05', 'AM');
+    const store = new AppStore(() =>
+      Promise.resolve({
+        kind: 'planned',
+        provenOptimal: true,
+        assignments: [{ jobId: mondayAm, employeeA: 'emp-01', employeeB: 'emp-02' }],
+        summary: [],
+      }),
+    );
+    await store.generateSchedule();
+
+    store.editDraft({
+      kind: 'swap_workers',
+      date: '2026-10-05',
+      employeeId: 'emp-01',
+      otherEmployeeId: 'emp-09',
+    });
+
+    expect(assignmentsWithStatus(store.state, 'draft')).toEqual([
+      { jobId: mondayAm, employeeA: 'emp-09', employeeB: 'emp-02' },
+    ]);
+    expect(draftPlan(store.state)?.manuallyEdited).toBe(true);
   });
 });

@@ -3,6 +3,7 @@
 import { toUtcMs, weekNumberInPeriod, type IsoDate } from './domain/dates';
 import type { DayOffReason } from './domain/planSummary';
 import type { ContractPct, Slot } from './domain/types';
+import type { ScheduleViolation } from './domain/validator';
 import type { InfeasibilityReason } from './solver/infeasibility';
 
 const LOCALE = 'en-GB';
@@ -85,6 +86,16 @@ export const strings = {
     generate: 'Generate schedule',
     solving: 'Generating…',
     approve: 'Approve',
+    draftViolations: (count: number) =>
+      count === 1
+        ? 'This draft breaks 1 hard rule:'
+        : `This draft breaks ${String(count)} hard rules:`,
+    confirmApprove: 'Approve the draft even though it breaks these rules?',
+    approveAnyway: 'Approve anyway',
+    confirmRegenerate:
+      'The draft has manual edits. Generating again replaces the draft and discards them.',
+    regenerateAnyway: 'Replace the draft',
+    cancel: 'Cancel',
     outcome: {
       planned: 'A new draft was generated.',
       plannedNotProven:
@@ -120,6 +131,52 @@ export const strings = {
       leveling: 'Off (leveling)',
       sick: 'Sick',
     } satisfies Record<DayOffReason, string>,
+  },
+  editDialog: {
+    title: (employeeName: string, date: string) => `${employeeName} on ${date}`,
+    hint: 'Click a day in the draft to change it.',
+    swapHeading: 'Swap with another worker',
+    swapHelp:
+      'The two workers trade places for the whole day. If the other worker is off, they take over this day.',
+    swapWith: 'Swap with',
+    moveHeading: 'Move a job to another pair',
+    moveJob: (jobLabel: string) => `Move ${jobLabel} to`,
+    choose: 'Choose…',
+    pair: (firstName: string, secondName: string) => `${firstName} & ${secondName}`,
+    noRuleBroken: 'This change breaks no hard rule.',
+    rulesBroken: 'After this change, the draft breaks these hard rules:',
+    apply: 'Apply',
+    applyAnyway: 'Apply anyway',
+    cancel: 'Cancel',
+  },
+  jobLabel: (customerName: string, date: string, slot: Slot) => `${customerName} ${date} ${slot}`,
+  violations: {
+    describe: (
+      violation: ScheduleViolation,
+      employeeName: (employeeId: string) => string,
+      jobLabel: (jobId: string) => string,
+    ): string => {
+      switch (violation.rule) {
+        case 'job_unassigned':
+          return `${jobLabel(violation.jobId)} has no pair.`;
+        case 'job_assigned_twice':
+          return `${jobLabel(violation.jobId)} is assigned to more than one pair.`;
+        case 'unknown_job':
+          return `An assignment refers to a job outside this plan (${violation.jobId}).`;
+        case 'unknown_worker':
+          return `${jobLabel(violation.jobId)} is assigned to an unknown worker (${violation.employeeId}).`;
+        case 'same_worker_twice':
+          return `${jobLabel(violation.jobId)}: ${employeeName(violation.employeeId)} is both members of the pair.`;
+        case 'worker_double_booked':
+          return `${employeeName(violation.employeeId)} has two cleanings on ${formatShortDate(violation.date)} ${violation.slot}.`;
+        case 'pair_split':
+          return `${employeeName(violation.employeeId)} has more than one partner on ${formatShortDate(violation.date)}; a pair stays together all day.`;
+        case 'absent_worker_assigned':
+          return `${employeeName(violation.employeeId)} is absent on ${formatShortDate(violation.date)} but has work.`;
+        case 'weekly_cap_exceeded':
+          return `${employeeName(violation.employeeId)} works ${String(violation.workdays)} days in the week of ${formatShortDate(violation.weekStart)}; the contract allows ${String(violation.cap)}.`;
+      }
+    },
   },
   balancePanel: {
     heading: 'Work-time balance',

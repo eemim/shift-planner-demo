@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { jobId } from '../../src/lib/domain/jobs';
-import { draftViolations, editDraft, moveJob, swapWorkers } from '../../src/lib/domain/planEdits';
+import {
+  draftPairsOn,
+  draftViolations,
+  editDraft,
+  moveJob,
+  swapWorkers,
+} from '../../src/lib/domain/planEdits';
 import {
   approvePlan,
   assignmentsWithStatus,
@@ -118,6 +124,19 @@ describe('Only the draft is edited, and it is marked as edited by hand', () => {
         otherEmployeeId: ANNA,
       }),
     ).toThrow();
+  });
+});
+
+describe('A job can move to any pair working that day', () => {
+  it('lists each pair of the day once', () => {
+    expect(draftPairsOn(validDraft(), MON)).toEqual([
+      { employeeA: PETRI, employeeB: JAKE },
+      { employeeA: TOMMI, employeeB: LEENA },
+    ]);
+  });
+
+  it('lists no pairs on a day without work', () => {
+    expect(draftPairsOn(validDraft(), TUE)).toEqual([]);
   });
 });
 

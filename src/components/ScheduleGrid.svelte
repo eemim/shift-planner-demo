@@ -3,34 +3,55 @@
   import type { PlanDay } from '../lib/domain/planSummary';
   import { planOnDisplay, summarizeStoredPlan } from '../lib/domain/plans';
   import type { EmployeeId } from '../lib/domain/types';
+  import { displayNamesOf } from '../lib/displayNames';
   import { appStore } from '../lib/state/appStore.svelte';
   import { formatContract, formatPlanWeeks, formatShortDate, strings } from '../lib/uiText';
+  import EditDayDialog from './EditDayDialog.svelte';
 
   const text = strings.scheduleGrid;
 
-  const state = $derived(appStore.state);
-  const plan = $derived(planOnDisplay(state));
+  const appState = $derived(appStore.state);
+  const plan = $derived(planOnDisplay(appState));
   const workdays = $derived(plan ? workdaysInRange(plan.startDate, plan.endDate) : []);
   const weeks = $derived([...Map.groupBy(workdays, (date) => mondayOf(date))]);
   const daysByEmployee = $derived(
     new Map(
-      (plan ? summarizeStoredPlan(state, plan) : []).map((summary) => [
+      (plan ? summarizeStoredPlan(appState, plan) : []).map((summary) => [
         summary.employeeId,
         new Map(summary.days.map((day) => [day.date, day])),
       ]),
     ),
   );
-  const customerNames = $derived(
-    new Map(state.customers.map((customer) => [customer.id, customer.name])),
-  );
-  const employeeNames = $derived(
-    new Map(state.employees.map((employee) => [employee.id, employee.name])),
-  );
+  const names = $derived(displayNamesOf(appState));
+  const editable = $derived(plan?.status === 'draft');
+
+  let editing = $state.raw<{ employeeId: EmployeeId; day: PlanDay } | null>(null);
 
   function dayOf(employeeId: EmployeeId, date: IsoDate): PlanDay | undefined {
     return daysByEmployee.get(employeeId)?.get(date);
   }
 </script>
+
+{#snippet dayContent(day: PlanDay)}
+  {#if day.kind === 'work'}
+    {#each day.jobs as job (job.id)}
+      <div>{text.job(job.slot, names.customer(job.customerId))}</div>
+    {/each}
+    <div class="partner">{text.partner(names.employee(day.partnerId))}</div>
+  {:else}
+    {text.dayOff[day.reason]}
+  {/if}
+{/snippet}
+
+{#if editing}
+  <EditDayDialog
+    employeeId={editing.employeeId}
+    day={editing.day}
+    onclose={() => {
+      editing = null;
+    }}
+  />
+{/if}
 
 {#if !plan}
   <p class="empty">{text.empty}</p>
@@ -39,15 +60,18 @@
     <div class="table-scroll">
       <table>
         <caption>
-          {text.caption(formatPlanWeeks(state.periodStart, plan.startDate, plan.endDate))}
+          {text.caption(formatPlanWeeks(appState.periodStart, plan.startDate, plan.endDate))}
           <span class="badge">{text.status[plan.status]}</span>
+          {#if editable}
+            <span class="hint">{strings.editDialog.hint}</span>
+          {/if}
         </caption>
         <thead>
           <tr>
             <th rowspan="2" scope="col">{text.employee}</th>
             {#each weeks as [weekStart, dates] (weekStart)}
               <th colspan={dates.length} scope="colgroup" class="week-start">
-                {text.week(weekNumberInPeriod(state.periodStart, weekStart))}
+                {text.week(weekNumberInPeriod(appState.periodStart, weekStart))}
               </th>
             {/each}
           </tr>
@@ -56,7 +80,7 @@
               <th
                 scope="col"
                 class:week-start={date === mondayOf(date)}
-                class:today={date === state.today}
+                class:today={date === appState.today}
               >
                 {formatShortDate(date)}
               </th>
@@ -64,7 +88,7 @@
           </tr>
         </thead>
         <tbody>
-          {#each state.employees as employee (employee.id)}
+          {#each appState.employees as employee (employee.id)}
             <tr class="contract-{employee.contractPct}">
               <th scope="row">
                 {employee.name}
@@ -74,21 +98,21 @@
                 {@const day = dayOf(employee.id, date)}
                 <td
                   class:week-start={date === mondayOf(date)}
-                  class:today={date === state.today}
+                  class:today={date === appState.today}
                   class:off={day?.kind === 'off'}
                   class:sick={day?.kind === 'off' && day.reason === 'sick'}
                 >
-                  {#if day?.kind === 'work'}
-                    {#each day.jobs as job (job.id)}
-                      <div>
-                        {text.job(job.slot, customerNames.get(job.customerId) ?? job.customerId)}
-                      </div>
-                    {/each}
-                    <div class="partner">
-                      {text.partner(employeeNames.get(day.partnerId) ?? day.partnerId)}
-                    </div>
+                  {#if day && editable}
+                    <button
+                      class="cell-button"
+                      onclick={() => {
+                        editing = { employeeId: employee.id, day };
+                      }}
+                    >
+                      {@render dayContent(day)}
+                    </button>
                   {:else if day}
-                    {text.dayOff[day.reason]}
+                    {@render dayContent(day)}
                   {/if}
                 </td>
               {/each}
@@ -190,6 +214,31 @@
   .sick {
     color: #82071e;
     background: #ffebe9;
+  }
+
+  .hint {
+    margin-left: 0.75rem;
+    font-weight: 400;
+    font-size: 0.85rem;
+    color: #59636e;
+  }
+
+  .cell-button {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: none;
+    background: none;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .cell-button:hover,
+  .cell-button:focus-visible {
+    outline: 2px solid #9a6700;
+    outline-offset: 2px;
   }
 
   .partner {

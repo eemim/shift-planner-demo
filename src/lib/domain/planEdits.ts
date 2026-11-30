@@ -82,6 +82,26 @@ export function editDraft(state: AppState, edit: DraftEdit): AppState {
   };
 }
 
+/** The pairs that work in the draft on `date`, each listed once: the targets for a job move. */
+export function draftPairsOn(state: AppState, date: IsoDate): Pair[] {
+  const draft = draftPlan(state);
+  if (!draft) return [];
+  const jobIdsOnDate = new Set(
+    jobsOfPlan(state, draft)
+      .filter((job) => job.date === date)
+      .map((job) => job.id),
+  );
+  const pairsByKey = new Map(
+    assignmentsWithStatus(state, 'draft')
+      .filter((assignment) => jobIdsOnDate.has(assignment.jobId))
+      .map(({ employeeA, employeeB }): [string, Pair] => [
+        [employeeA, employeeB].sort().join('+'),
+        { employeeA, employeeB },
+      ]),
+  );
+  return [...pairsByKey.values()];
+}
+
 /**
  * Every hard rule the draft breaks. Blocks never overlap, so the draft's weeks hold no
  * approved work and the draft can be checked on its own.

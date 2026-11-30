@@ -1,21 +1,49 @@
 <script lang="ts">
   import type { IsoDate } from '../lib/domain/dates';
+  import { draftViolations } from '../lib/domain/planEdits';
   import { planBlockEnd } from '../lib/domain/planInput';
   import { approvedPlans, draftPlan, nextBlockStart } from '../lib/domain/plans';
   import { appStore } from '../lib/state/appStore.svelte';
   import { formatDate, formatPlanWeeks, strings } from '../lib/uiText';
+  import ViolationList from './ViolationList.svelte';
 
   const text = strings.planActions;
 
-  const state = $derived(appStore.state);
-  const draft = $derived(draftPlan(state));
-  const publishedPlans = $derived(approvedPlans(state));
-  const blockStart = $derived(nextBlockStart(state));
+  const appState = $derived(appStore.state);
+  const draft = $derived(draftPlan(appState));
+  const publishedPlans = $derived(approvedPlans(appState));
+  const blockStart = $derived(nextBlockStart(appState));
   const blockEnd = $derived(planBlockEnd(blockStart));
   const outcome = $derived(appStore.generateOutcome);
+  const violations = $derived(draftViolations(appState));
+
+  /** An action waiting for the office to confirm it. */
+  let confirming = $state<'approve' | 'regenerate' | null>(null);
+
+  function generate(): void {
+    if (draft?.manuallyEdited) {
+      confirming = 'regenerate';
+    } else {
+      void appStore.generateSchedule();
+    }
+  }
+
+  function approve(): void {
+    if (violations.length > 0) {
+      confirming = 'approve';
+    } else {
+      appStore.approveDraft();
+    }
+  }
+
+  function confirmPendingAction(): void {
+    if (confirming === 'regenerate') void appStore.generateSchedule();
+    if (confirming === 'approve') appStore.approveDraft();
+    confirming = null;
+  }
 
   function weeksLabel(startDate: IsoDate, endDate: IsoDate): string {
-    return formatPlanWeeks(state.periodStart, startDate, endDate);
+    return formatPlanWeeks(appState.periodStart, startDate, endDate);
   }
 </script>
 
@@ -47,14 +75,41 @@
     {/if}
   </ul>
 
-  <div class="buttons">
-    <button onclick={appStore.generateSchedule} disabled={appStore.solving}>
-      {appStore.solving ? text.solving : text.generate}
-    </button>
-    <button onclick={appStore.approveDraft} disabled={!draft || appStore.solving}>
-      {text.approve}
-    </button>
-  </div>
+  {#if violations.length > 0}
+    <div class="warnings" role="status">
+      {text.draftViolations(violations.length)}
+      <ViolationList {violations} />
+    </div>
+  {/if}
+
+  {#if confirming}
+    <div class="confirm" role="alertdialog" aria-labelledby="confirm-question">
+      <p id="confirm-question">
+        {confirming === 'approve' ? text.confirmApprove : text.confirmRegenerate}
+      </p>
+      <div class="buttons">
+        <button onclick={confirmPendingAction}>
+          {confirming === 'approve' ? text.approveAnyway : text.regenerateAnyway}
+        </button>
+        <button
+          onclick={() => {
+            confirming = null;
+          }}
+        >
+          {text.cancel}
+        </button>
+      </div>
+    </div>
+  {:else}
+    <div class="buttons">
+      <button onclick={generate} disabled={appStore.solving}>
+        {appStore.solving ? text.solving : text.generate}
+      </button>
+      <button onclick={approve} disabled={!draft || appStore.solving}>
+        {text.approve}
+      </button>
+    </div>
+  {/if}
 
   {#if outcome}
     <div class="outcome" class:problem={outcome.kind !== 'planned'} role="status">
@@ -95,6 +150,20 @@
   .buttons {
     display: flex;
     gap: 0.5rem;
+  }
+
+  .warnings,
+  .confirm {
+    margin-bottom: 0.75rem;
+    padding: 0.5rem 1rem;
+    border: 1px solid #d4a72c;
+    border-radius: 6px;
+    background: #fff8c5;
+  }
+
+  .confirm p {
+    margin: 0 0 0.5rem;
+    font-weight: 600;
   }
 
   .outcome {

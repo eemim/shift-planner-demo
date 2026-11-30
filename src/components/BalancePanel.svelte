@@ -12,13 +12,13 @@
 
   const text = strings.balancePanel;
 
-  const state = $derived(appStore.state);
-  const balances = $derived(currentBalances(state));
+  const appState = $derived(appStore.state);
+  const balances = $derived(currentBalances(appState));
   const employeesById = $derived(
-    new Map(state.employees.map((employee) => [employee.id, employee])),
+    new Map(appState.employees.map((employee) => [employee.id, employee])),
   );
   const periodWeeks = $derived(balances[0]?.weeks.map((week) => week.weekStart) ?? []);
-  const currentWeek = $derived(mondayOf(state.today));
+  const currentWeek = $derived(mondayOf(appState.today));
 </script>
 
 <section class="balance-panel" aria-labelledby="balance-heading">
@@ -32,7 +32,7 @@
           <th scope="col">{text.contract}</th>
           {#each periodWeeks as weekStart (weekStart)}
             <th scope="col" class:current={weekStart === currentWeek}>
-              {text.week(weekNumberInPeriod(state.periodStart, weekStart))}
+              {text.week(weekNumberInPeriod(appState.periodStart, weekStart))}
               <span class="sub">
                 {weekStart === currentWeek ? text.thisWeek : formatShortDate(weekStart)}
               </span>
