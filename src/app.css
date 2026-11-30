@@ -61,10 +61,6 @@ body {
   margin: 0;
 }
 
-main {
-  padding: var(--space-5) var(--space-6);
-}
-
 /* Buttons: secondary by default; one primary action per area. */
 button {
   padding: 0.35rem 0.9rem;

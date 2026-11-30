@@ -136,13 +136,14 @@ function describeCascadeEvent(event: CascadeEvent, names: EventLogNames): string
 export const strings = {
   appTitle: 'Cleaning shift planner',
   cancel: 'Cancel',
+  close: 'Close',
   appSubtitle: 'Demo – schedule planning for a house-cleaning team',
   storageUnavailable:
     'Your browser is blocking local storage, so changes are kept only until you reload the page.',
+  sidebarLabel: 'To do',
   clock: {
     label: 'Simulated today',
-    week: (demoWeek: number, isoWeek: number) =>
-      `Week ${String(demoWeek)} (ISO week ${String(isoWeek)})`,
+    isoWeek: (isoWeek: number) => `ISO week ${String(isoWeek)}`,
     plusOneDay: '+1 day',
     plusOneWeek: '+1 week',
     resetDemo: 'Reset demo',
@@ -326,7 +327,9 @@ export const strings = {
     reject: 'Reject',
   },
   eventLog: {
-    heading: (count: number) => `Event log (${String(count)})`,
+    heading: 'Event log',
+    open: (count: number) => `Event log (${String(count)})`,
+    order: 'Newest day first; within a day, in the order it happened.',
     empty: 'Nothing has happened yet. Orders, sick calls and offers are logged here.',
     describe: (entry: EventLogEntry, names: EventLogNames): string => {
       switch (entry.kind) {
