@@ -262,20 +262,30 @@ export const strings = {
   },
 
   editDialog: {
+    kicker: 'Edit the draft',
     title: (employeeName: string, date: string) => `${employeeName} on ${date}`,
+    current: 'Now',
     swapHeading: 'Swap with another worker',
     swapHelp:
       'The two workers trade places for the whole day. If the other worker is off, they take over this day.',
     swapWith: 'Swap with',
+    swapOption: (name: string, partnerName: string | null) =>
+      partnerName === null ? `${name} – off this day` : `${name} – works with ${partnerName}`,
     moveHeading: 'Move a job to another pair',
+    moveHelp: 'The job goes to a pair already working that day.',
     moveJob: (jobLabel: string) => `Move ${jobLabel} to`,
     choose: 'Choose…',
     pair: (firstName: string, secondName: string) => `${firstName} & ${secondName}`,
+    result: 'Result',
+    swapSummary: (employeeName: string, otherName: string, date: string) =>
+      `${employeeName} and ${otherName} trade places on ${date}.`,
+    moveSummary: (jobLabel: string, pairLabel: string) => `${jobLabel} moves to ${pairLabel}.`,
     noRuleBroken: 'This change breaks no hard rule.',
     rulesBroken: 'After this change, the draft breaks these hard rules:',
     apply: 'Apply',
     applyAnyway: 'Apply anyway',
   },
+
   jobLabel: (customerName: string, date: string, slot: Slot) => `${customerName} ${date} ${slot}`,
   offerRequestTitle: {
     sickCover: (absentWorker: string, date: string) => `Cover for ${absentWorker}, ${date}`,
