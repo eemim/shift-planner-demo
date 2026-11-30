@@ -1,20 +1,34 @@
 <script lang="ts">
+  import { SLOT_TIMES } from '../lib/domain/constants';
   import { mondayOf, workdaysInRange, type IsoDate } from '../lib/domain/dates';
+  import { officeTasks } from '../lib/domain/officeTasks';
+  import { planBlockEnd } from '../lib/domain/planInput';
   import type { PlanDay } from '../lib/domain/planSummary';
-  import { planOnDisplay, storedPlans, summarizeStoredPlan } from '../lib/domain/plans';
+  import {
+    canPlanNextBlock,
+    draftPlan,
+    nextBlockStart,
+    planOnDisplay,
+    storedPlans,
+    summarizeStoredPlan,
+  } from '../lib/domain/plans';
   import type { EmployeeId, PlanId } from '../lib/domain/types';
-  import { displayNamesOf } from '../lib/displayNames';
   import { appStore } from '../lib/state/appStore.svelte';
   import {
     formatContract,
+    formatDate,
     formatDemoWeek,
+    formatHours,
     formatPlanWeeks,
     formatShortDate,
     strings,
   } from '../lib/uiText';
+  import DayCell from './DayCell.svelte';
   import EditDayDialog from './EditDayDialog.svelte';
+  import GenerateOutcome from './GenerateOutcome.svelte';
 
   const text = strings.scheduleGrid;
+  const CONTRACTS = [100, 80, 60] as const;
 
   const appState = $derived(appStore.state);
   const plans = $derived(storedPlans(appState));
@@ -31,38 +45,74 @@
       ? plans.find((stored) => stored.id === chosenTab?.planId)
       : undefined) ?? planOnDisplay(appState),
   );
-  const workdays = $derived(plan ? workdaysInRange(plan.startDate, plan.endDate) : []);
-  const weeks = $derived([...Map.groupBy(workdays, (date) => mondayOf(date))]);
-  const daysByEmployee = $derived(
+
+  const weeks = $derived(
+    plan ? [...Map.groupBy(workdaysInRange(plan.startDate, plan.endDate), mondayOf)] : [],
+  );
+  /**
+   * The week the office picked, remembered for one plan and one simulated day. When the
+   * clock moves the grid jumps to the week of the new today, so the demo follows the clock.
+   */
+  let chosenWeek = $state.raw<{ planId: PlanId; today: IsoDate; weekStart: IsoDate } | null>(null);
+  const weekIndex = $derived.by(() => {
+    const stillChosen = chosenWeek?.planId === plan?.id && chosenWeek?.today === appState.today;
+    const shown = (stillChosen ? chosenWeek?.weekStart : undefined) ?? mondayOf(appState.today);
+    return Math.max(
+      0,
+      weeks.findIndex(([weekStart]) => weekStart === shown),
+    );
+  });
+  const week = $derived(weeks[weekIndex]);
+  const weekDates = $derived(week?.[1] ?? []);
+
+  const summaries = $derived(plan ? summarizeStoredPlan(appState, plan) : []);
+  const summaryByEmployee = $derived(
     new Map(
-      (plan ? summarizeStoredPlan(appState, plan) : []).map((summary) => [
+      summaries.map((summary) => [
         summary.employeeId,
-        new Map(summary.days.map((day) => [day.date, day])),
+        {
+          days: new Map(summary.days.map((day) => [day.date, day])),
+          hours: new Map(summary.weeks.map((planWeek) => [planWeek.weekStart, planWeek.hours])),
+        },
       ]),
     ),
   );
-  const names = $derived(displayNamesOf(appState));
   const editable = $derived(plan?.status === 'draft');
+
+  /** Generating ahead of the reminder; once the reminder is due, the To-do card asks. */
+  const nextStart = $derived(nextBlockStart(appState));
+  const canGenerateEarly = $derived(
+    !draftPlan(appState) &&
+      canPlanNextBlock(appState) &&
+      !officeTasks(appState).some((task) => task.kind === 'plan_next_block'),
+  );
+  const periodPlanned = $derived(
+    plans.length > 0 && !draftPlan(appState) && !canPlanNextBlock(appState),
+  );
 
   let editing = $state.raw<{ employeeId: EmployeeId; day: PlanDay } | null>(null);
 
   function dayOf(employeeId: EmployeeId, date: IsoDate): PlanDay | undefined {
-    return daysByEmployee.get(employeeId)?.get(date);
+    return summaryByEmployee.get(employeeId)?.days.get(date);
+  }
+
+  function weekHoursOf(employeeId: EmployeeId): string {
+    const weekStart = week?.[0];
+    const hours = weekStart ? summaryByEmployee.get(employeeId)?.hours.get(weekStart) : 0;
+    return formatHours(hours ?? 0);
+  }
+
+  function showWeek(index: number): void {
+    const weekStart = weeks[index]?.[0];
+    if (plan && weekStart) {
+      chosenWeek = { planId: plan.id, today: appState.today, weekStart };
+    }
+  }
+
+  function weeksOf(startDate: IsoDate, endDate: IsoDate): string {
+    return formatPlanWeeks(appState.periodStart, startDate, endDate);
   }
 </script>
-
-{#snippet dayContent(day: PlanDay)}
-  {#if day.kind === 'work'}
-    {#each day.jobs as job (job.id)}
-      <div>{text.job(job.slot, names.customer(job.customerId))}</div>
-    {/each}
-    <div class="partner" class:partner-sick={day.partnerSick}>
-      {(day.partnerSick ? text.partnerSick : text.partner)(names.employee(day.partnerId))}
-    </div>
-  {:else}
-    {text.dayOff[day.reason]}
-  {/if}
-{/snippet}
 
 {#if editing}
   <EditDayDialog
@@ -77,26 +127,94 @@
 {#if !plan}
   <p class="empty">{text.empty}</p>
 {:else}
-  {#if plans.length > 1}
-    <div class="tabs" role="tablist" aria-label={text.tabsLabel}>
-      {#each plans as stored (stored.id)}
+  <header class="plan-header">
+    <div>
+      <h2>
+        {weeksOf(plan.startDate, plan.endDate)}
+        <span
+          class="chip"
+          class:chip-success={plan.status === 'approved'}
+          class:chip-warning={plan.status === 'draft'}
+        >
+          {text.status[plan.status]}
+        </span>
+      </h2>
+      <p class="plan-info">
+        {plan.status === 'approved'
+          ? text.approvedInfo(formatDate(plan.approvedAt))
+          : text.draftInfo(plan.version, formatDate(plan.createdAt))}
+      </p>
+    </div>
+    {#if canGenerateEarly}
+      <button
+        onclick={() => {
+          void appStore.generateSchedule();
+        }}
+        disabled={appStore.solving}
+      >
+        {appStore.solving
+          ? strings.planCard.solving
+          : text.generateEarly(weeksOf(nextStart, planBlockEnd(nextStart)))}
+      </button>
+    {/if}
+  </header>
+
+  {#if canGenerateEarly}
+    <GenerateOutcome />
+  {/if}
+  {#if periodPlanned}
+    <p class="plan-info">{text.periodPlanned}</p>
+  {/if}
+
+  <div class="controls">
+    {#if plans.length > 1}
+      <div class="segmented" role="tablist" aria-label={text.tabsLabel}>
+        {#each plans as stored (stored.id)}
+          <button
+            role="tab"
+            aria-selected={stored.id === plan.id}
+            aria-controls="schedule-panel"
+            class:draft={stored.status === 'draft'}
+            onclick={() => {
+              chosenTab = { planId: stored.id, plansKey };
+            }}
+          >
+            {text.tab(weeksOf(stored.startDate, stored.endDate), stored.status)}
+          </button>
+        {/each}
+      </div>
+    {/if}
+    {#if week}
+      <nav class="week-nav" aria-label={text.weekNavLabel}>
         <button
-          role="tab"
-          aria-selected={stored.id === plan.id}
-          aria-controls="schedule-panel"
-          class:draft={stored.status === 'draft'}
+          aria-label={text.previousWeek}
+          disabled={weekIndex === 0}
           onclick={() => {
-            chosenTab = { planId: stored.id, plansKey };
+            showWeek(weekIndex - 1);
           }}
         >
-          {text.tab(
-            formatPlanWeeks(appState.periodStart, stored.startDate, stored.endDate),
-            stored.status,
-          )}
+          ◀
         </button>
-      {/each}
-    </div>
-  {/if}
+        <strong>
+          {text.week(
+            formatDemoWeek(appState.periodStart, week[0]),
+            formatShortDate(week[1][0] ?? week[0]),
+            formatShortDate(week[1].at(-1) ?? week[0]),
+          )}
+        </strong>
+        <button
+          aria-label={text.nextWeek}
+          disabled={weekIndex === weeks.length - 1}
+          onclick={() => {
+            showWeek(weekIndex + 1);
+          }}
+        >
+          ▶
+        </button>
+      </nav>
+    {/if}
+  </div>
+
   <section
     id="schedule-panel"
     role={plans.length > 1 ? 'tabpanel' : undefined}
@@ -105,36 +223,15 @@
   >
     <div class="table-scroll">
       <table>
-        <caption>
-          {text.caption(formatPlanWeeks(appState.periodStart, plan.startDate, plan.endDate))}
-          <span
-            class="chip"
-            class:chip-success={plan.status === 'approved'}
-            class:chip-warning={plan.status === 'draft'}
-          >
-            {text.status[plan.status]}
-          </span>
-          {#if editable}
-            <span class="hint">{strings.editDialog.hint}</span>
-          {/if}
-        </caption>
         <thead>
           <tr>
-            <th rowspan="2" scope="col">{text.employee}</th>
-            {#each weeks as [weekStart, dates] (weekStart)}
-              <th colspan={dates.length} scope="colgroup" class="week-start">
-                {formatDemoWeek(appState.periodStart, weekStart)}
-              </th>
-            {/each}
-          </tr>
-          <tr>
-            {#each workdays as date (date)}
-              <th
-                scope="col"
-                class:week-start={date === mondayOf(date)}
-                class:today={date === appState.today}
-              >
+            <th scope="col" class="employee-column">{text.employee}</th>
+            {#each weekDates as date (date)}
+              <th scope="col" class:today={date === appState.today}>
                 {formatShortDate(date)}
+                {#if date === appState.today}
+                  <span class="chip chip-accent">{text.today}</span>
+                {/if}
               </th>
             {/each}
           </tr>
@@ -142,14 +239,17 @@
         <tbody>
           {#each appState.employees as employee (employee.id)}
             <tr class="contract-{employee.contractPct}">
-              <th scope="row">
-                {employee.name}
-                <span class="contract">{formatContract(employee.contractPct)}</span>
+              <th scope="row" class="employee-column">
+                <span class="name">{employee.name}</span>
+                <span class="meta">
+                  {formatContract(employee.contractPct)} · {text.hoursThisWeek(
+                    weekHoursOf(employee.id),
+                  )}
+                </span>
               </th>
-              {#each workdays as date (date)}
+              {#each weekDates as date (date)}
                 {@const day = dayOf(employee.id, date)}
                 <td
-                  class:week-start={date === mondayOf(date)}
                   class:today={date === appState.today}
                   class:off={day?.kind === 'off'}
                   class:sick={day?.kind === 'off' && day.reason === 'sick'}
@@ -161,10 +261,10 @@
                         editing = { employeeId: employee.id, day };
                       }}
                     >
-                      {@render dayContent(day)}
+                      <DayCell {day} />
                     </button>
                   {:else if day}
-                    {@render dayContent(day)}
+                    <DayCell {day} />
                   {/if}
                 </td>
               {/each}
@@ -174,58 +274,118 @@
       </table>
     </div>
   </section>
+
+  <footer class="legend">
+    <span>
+      {text.legend.contracts}
+      {#each CONTRACTS as contract (contract)}
+        <span class="contract-key contract-{contract}">{formatContract(contract)}</span>
+      {/each}
+    </span>
+    <span>
+      {text.legend.slots(
+        text.slotTime(SLOT_TIMES.AM.start, SLOT_TIMES.AM.end),
+        text.slotTime(SLOT_TIMES.PM.start, SLOT_TIMES.PM.end),
+      )}
+    </span>
+    <span>{text.legend.offDays}</span>
+  </footer>
 {/if}
 
 <style>
   .empty {
-    margin-top: 1rem;
-    padding: 1rem;
-    border: 1px dashed var(--color-border);
-    border-radius: 6px;
+    margin: 0;
+    padding: var(--space-6);
+    border: 2px dashed var(--color-border);
+    border-radius: var(--radius);
+    text-align: center;
     color: var(--color-text-muted);
   }
 
-  .tabs {
+  .plan-header {
     display: flex;
-    gap: 0.25rem;
-    margin-top: 1rem;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-3);
   }
 
-  .tabs button {
-    padding: 0.3rem 0.8rem;
-    border: 1px solid var(--color-border);
-    border-bottom: none;
-    border-radius: 6px 6px 0 0;
-    background: var(--color-surface-subtle);
-    font: inherit;
-    font-size: 0.85rem;
+  h2 {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    font-size: var(--font-size-xl);
+  }
+
+  .plan-info {
+    margin: var(--space-1) 0 0;
+    font-size: var(--font-size-sm);
     color: var(--color-text-muted);
-    cursor: pointer;
   }
 
-  .tabs button.draft {
-    border-style: dashed;
+  .plan-header + :global(.callout) {
+    margin-top: var(--space-3);
   }
 
-  .tabs button[aria-selected='true'] {
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin: var(--space-4) 0 var(--space-3);
+  }
+
+  .segmented {
+    display: inline-flex;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-small);
+    overflow: hidden;
+  }
+
+  .segmented button {
+    border: none;
+    border-radius: 0;
     background: var(--color-surface);
-    color: var(--color-text);
+    color: var(--color-text-muted);
+  }
+
+  .segmented button + button {
+    border-left: 1px solid var(--color-border);
+  }
+
+  .segmented button.draft {
+    font-style: italic;
+  }
+
+  .segmented button[aria-selected='true'] {
+    background: var(--color-accent-subtle);
+    color: var(--color-accent);
     font-weight: 600;
   }
 
-  .tabs + .schedule {
-    margin-top: 0;
+  .week-nav {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin-left: auto;
+  }
+
+  .week-nav button {
+    padding: 0.25rem 0.6rem;
   }
 
   .schedule {
-    margin-top: 1rem;
-    border: 2px solid var(--color-success);
-    border-radius: 6px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
   }
 
   .schedule.draft {
-    border-style: dashed;
-    border-color: var(--color-warning);
+    border: 2px dashed var(--color-warning-border);
   }
 
   .table-scroll {
@@ -233,96 +393,105 @@
   }
 
   table {
-    border-collapse: collapse;
-    font-size: 0.8rem;
     width: 100%;
-  }
-
-  caption {
-    padding: 0.5rem;
-    text-align: left;
-    font-weight: 600;
-    font-size: 1rem;
-  }
-
-  caption .chip {
-    margin-left: var(--space-2);
-    vertical-align: middle;
+    min-width: 48rem;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: var(--font-size-sm);
   }
 
   th,
   td {
-    padding: 0.25rem 0.4rem;
-    border: 1px solid var(--color-border-subtle);
+    padding: var(--space-2) var(--space-3);
+    border-bottom: 1px solid var(--color-border-subtle);
     vertical-align: top;
-    white-space: nowrap;
+    text-align: left;
+  }
+
+  td + td,
+  th + td,
+  thead th + th {
+    border-left: 1px solid var(--color-border-subtle);
   }
 
   thead th {
     background: var(--color-surface-subtle);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  thead th .chip {
+    margin-left: var(--space-1);
+  }
+
+  .employee-column {
+    width: 10rem;
   }
 
   tbody th {
-    text-align: left;
-    border-left: 6px solid var(--contract-colour);
-  }
-
-  .contract {
-    display: block;
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    border-left: 5px solid var(--contract-colour);
+    background: var(--color-surface);
     font-weight: 400;
-    color: var(--color-text-muted);
   }
 
-  .week-start {
-    border-left: 2px solid var(--color-border-strong);
+  .name {
+    display: block;
+    font-weight: 600;
+  }
+
+  .meta {
+    font-size: var(--font-size-xs);
+    color: var(--color-text-muted);
   }
 
   .today {
     background: var(--color-accent-subtle);
   }
 
+  thead th.today {
+    color: var(--color-accent);
+  }
+
   .off {
-    color: var(--color-text-muted);
     background: var(--color-surface-subtle);
   }
 
   .sick {
-    color: var(--color-danger-text);
     background: var(--color-danger-subtle);
-  }
-
-  .hint {
-    margin-left: 0.75rem;
-    font-weight: 400;
-    font-size: 0.85rem;
-    color: var(--color-text-muted);
   }
 
   .cell-button {
     display: block;
-    width: 100%;
-    padding: 0;
-    border: none;
+    width: calc(100% + 2 * var(--space-1));
+    padding: var(--space-1);
+    margin: calc(-1 * var(--space-1));
+    border: 1px solid transparent;
     background: none;
-    font: inherit;
-    color: inherit;
+    font-weight: inherit;
+    font-size: inherit;
     text-align: left;
-    cursor: pointer;
   }
 
-  .cell-button:hover,
-  .cell-button:focus-visible {
-    outline: 2px solid var(--color-warning);
-    outline-offset: 2px;
+  .cell-button:hover:not(:disabled) {
+    border-color: var(--color-warning-border);
+    background: var(--color-warning-subtle);
   }
 
-  .partner {
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-5);
+    margin-top: var(--space-3);
+    font-size: var(--font-size-xs);
     color: var(--color-text-muted);
-    font-style: italic;
   }
 
-  .partner-sick {
-    color: var(--color-danger-text);
-    font-weight: 600;
+  .contract-key {
+    margin-left: var(--space-2);
+    padding-left: var(--space-1);
+    border-left: 5px solid var(--contract-colour);
   }
 </style>

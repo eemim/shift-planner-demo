@@ -4,6 +4,7 @@
   import { displayNamesOf } from '../lib/displayNames';
   import { appStore } from '../lib/state/appStore.svelte';
   import { formatDate, formatList, formatPlanWeeks, strings } from '../lib/uiText';
+  import GenerateOutcome from './GenerateOutcome.svelte';
   import TaskCard from './TaskCard.svelte';
   import ViolationList from './ViolationList.svelte';
 
@@ -15,7 +16,6 @@
 
   const appState = $derived(appStore.state);
   const names = $derived(displayNamesOf(appState));
-  const outcome = $derived(appStore.generateOutcome);
   const violations = $derived(draftViolations(appState));
   const firstBlock = $derived(appState.plans.length === 0);
   const title = $derived.by(() => {
@@ -79,31 +79,7 @@
     {/if}
   {/if}
 
-  {#if outcome}
-    <div
-      class="callout"
-      class:callout-success={outcome.kind === 'planned'}
-      class:callout-danger={outcome.kind !== 'planned'}
-      role="status"
-    >
-      {#if outcome.kind === 'planned'}
-        {outcome.provenOptimal ? text.outcome.planned : text.outcome.plannedNotProven}
-      {:else if outcome.kind === 'infeasible'}
-        {text.outcome.infeasible}
-        <ul>
-          {#each outcome.reasons as reason, index (index)}
-            <li>{text.infeasibilityReason(reason)}</li>
-          {/each}
-        </ul>
-      {:else if outcome.kind === 'invalid'}
-        {text.outcome.invalid}
-      {:else if outcome.kind === 'failed'}
-        {text.outcome.failed(outcome.reason)}
-      {:else}
-        {text.outcome.outdated}
-      {/if}
-    </div>
-  {/if}
+  <GenerateOutcome />
 
   {#if confirming}
     <div class="callout callout-warning" role="alertdialog" aria-labelledby="confirm-question">
@@ -142,11 +118,6 @@
 </TaskCard>
 
 <style>
-  ul {
-    margin: var(--space-1) 0 0;
-    padding-left: 1.25rem;
-  }
-
   .question {
     font-weight: 600;
   }

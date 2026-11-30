@@ -218,26 +218,51 @@ export const strings = {
       }
     },
   },
+  views: {
+    label: 'Views',
+    schedule: 'Schedule',
+    balances: 'Balances',
+    orders: 'Orders',
+  },
   scheduleGrid: {
-    empty: 'No schedule yet. Press “Generate schedule” to plan the first three weeks.',
-    caption: (weeks: string) => `Schedule for ${weeks}`,
-    status: { draft: 'Draft – not approved yet', approved: 'Approved' },
+    empty: 'No schedule yet. Generate the first three weeks from the To-do column.',
+    status: { draft: 'Draft', approved: 'Approved' } satisfies Record<PlanStatus, string>,
+    approvedInfo: (approvedAt: string) =>
+      `Published on ${approvedAt}. Only an approved cover or extra work changes it now.`,
+    draftInfo: (version: number, createdAt: string) =>
+      `Version ${String(version)}, generated ${createdAt}. Click a day to swap a worker or move a job.`,
+    generateEarly: (weeks: string) => `Generate ${weeks} now`,
+    periodPlanned:
+      'All 6 weeks of the leveling period are planned. The demo covers one period, so there is nothing more to generate.',
     tabsLabel: 'Plan blocks',
     tab: (weeks: string, status: PlanStatus) => `${weeks} · ${tabStatus[status]}`,
+    weekNavLabel: 'Week',
+    previousWeek: 'Previous week',
+    nextWeek: 'Next week',
+    week: (demoWeek: string, from: string, to: string) => `${demoWeek} · ${from} – ${to}`,
+    today: 'Today',
     employee: 'Employee',
-    job: (slot: Slot, customerName: string) => `${slot} ${customerName}`,
+    hoursThisWeek: (hours: string) => `${hours} h this week`,
+    slotTime: (start: string, end: string) => `${start}–${end}`,
     partner: (partnerName: string) => `with ${partnerName}`,
     partnerSick: (partnerName: string) => `with ${partnerName} (sick, cover needed)`,
+    off: 'Off',
     dayOff: {
-      weekend: 'Weekend',
-      contract: 'Off (contract)',
-      leveling: 'Off (leveling)',
+      weekend: 'weekend',
+      contract: 'contract',
+      leveling: 'leveling',
       sick: 'Sick',
     } satisfies Record<DayOffReason, string>,
+    legend: {
+      contracts: 'Contracts:',
+      slots: (am: string, pm: string) => `Slots: AM ${am} · PM ${pm}`,
+      offDays:
+        'Off (contract): the contract’s days off. Off (leveling): extra days off so the 6-week total meets the target.',
+    },
   },
+
   editDialog: {
     title: (employeeName: string, date: string) => `${employeeName} on ${date}`,
-    hint: 'Click a day in the draft to change it.',
     swapHeading: 'Swap with another worker',
     swapHelp:
       'The two workers trade places for the whole day. If the other worker is off, they take over this day.',
