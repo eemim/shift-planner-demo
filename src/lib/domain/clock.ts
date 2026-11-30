@@ -3,8 +3,9 @@
 // exactly when the clock moves from before its date to on or after it. No "fired" flag
 // is needed.
 import { addDays, nextWorkday, type IsoDate } from './dates';
+import { appendToEventLog } from './eventLog';
 import { placeOrder } from './orders';
-import type { AppState, EventLogEntry, IncomingOrderEvent } from './types';
+import type { AppState, IncomingOrderEvent } from './types';
 
 /** "+1 day": weekends are skipped, so Friday moves to Monday. */
 export function advanceOneDay(state: AppState): AppState {
@@ -25,10 +26,8 @@ function moveClockTo(state: AppState, newToday: IsoDate): AppState {
 
 function fireIncomingOrder(state: AppState, event: IncomingOrderEvent): AppState {
   const result = placeOrder(state, event.order);
-  const base = { id: `log-${String(state.eventLog.length + 1)}`, at: event.at, order: event.order };
-  const logEntry: EventLogEntry = result.accepted
-    ? { ...base, kind: 'order_received' }
-    : { ...base, kind: 'order_rejected', reason: result.reason };
-  const nextState = result.accepted ? result.state : state;
-  return { ...nextState, eventLog: [...nextState.eventLog, logEntry] };
+  const { at, order } = event;
+  return result.accepted
+    ? appendToEventLog(result.state, [{ at, kind: 'order_received', order }])
+    : appendToEventLog(state, [{ at, kind: 'order_rejected', order, reason: result.reason }]);
 }

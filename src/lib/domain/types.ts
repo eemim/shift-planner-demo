@@ -1,5 +1,6 @@
 // Domain types shared by all domain modules. Pure data: no behaviour, no framework imports.
 import type { IsoDate } from './dates';
+import type { CascadeEvent, OfferCascade } from './offerCascade';
 
 /** A cleaning slot: AM is 08:00–12:00, PM is 13:00–17:00. */
 export type Slot = 'AM' | 'PM';
@@ -42,6 +43,9 @@ export interface BiweeklyCustomer extends CustomerBase {
 export interface OneTimeCustomer extends CustomerBase {
   frequency: 'once';
 }
+
+/** A record before it is given its id; distributes over unions, so each kind keeps its fields. */
+export type WithoutId<Entity> = Entity extends unknown ? Omit<Entity, 'id'> : never;
 
 export type SubscriptionCustomer = WeeklyCustomer | BiweeklyCustomer;
 
@@ -148,15 +152,63 @@ export interface IncomingOrderEvent {
 
 export type ScheduledEvent = IncomingOrderEvent;
 
-/** One line in the event log shown to the office. Later milestones add more kinds. */
+export type OfferRequestId = string;
+
+/** What an offer request hands out: one day's jobs to cover. */
+export type OfferSubject =
+  /** The partner keeps the jobs, so one replacement takes the absent worker's place. */
+  | {
+      kind: 'sick_cover';
+      date: IsoDate;
+      jobIds: JobId[];
+      absentEmployeeId: EmployeeId;
+      partnerId: EmployeeId;
+    }
+  /** A one-time order in a published week, worked by two volunteers as a pair. */
+  | { kind: 'extra_work'; date: IsoDate; jobIds: JobId[]; orderId: OrderId };
+
+/** A shift offered to free workers through the offer cascade. */
+export interface OfferRequest {
+  id: OfferRequestId;
+  openedAt: IsoDate;
+  subject: OfferSubject;
+  cascade: OfferCascade;
+}
+
+export type MessageRecipient = { kind: 'office' } | { kind: 'employee'; employeeId: EmployeeId };
+
+/** What a message says; the text comes from the message templates when it is shown. */
+export type MessageContent =
+  | { kind: 'shift_offered' }
+  | { kind: 'shift_taken' }
+  | { kind: 'shift_reopened' }
+  | { kind: 'acceptance_approved' }
+  | { kind: 'acceptance_rejected' }
+  | { kind: 'awaiting_approval'; employeeIds: EmployeeId[] }
+  | { kind: 'unfilled' };
+
+/** An in-app message about an offer request; there is no real SMS or email. */
+export type Message = {
+  id: string;
+  recipient: MessageRecipient;
+  requestId: OfferRequestId;
+  createdAt: IsoDate;
+  readAt: IsoDate | null;
+} & MessageContent;
+
+/** One line in the event log shown to the office. Later pieces add more kinds. */
 export type EventLogEntry =
   | { id: string; at: IsoDate; kind: 'order_received'; order: Order }
-  | { id: string; at: IsoDate; kind: 'order_rejected'; order: Order; reason: OrderRejection };
+  | { id: string; at: IsoDate; kind: 'order_rejected'; order: Order; reason: OrderRejection }
+  | {
+      id: string;
+      at: IsoDate;
+      kind: 'offer_progress';
+      requestId: OfferRequestId;
+      event: CascadeEvent;
+    };
 
-/**
- * The whole app state, persisted as one JSON object. Later milestones add offers and
- * messages; each addition bumps the schema version.
- */
+/** The whole app state, persisted as one JSON object. Each new field bumps the schema version. */
 export interface AppState {
   schemaVersion: number;
   /** The simulated clock. Domain logic never reads the real date. */
@@ -172,4 +224,6 @@ export interface AppState {
   /** The assignments of every plan, draft and approved. */
   assignments: PlannedAssignment[];
   absences: Absence[];
+  offerRequests: OfferRequest[];
+  messages: Message[];
 }
