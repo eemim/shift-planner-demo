@@ -8,7 +8,9 @@ import {
   draftPlan,
   nextBlockStart,
   planningStateOf,
+  planOnDisplay,
   storeDraftPlan,
+  summarizeStoredPlan,
 } from '../../src/lib/domain/plans';
 import { createSeedState } from '../../src/lib/domain/seed';
 import type { AppState, Assignment } from '../../src/lib/domain/types';
@@ -117,5 +119,50 @@ describe('Planning counts only approved work as done', () => {
     expect(buildPlanInput(planningStateOf(state), nextBlockStart(state)).startDate).toBe(
       BLOCK_2.startDate,
     );
+  });
+});
+
+describe('The schedule shows the plan the office needs to look at', () => {
+  function approvedBlocks1And2(): AppState {
+    const drafted = storeDraftPlan(approvedBlock1(), BLOCK_2, block2Assignments);
+    return approvePlan(drafted, draftPlan(drafted)?.id ?? '');
+  }
+
+  it('shows nothing before the first plan', () => {
+    expect(planOnDisplay(seed)).toBeUndefined();
+  });
+
+  it('shows the draft waiting for approval first', () => {
+    const state = storeDraftPlan(approvedBlock1(), BLOCK_2, block2Assignments);
+
+    expect(planOnDisplay(state)?.status).toBe('draft');
+  });
+
+  it('shows the approved plan running today', () => {
+    expect(planOnDisplay(approvedBlocks1And2())?.startDate).toBe(BLOCK_1.startDate);
+  });
+
+  it('shows the latest approved plan once today is past every plan', () => {
+    const state = { ...approvedBlocks1And2(), today: '2026-11-16' };
+
+    expect(planOnDisplay(state)?.startDate).toBe(BLOCK_2.startDate);
+  });
+});
+
+describe('A stored plan is summarized with its own assignments only', () => {
+  it('shows the work of that plan and nothing from other plans', () => {
+    const state = storeDraftPlan(approvedBlock1(), BLOCK_2, block2Assignments);
+    const block1 = approvedPlans(state)[0];
+    if (!block1) throw new Error('Block 1 is not approved');
+
+    const summary = summarizeStoredPlan(state, block1);
+    const workdaysOf = (employeeId: string) =>
+      summary
+        .find((employee) => employee.employeeId === employeeId)
+        ?.days.filter((day) => day.kind === 'work').length;
+
+    expect(summary).toHaveLength(seed.employees.length);
+    expect(workdaysOf(PETRI)).toBe(1);
+    expect(workdaysOf(TOMMI)).toBe(0);
   });
 });

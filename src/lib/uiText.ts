@@ -1,7 +1,8 @@
 // All user-facing UI strings live here so a Finnish translation can be added in one place.
 // Date formatting lives here too, because the date format is part of the language.
-import { toUtcMs, type IsoDate } from './domain/dates';
-import type { Slot } from './domain/types';
+import { toUtcMs, weekNumberInPeriod, type IsoDate } from './domain/dates';
+import type { DayOffReason } from './domain/planSummary';
+import type { ContractPct, Slot } from './domain/types';
 import type { InfeasibilityReason } from './solver/infeasibility';
 
 const LOCALE = 'en-GB';
@@ -14,9 +15,30 @@ const dateFormat = new Intl.DateTimeFormat(LOCALE, {
   timeZone: 'UTC',
 });
 
+const shortDateFormat = new Intl.DateTimeFormat(LOCALE, {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'UTC',
+});
+
 /** E.g. "Mon 5 Oct 2026". UTC on both sides, so the viewer's time zone can't shift the day. */
 export function formatDate(date: IsoDate): string {
   return dateFormat.format(toUtcMs(date)).replace(',', '');
+}
+
+/** E.g. "Mon 5 Oct", for column headers. */
+export function formatShortDate(date: IsoDate): string {
+  return shortDateFormat.format(toUtcMs(date)).replace(',', '');
+}
+
+/** E.g. "Weeks 1–3": a plan block in demo weeks, counted from the leveling period start. */
+export function formatPlanWeeks(
+  periodStart: IsoDate,
+  startDate: IsoDate,
+  endDate: IsoDate,
+): string {
+  return `Weeks ${String(weekNumberInPeriod(periodStart, startDate))}–${String(weekNumberInPeriod(periodStart, endDate))}`;
 }
 
 export const strings = {
@@ -32,20 +54,8 @@ export const strings = {
     plusOneWeek: '+1 week',
     resetDemo: 'Reset demo',
   },
-  demoData: {
-    heading: 'Demo data',
-    employees: 'Employees',
-    customers: 'Customers',
-    cleaningsThisWeek: 'Cleanings this week',
-    pendingOrders: 'Pending one-time orders',
-    noPendingOrders: 'No one-time orders yet.',
-    order: (customerName: string, date: string, slot: Slot, orderedAt: string) =>
-      `${customerName}: ${date} ${slot} (ordered ${orderedAt})`,
-  },
   planActions: {
     heading: 'Schedule',
-    weeks: (firstWeek: number, lastWeek: number) =>
-      `Weeks ${String(firstWeek)}–${String(lastWeek)}`,
     nextBlock: (weeks: string, from: string, to: string) =>
       `Next to plan: ${weeks} (${from} – ${to}).`,
     draft: (weeks: string, version: number, createdAt: string) =>
@@ -74,5 +84,21 @@ export const strings = {
           return 'No single cause found; the rules together leave no valid schedule.';
       }
     },
+  },
+  scheduleGrid: {
+    empty: 'No schedule yet. Press “Generate schedule” to plan the first three weeks.',
+    caption: (weeks: string) => `Schedule for ${weeks}`,
+    status: { draft: 'Draft – not approved yet', approved: 'Approved' },
+    employee: 'Employee',
+    contract: (contractPct: ContractPct) => `${String(contractPct)}%`,
+    week: (demoWeek: number) => `Week ${String(demoWeek)}`,
+    job: (slot: Slot, customerName: string) => `${slot} ${customerName}`,
+    partner: (partnerName: string) => `with ${partnerName}`,
+    dayOff: {
+      weekend: 'Weekend',
+      contract: 'Off (contract)',
+      leveling: 'Off (leveling)',
+      sick: 'Sick',
+    } satisfies Record<DayOffReason, string>,
   },
 } as const;

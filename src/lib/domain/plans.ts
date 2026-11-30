@@ -1,11 +1,13 @@
-// Plans: storing a generated block as a draft and approving it.
+// Plans: storing a generated block as a draft, approving it, and reading stored plans back.
 //
 // Blocks are appended one after another and never overlap. The block to plan next is the
 // one after the last approved plan, so generating again while a draft exists replaces
 // that draft instead of planning a further block. Approved plans are never changed here,
 // which keeps "only one approved plan covers a date" true by construction.
 import { addDays, mondayOf, type IsoDate } from './dates';
+import { generateJobs } from './jobs';
 import type { PlanningState } from './planInput';
+import { summarizePlan, type EmployeePlanSummary } from './planSummary';
 import type {
   AppState,
   ApprovedPlan,
@@ -44,14 +46,43 @@ export function draftPlan(state: AppState): DraftPlan | undefined {
   return state.plans.find((plan): plan is DraftPlan => plan.status === 'draft');
 }
 
-/** The assignments of all plans with the given status. */
-export function assignmentsWithStatus(state: AppState, status: PlanStatus): Assignment[] {
-  const planIds = new Set(
-    state.plans.filter((plan) => plan.status === status).map((plan) => plan.id),
-  );
+function assignmentsOfPlans(state: AppState, planIds: ReadonlySet<PlanId>): Assignment[] {
   return state.assignments
     .filter((assignment) => planIds.has(assignment.planId))
     .map(({ jobId, employeeA, employeeB }) => ({ jobId, employeeA, employeeB }));
+}
+
+/** The assignments of all plans with the given status. */
+export function assignmentsWithStatus(state: AppState, status: PlanStatus): Assignment[] {
+  return assignmentsOfPlans(
+    state,
+    new Set(state.plans.filter((plan) => plan.status === status).map((plan) => plan.id)),
+  );
+}
+
+/**
+ * The plan the schedule shows first: the draft waiting for approval, else the approved
+ * plan running today, else the latest approved plan.
+ */
+export function planOnDisplay(state: AppState): Plan | undefined {
+  const published = approvedPlans(state);
+  return (
+    draftPlan(state) ??
+    published.find((plan) => plan.startDate <= state.today && state.today <= plan.endDate) ??
+    published.at(-1)
+  );
+}
+
+/** What the plan means for each employee, day by day; see `summarizePlan`. */
+export function summarizeStoredPlan(state: AppState, plan: Plan): EmployeePlanSummary[] {
+  return summarizePlan({
+    startDate: plan.startDate,
+    endDate: plan.endDate,
+    employees: state.employees,
+    jobs: generateJobs(state.customers, state.orders, plan.startDate, plan.endDate),
+    assignments: assignmentsOfPlans(state, new Set([plan.id])),
+    absences: state.absences,
+  });
 }
 
 /** What planning reads from the app state: approved work counts as done. */

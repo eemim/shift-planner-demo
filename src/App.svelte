@@ -1,7 +1,7 @@
 <script lang="ts">
   import ClockBar from './components/ClockBar.svelte';
-  import DemoDataSummary from './components/DemoDataSummary.svelte';
   import PlanActions from './components/PlanActions.svelte';
+  import ScheduleGrid from './components/ScheduleGrid.svelte';
   import { appStore } from './lib/state/appStore.svelte';
   import { strings } from './lib/uiText';
 </script>
@@ -14,7 +14,7 @@
   {/if}
   <ClockBar />
   <PlanActions />
-  <DemoDataSummary />
+  <ScheduleGrid />
 </main>
 
 <style>

@@ -1,12 +1,12 @@
 // Plan summary: what a plan means for each employee, as the UI shows it: planned hours
-// and workdays per week, and for every day of the plan either the work (slots and
+// and workdays per week, and for every day of the plan either the work (jobs and
 // partner) or the reason for the day off.
 //
 // Day-off reasons: weekends and sick days are clear. Of the remaining days off in a week,
 // 5 − (weekly workday cap) are `contract` days (none for full-time), given to the days
 // closest to the weekend first; any further days off are `leveling` days, which keep the
 // hours on target over the leveling period.
-import { CONTRACTS, WORKDAYS_PER_WEEK } from './constants';
+import { CONTRACTS, SLOTS, WORKDAYS_PER_WEEK } from './constants';
 import { addDays, daysBetween, isoWeekday, isWorkday, mondayOf, type IsoDate } from './dates';
 import {
   absentWorkerDays,
@@ -16,12 +16,13 @@ import {
   workerDayKey,
   type WorkerDay,
 } from './workerShifts';
-import type { Absence, Assignment, Employee, EmployeeId, Job, Slot } from './types';
+import type { Absence, Assignment, Employee, EmployeeId, Job } from './types';
 
 export type DayOffReason = 'weekend' | 'contract' | 'leveling' | 'sick';
 
 export type PlanDay =
-  | { date: IsoDate; kind: 'work'; slots: Slot[]; partnerId: EmployeeId }
+  /** `jobs` are the day's cleanings in slot order: AM before PM. */
+  | { date: IsoDate; kind: 'work'; jobs: Job[]; partnerId: EmployeeId }
   | { date: IsoDate; kind: 'off'; reason: DayOffReason };
 
 export interface PlanWeek {
@@ -61,7 +62,9 @@ function workDay(workerDay: WorkerDay): PlanDay {
   return {
     date: workerDay.date,
     kind: 'work',
-    slots: workerDay.shifts.map((shift) => shift.job.slot),
+    jobs: workerDay.shifts
+      .map((shift) => shift.job)
+      .toSorted((first, second) => SLOTS.indexOf(first.slot) - SLOTS.indexOf(second.slot)),
     partnerId: workerDay.shifts[0].partnerId,
   };
 }

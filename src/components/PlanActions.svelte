@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { weekNumberInPeriod, type IsoDate } from '../lib/domain/dates';
+  import type { IsoDate } from '../lib/domain/dates';
   import { planBlockEnd } from '../lib/domain/planInput';
   import { approvedPlans, draftPlan, nextBlockStart } from '../lib/domain/plans';
   import { appStore } from '../lib/state/appStore.svelte';
-  import { formatDate, strings } from '../lib/uiText';
+  import { formatDate, formatPlanWeeks, strings } from '../lib/uiText';
 
   const text = strings.planActions;
 
@@ -15,10 +15,7 @@
   const outcome = $derived(appStore.generateOutcome);
 
   function weeksLabel(startDate: IsoDate, endDate: IsoDate): string {
-    return text.weeks(
-      weekNumberInPeriod(state.periodStart, startDate),
-      weekNumberInPeriod(state.periodStart, endDate),
-    );
+    return formatPlanWeeks(state.periodStart, startDate, endDate);
   }
 </script>
 
