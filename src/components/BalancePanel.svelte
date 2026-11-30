@@ -1,10 +1,11 @@
 <script lang="ts">
-  import { mondayOf, weekNumberInPeriod } from '../lib/domain/dates';
+  import { mondayOf } from '../lib/domain/dates';
   import { currentBalances } from '../lib/domain/plans';
   import { appStore } from '../lib/state/appStore.svelte';
   import {
     formatBalance,
     formatContract,
+    formatDemoWeek,
     formatHours,
     formatShortDate,
     strings,
@@ -32,7 +33,7 @@
           <th scope="col">{text.contract}</th>
           {#each periodWeeks as weekStart (weekStart)}
             <th scope="col" class:current={weekStart === currentWeek}>
-              {text.week(weekNumberInPeriod(appState.periodStart, weekStart))}
+              {formatDemoWeek(appState.periodStart, weekStart)}
               <span class="sub">
                 {weekStart === currentWeek ? text.thisWeek : formatShortDate(weekStart)}
               </span>

@@ -96,7 +96,7 @@
             confirming = null;
           }}
         >
-          {text.cancel}
+          {strings.cancel}
         </button>
       </div>
     </div>

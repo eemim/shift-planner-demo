@@ -1,11 +1,17 @@
 <script lang="ts">
-  import { mondayOf, weekNumberInPeriod, workdaysInRange, type IsoDate } from '../lib/domain/dates';
+  import { mondayOf, workdaysInRange, type IsoDate } from '../lib/domain/dates';
   import type { PlanDay } from '../lib/domain/planSummary';
   import { planOnDisplay, summarizeStoredPlan } from '../lib/domain/plans';
   import type { EmployeeId } from '../lib/domain/types';
   import { displayNamesOf } from '../lib/displayNames';
   import { appStore } from '../lib/state/appStore.svelte';
-  import { formatContract, formatPlanWeeks, formatShortDate, strings } from '../lib/uiText';
+  import {
+    formatContract,
+    formatDemoWeek,
+    formatPlanWeeks,
+    formatShortDate,
+    strings,
+  } from '../lib/uiText';
   import EditDayDialog from './EditDayDialog.svelte';
 
   const text = strings.scheduleGrid;
@@ -71,7 +77,7 @@
             <th rowspan="2" scope="col">{text.employee}</th>
             {#each weeks as [weekStart, dates] (weekStart)}
               <th colspan={dates.length} scope="colgroup" class="week-start">
-                {text.week(weekNumberInPeriod(appState.periodStart, weekStart))}
+                {formatDemoWeek(appState.periodStart, weekStart)}
               </th>
             {/each}
           </tr>

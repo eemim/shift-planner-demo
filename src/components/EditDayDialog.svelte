@@ -133,7 +133,7 @@
         dialog.close();
       }}
     >
-      {text.cancel}
+      {strings.cancel}
     </button>
   </div>
 </dialog>

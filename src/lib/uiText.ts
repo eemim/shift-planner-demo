@@ -54,6 +54,11 @@ export function formatBalance(hours: number): string {
   return balanceFormat.format(hours);
 }
 
+/** E.g. "Week 2": the demo week of `date`, counted from the leveling period start. */
+export function formatDemoWeek(periodStart: IsoDate, date: IsoDate): string {
+  return `Week ${String(weekNumberInPeriod(periodStart, date))}`;
+}
+
 /** E.g. "Weeks 1–3": a plan block in demo weeks, counted from the leveling period start. */
 export function formatPlanWeeks(
   periodStart: IsoDate,
@@ -65,6 +70,7 @@ export function formatPlanWeeks(
 
 export const strings = {
   appTitle: 'Cleaning shift planner',
+  cancel: 'Cancel',
   appSubtitle: 'Demo – schedule planning for a house-cleaning team',
   storageUnavailable:
     'Your browser is blocking local storage, so changes are kept only until you reload the page.',
@@ -95,7 +101,6 @@ export const strings = {
     confirmRegenerate:
       'The draft has manual edits. Generating again replaces the draft and discards them.',
     regenerateAnyway: 'Replace the draft',
-    cancel: 'Cancel',
     outcome: {
       planned: 'A new draft was generated.',
       plannedNotProven:
@@ -122,7 +127,6 @@ export const strings = {
     caption: (weeks: string) => `Schedule for ${weeks}`,
     status: { draft: 'Draft – not approved yet', approved: 'Approved' },
     employee: 'Employee',
-    week: (demoWeek: number) => `Week ${String(demoWeek)}`,
     job: (slot: Slot, customerName: string) => `${slot} ${customerName}`,
     partner: (partnerName: string) => `with ${partnerName}`,
     dayOff: {
@@ -147,7 +151,6 @@ export const strings = {
     rulesBroken: 'After this change, the draft breaks these hard rules:',
     apply: 'Apply',
     applyAnyway: 'Apply anyway',
-    cancel: 'Cancel',
   },
   jobLabel: (customerName: string, date: string, slot: Slot) => `${customerName} ${date} ${slot}`,
   violations: {
@@ -184,7 +187,6 @@ export const strings = {
       'Planned hours against the contract target, per week and for the 6-week leveling period. Negative means behind target.',
     employee: 'Employee',
     contract: 'Contract',
-    week: (demoWeek: number) => `Week ${String(demoWeek)}`,
     thisWeek: 'this week',
     period: '6 weeks',
     plannedOfTarget: (hours: string, target: string) => `${hours} / ${target}`,

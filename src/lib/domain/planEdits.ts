@@ -24,6 +24,10 @@ function swapped(employeeId: EmployeeId, first: EmployeeId, second: EmployeeId):
   return employeeId;
 }
 
+function jobIdsOn(jobs: readonly Job[], date: IsoDate): Set<JobId> {
+  return new Set(jobs.filter((job) => job.date === date).map((job) => job.id));
+}
+
 /** Swaps two workers in every assignment on `date`; other days are untouched. */
 export function swapWorkers<A extends Assignment>(
   assignments: readonly A[],
@@ -32,7 +36,7 @@ export function swapWorkers<A extends Assignment>(
   first: EmployeeId,
   second: EmployeeId,
 ): A[] {
-  const jobIdsOnDate = new Set(jobs.filter((job) => job.date === date).map((job) => job.id));
+  const jobIdsOnDate = jobIdsOn(jobs, date);
   return assignments.map((assignment) =>
     jobIdsOnDate.has(assignment.jobId)
       ? {
@@ -86,11 +90,7 @@ export function editDraft(state: AppState, edit: DraftEdit): AppState {
 export function draftPairsOn(state: AppState, date: IsoDate): Pair[] {
   const draft = draftPlan(state);
   if (!draft) return [];
-  const jobIdsOnDate = new Set(
-    jobsOfPlan(state, draft)
-      .filter((job) => job.date === date)
-      .map((job) => job.id),
-  );
+  const jobIdsOnDate = jobIdsOn(jobsOfPlan(state, draft), date);
   const pairsByKey = new Map(
     assignmentsWithStatus(state, 'draft')
       .filter((assignment) => jobIdsOnDate.has(assignment.jobId))
