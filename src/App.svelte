@@ -1,7 +1,6 @@
 <script lang="ts">
   import ClockBar from './components/ClockBar.svelte';
   import DemoDataSummary from './components/DemoDataSummary.svelte';
-  import SolverCheck from './components/SolverCheck.svelte';
   import { appStore } from './lib/state/appStore.svelte';
   import { strings } from './lib/uiText';
 </script>
@@ -14,7 +13,6 @@
   {/if}
   <ClockBar />
   <DemoDataSummary />
-  <SolverCheck />
 </main>
 
 <style>
