@@ -1,7 +1,7 @@
 // Domain constants: the single source for cleaning hours, contract terms, the leveling
 // period and the order lead time. Every rule that needs one of these numbers imports it
 // from here; constants are added when a rule first needs them.
-import type { ContractPct, Slot } from './types';
+import type { ContractPct, Slot, Weekday } from './types';
 
 export const CLEANING_HOURS = 4;
 
@@ -27,6 +27,15 @@ export const LEVELING_PERIOD_WEEKS = 6;
 
 /** Every generated plan covers this many whole weeks, starting on a Monday. */
 export const PLAN_BLOCK_WEEKS = 3;
+
+/**
+ * From this day of the running block (Thursday of its 2nd week) the office is reminded to
+ * generate the next block, so workers always see their schedule well ahead.
+ */
+export const SCHEDULE_REMINDER_DAY: Readonly<{ week: number; weekday: Weekday }> = {
+  week: 2,
+  weekday: 4,
+};
 
 /** One-time orders must be placed at least this many days before the cleaning date. */
 export const ORDER_MIN_LEAD_DAYS = 7;

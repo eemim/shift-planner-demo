@@ -136,6 +136,31 @@ describe('Approve publishes the draft', () => {
   });
 });
 
+describe('Generate does nothing once the leveling period is planned', () => {
+  it('does not call the solver after weeks 4–6 are approved', async () => {
+    const calls: PlanInput[] = [];
+    const store = new AppStore((input) => {
+      calls.push(input);
+      return Promise.resolve({
+        kind: 'planned',
+        provenOptimal: true,
+        assignments: [],
+        summary: [],
+      });
+    });
+    // Weeks 1–3, then weeks 4–6.
+    await store.generateSchedule();
+    store.approveDraft();
+    await store.generateSchedule();
+    store.approveDraft();
+
+    await store.generateSchedule();
+
+    expect(calls.map((input) => input.startDate)).toEqual(['2026-10-05', '2026-10-26']);
+    expect(store.state.plans).toHaveLength(2);
+  });
+});
+
 describe('The office edits the draft by hand', () => {
   it('applies the edit and keeps it in the state', async () => {
     const mondayAm = jobId('cust-01', '2026-10-05', 'AM');

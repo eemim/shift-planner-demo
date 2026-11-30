@@ -3,6 +3,8 @@
 // All arithmetic is done in UTC so daylight saving time can never shift a date.
 // Nothing here reads the real clock: "today" always comes from the simulated clock.
 
+import type { Weekday } from './types';
+
 /** A calendar date in 'YYYY-MM-DD' form. */
 export type IsoDate = string;
 
@@ -67,4 +69,9 @@ export function workdaysInRange(from: IsoDate, to: IsoDate): IsoDate[] {
     if (isWorkday(date)) workdays.push(date);
   }
   return workdays;
+}
+
+/** The weekday of week 1, 2, 3, … counted from the Monday `firstMonday`. */
+export function dayInWeek(firstMonday: IsoDate, week: number, weekday: Weekday): IsoDate {
+  return addDays(firstMonday, (week - 1) * 7 + (weekday - 1));
 }

@@ -5,10 +5,13 @@
 // one after the last approved plan, so generating again while a draft exists replaces
 // that draft instead of planning a further block. Approved plans are never changed here,
 // which keeps "only one approved plan covers a date" true by construction.
+//
+// The demo models one leveling period, so no block is planned past its end.
 import { calculateBalances, levelingPeriodEnd, type EmployeeBalance } from './balance';
-import { addDays, mondayOf, type IsoDate } from './dates';
+import { SCHEDULE_REMINDER_DAY } from './constants';
+import { addDays, dayInWeek, mondayOf, type IsoDate } from './dates';
 import { generateJobs } from './jobs';
-import type { PlanningState } from './planInput';
+import { planBlockEnd, type PlanningState } from './planInput';
 import { summarizePlan, type EmployeePlanSummary } from './planSummary';
 import type {
   AppState,
@@ -44,6 +47,11 @@ export function nextBlockStart(state: AppState): IsoDate {
   return lastApproved ? addDays(lastApproved.endDate, 1) : mondayOf(state.periodStart);
 }
 
+/** Whether the next block still lies inside the leveling period, so it can be planned. */
+export function canPlanNextBlock(state: AppState): boolean {
+  return planBlockEnd(nextBlockStart(state)) <= levelingPeriodEnd(state.periodStart);
+}
+
 /** The draft waiting for approval, if any. There is at most one. */
 export function draftPlan(state: AppState): DraftPlan | undefined {
   return state.plans.find((plan): plan is DraftPlan => plan.status === 'draft');
@@ -74,6 +82,37 @@ export function planCovering(state: AppState, date: IsoDate): Plan | undefined {
  */
 export function planOnDisplay(state: AppState): Plan | undefined {
   return draftPlan(state) ?? planCovering(state, state.today) ?? approvedPlans(state).at(-1);
+}
+
+/** The office's reminder that the next block is due. */
+export interface ScheduleReminder {
+  startDate: IsoDate;
+  endDate: IsoDate;
+  /** The next block is generated and only waits for approval. */
+  draftWaiting: boolean;
+}
+
+/**
+ * The reminder to plan the next block: due from Thursday of the latest published block's
+ * 2nd week until the next block is approved. It stays after Friday, because a block that
+ * is still missing is only more urgent. Before the first plan there is nothing to remind
+ * of: the office generates the first block when the demo starts.
+ */
+export function scheduleReminder(state: AppState): ScheduleReminder | null {
+  const lastApproved = lastApprovedPlan(state);
+  if (!lastApproved || !canPlanNextBlock(state)) return null;
+  const dueFrom = dayInWeek(
+    lastApproved.startDate,
+    SCHEDULE_REMINDER_DAY.week,
+    SCHEDULE_REMINDER_DAY.weekday,
+  );
+  if (state.today < dueFrom) return null;
+  const startDate = nextBlockStart(state);
+  return {
+    startDate,
+    endDate: planBlockEnd(startDate),
+    draftWaiting: draftPlan(state) !== undefined,
+  };
 }
 
 /** Every job in the plan's block. */
@@ -137,6 +176,7 @@ function withoutPlan(state: AppState, planId: PlanId): AppState {
 /**
  * Stores a generated block as the draft, replacing any earlier draft. The block must be
  * the next one; anything else means the state changed while the plan was being solved.
+ * It must also lie inside the leveling period.
  */
 export function storeDraftPlan(
   state: AppState,
@@ -145,6 +185,9 @@ export function storeDraftPlan(
 ): AppState {
   if (block.startDate !== nextBlockStart(state)) {
     throw new Error(`Plan block ${block.startDate} is not the next block to plan.`);
+  }
+  if (!canPlanNextBlock(state)) {
+    throw new Error(`Plan block ${block.startDate} lies past the leveling period.`);
   }
   const previousDraft = draftPlan(state);
   const version = (previousDraft?.version ?? 0) + 1;

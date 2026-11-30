@@ -9,6 +9,7 @@ import * as planEdits from '../domain/planEdits';
 import { buildPlanInput, type PlanInput } from '../domain/planInput';
 import {
   approvePlan,
+  canPlanNextBlock,
   draftPlan,
   nextBlockStart,
   planningStateOf,
@@ -69,9 +70,12 @@ export class AppStore {
     this.#update(createSeedState());
   };
 
-  /** Plans the next block and stores it as the draft, replacing any earlier draft. */
+  /**
+   * Plans the next block and stores it as the draft, replacing any earlier draft.
+   * Does nothing once the leveling period is fully planned.
+   */
   generateSchedule = async () => {
-    if (this.solving) return;
+    if (this.solving || !canPlanNextBlock(this.state)) return;
     this.solving = true;
     this.generateOutcome = null;
     const stateAtStart = this.state;
