@@ -90,6 +90,12 @@ export const strings = {
     draft: (weeks: string, version: number, createdAt: string) =>
       `Draft for ${weeks} (version ${String(version)}, generated ${createdAt}), waiting for approval.`,
     approved: (weeks: string, approvedAt: string) => `${weeks} approved on ${approvedAt}.`,
+    reminder: (firstWeek: number, lastWeek: number) =>
+      `New schedule due: generate the schedule for weeks ${String(firstWeek)} to ${String(lastWeek)}, so workers see their shifts well ahead.`,
+    reminderDraftWaiting: (firstWeek: number, lastWeek: number) =>
+      `New schedule due: the draft for weeks ${String(firstWeek)} to ${String(lastWeek)} is waiting for approval.`,
+    periodPlanned:
+      'Every week of the 6-week leveling period is planned. The demo covers one period, so there is nothing more to generate.',
     generate: 'Generate schedule',
     solving: 'Generating…',
     approve: 'Approve',

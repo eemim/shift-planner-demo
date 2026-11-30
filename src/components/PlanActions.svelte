@@ -1,9 +1,15 @@
 <script lang="ts">
-  import type { IsoDate } from '../lib/domain/dates';
+  import { weekNumberInPeriod, type IsoDate } from '../lib/domain/dates';
   import { orderStatuses } from '../lib/domain/orderStatus';
   import { draftViolations } from '../lib/domain/planEdits';
   import { planBlockEnd } from '../lib/domain/planInput';
-  import { approvedPlans, draftPlan, nextBlockStart } from '../lib/domain/plans';
+  import {
+    approvedPlans,
+    canPlanNextBlock,
+    draftPlan,
+    nextBlockStart,
+    scheduleReminder,
+  } from '../lib/domain/plans';
   import { appStore } from '../lib/state/appStore.svelte';
   import { formatDate, formatPlanWeeks, strings } from '../lib/uiText';
   import ViolationList from './ViolationList.svelte';
@@ -15,6 +21,8 @@
   const publishedPlans = $derived(approvedPlans(appState));
   const blockStart = $derived(nextBlockStart(appState));
   const blockEnd = $derived(planBlockEnd(blockStart));
+  const canGenerate = $derived(canPlanNextBlock(appState));
+  const reminder = $derived(scheduleReminder(appState));
   const outcome = $derived(appStore.generateOutcome);
   const violations = $derived(draftViolations(appState));
   const orderMissingFromDraft = $derived(
@@ -46,6 +54,10 @@
     confirming = null;
   }
 
+  function demoWeek(date: IsoDate): number {
+    return weekNumberInPeriod(appState.periodStart, date);
+  }
+
   function weeksLabel(startDate: IsoDate, endDate: IsoDate): string {
     return formatPlanWeeks(appState.periodStart, startDate, endDate);
   }
@@ -53,6 +65,15 @@
 
 <section class="plan-actions" aria-labelledby="plan-actions-heading">
   <h2 id="plan-actions-heading">{text.heading}</h2>
+
+  {#if reminder}
+    <p class="reminder" role="status">
+      {(reminder.draftWaiting ? text.reminderDraftWaiting : text.reminder)(
+        demoWeek(reminder.startDate),
+        demoWeek(reminder.endDate),
+      )}
+    </p>
+  {/if}
 
   <ul class="status">
     {#each publishedPlans as plan (plan.id)}
@@ -68,6 +89,8 @@
           formatDate(draft.createdAt),
         )}
       </li>
+    {:else if !canGenerate}
+      <li>{text.periodPlanned}</li>
     {:else}
       <li>
         {text.nextBlock(
@@ -112,7 +135,7 @@
     </div>
   {:else}
     <div class="buttons">
-      <button onclick={generate} disabled={appStore.solving}>
+      <button onclick={generate} disabled={appStore.solving || !canGenerate}>
         {appStore.solving ? text.solving : text.generate}
       </button>
       <button onclick={approve} disabled={!draft || appStore.solving}>
@@ -154,6 +177,16 @@
   }
 
   .draft {
+    font-weight: 600;
+  }
+
+  .reminder {
+    margin-top: 0;
+    padding: 0.5rem 1rem;
+    border: 1px solid #54aeff;
+    border-left-width: 6px;
+    border-radius: 6px;
+    background: #ddf4ff;
     font-weight: 600;
   }
 
