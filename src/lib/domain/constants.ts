@@ -1,9 +1,14 @@
 // Domain constants: the single source for cleaning hours, contract terms, the leveling
 // period and the order lead time. Every rule that needs one of these numbers imports it
 // from here; constants are added when a rule first needs them.
-import type { ContractPct } from './types';
+import type { ContractPct, Slot } from './types';
 
 export const CLEANING_HOURS = 4;
+
+export const SLOTS: readonly Slot[] = ['AM', 'PM'];
+
+/** Mon–Fri. Weekly contract targets are prorated per workday over this many days. */
+export const WORKDAYS_PER_WEEK = 5;
 
 export interface ContractTerms {
   weeklyTargetHours: number;

@@ -80,6 +80,28 @@ export interface Employee {
   contractPct: ContractPct;
 }
 
+/**
+ * A pair of workers doing one job together. The order of the two workers carries no
+ * meaning. Plans group assignments; the plan shape is added with plan storage.
+ */
+export interface Assignment {
+  jobId: JobId;
+  employeeA: EmployeeId;
+  employeeB: EmployeeId;
+}
+
+/**
+ * A sick day. Sick days are neutral to the balance, so the worker is credited with the
+ * hours they were scheduled for. The credit is fixed when the sickness is reported,
+ * because the replacement then takes over the scheduled assignments.
+ */
+export interface Absence {
+  employeeId: EmployeeId;
+  date: IsoDate;
+  type: 'sick';
+  creditedHours: number;
+}
+
 /** A scripted demo event: a customer places a one-time order when the clock reaches `at`. */
 export interface IncomingOrderEvent {
   id: string;
