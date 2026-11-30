@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { isoWeekday } from '../../src/lib/domain/dates';
 import { approvePlan, draftPlan, storeDraftPlan } from '../../src/lib/domain/plans';
 import { createSeedState } from '../../src/lib/domain/seed';
-import { reportSick } from '../../src/lib/domain/sickReport';
+import { coverRequestsOf, reportSick, sickReportsOn } from '../../src/lib/domain/sickReport';
 import type { AppState, Assignment, EmployeeId } from '../../src/lib/domain/types';
 import {
   ANNA,
@@ -142,5 +142,19 @@ describe('Each day with published work opens one cover request', () => {
 
   it('refuses an unknown worker', () => {
     expect(() => reportSick(published, 'emp-99')).toThrow();
+  });
+});
+
+describe('The office is told about a sick call on the day it is made', () => {
+  it('finds the day’s sick calls and the cover requests each one opened', () => {
+    const [report] = sickReportsOn(reported, WEDNESDAY);
+    if (!report) throw new Error('No sick call on Wednesday');
+
+    expect(report.employeeId).toBe(TOMMI);
+    expect(coverRequestsOf(reported, report).map((request) => request.subject.date)).toEqual([
+      WEDNESDAY,
+      THURSDAY,
+    ]);
+    expect(sickReportsOn(reported, THURSDAY)).toEqual([]);
   });
 });

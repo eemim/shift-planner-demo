@@ -56,7 +56,9 @@
     {#each day.jobs as job (job.id)}
       <div>{text.job(job.slot, names.customer(job.customerId))}</div>
     {/each}
-    <div class="partner">{text.partner(names.employee(day.partnerId))}</div>
+    <div class="partner" class:partner-sick={day.partnerSick}>
+      {(day.partnerSick ? text.partnerSick : text.partner)(names.employee(day.partnerId))}
+    </div>
   {:else}
     {text.dayOff[day.reason]}
   {/if}
@@ -320,5 +322,10 @@
   .partner {
     color: #59636e;
     font-style: italic;
+  }
+
+  .partner-sick {
+    color: #82071e;
+    font-weight: 600;
   }
 </style>

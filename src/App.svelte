@@ -7,6 +7,7 @@
   import OrdersPanel from './components/OrdersPanel.svelte';
   import PlanActions from './components/PlanActions.svelte';
   import ScheduleGrid from './components/ScheduleGrid.svelte';
+  import SickCallNotice from './components/SickCallNotice.svelte';
   import { appStore } from './lib/state/appStore.svelte';
   import { strings } from './lib/uiText';
 </script>
@@ -18,6 +19,7 @@
     <p class="notice" role="status">{strings.storageUnavailable}</p>
   {/if}
   <ClockBar />
+  <SickCallNotice />
   <PlanActions />
   <OrdersPanel />
   <OfferPanel />

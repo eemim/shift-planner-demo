@@ -12,7 +12,14 @@ import { appendToEventLog } from './eventLog';
 import { generateJobs } from './jobs';
 import { openOfferRequest } from './offerRequests';
 import { assignmentsWithStatus } from './plans';
-import type { Absence, AppState, EmployeeId, OfferSubject } from './types';
+import type {
+  Absence,
+  AppState,
+  EmployeeId,
+  EventLogEntry,
+  OfferRequest,
+  OfferSubject,
+} from './types';
 import {
   absentWorkerDays,
   groupByWorkerDay,
@@ -76,4 +83,23 @@ export function reportSick(state: AppState, employeeId: EmployeeId): AppState {
 function hoursOfDay(workerDays: readonly WorkerDay[], date: IsoDate): number {
   const workerDay = workerDays.find((day) => day.date === date);
   return workerDay ? hoursOf(workerDay) : 0;
+}
+
+export type SickReport = Extract<EventLogEntry, { kind: 'sick_reported' }>;
+
+/** The sick calls made on `date`, for the office's notice that day. */
+export function sickReportsOn(state: AppState, date: IsoDate): SickReport[] {
+  return state.eventLog.filter(
+    (entry): entry is SickReport => entry.kind === 'sick_reported' && entry.at === date,
+  );
+}
+
+/** The cover requests a sick call opened: one per day with published work. */
+export function coverRequestsOf(state: AppState, report: SickReport): OfferRequest[] {
+  return state.offerRequests.filter(
+    (request) =>
+      request.subject.kind === 'sick_cover' &&
+      request.subject.absentEmployeeId === report.employeeId &&
+      report.dates.includes(request.subject.date),
+  );
 }

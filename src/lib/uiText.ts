@@ -203,6 +203,7 @@ export const strings = {
     employee: 'Employee',
     job: (slot: Slot, customerName: string) => `${slot} ${customerName}`,
     partner: (partnerName: string) => `with ${partnerName}`,
+    partnerSick: (partnerName: string) => `with ${partnerName} (sick, cover needed)`,
     dayOff: {
       weekend: 'Weekend',
       contract: 'Off (contract)',
@@ -282,6 +283,12 @@ export const strings = {
           return 'Falls in a published week – to be offered as extra work';
       }
     },
+  },
+  sickCallNotice: {
+    reported: (employee: string, dates: string, coverRequests: number) =>
+      coverRequests === 0
+        ? `${employee} called in sick today for ${dates}. No published work falls on those days, so no cover is needed.`
+        : `${employee} called in sick today for ${dates}. Cover offers for ${String(coverRequests)} ${coverRequests === 1 ? 'day' : 'days'} went out to the free workers – see “Replacements and extra work”.`,
   },
   offerPanel: {
     heading: 'Replacements and extra work',

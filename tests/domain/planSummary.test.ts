@@ -59,6 +59,7 @@ describe('Planned hours and workdays per week', () => {
       kind: 'work',
       jobs: [job(MON, 'AM'), job(MON, 'PM')],
       partnerId: JAKE,
+      partnerSick: false,
     });
   });
 
@@ -123,5 +124,20 @@ describe('Sick days are shown as sick', () => {
       hours: 0,
       workdays: 0,
     });
+  });
+
+  it('shows a sick worker as sick while they still have the day’s jobs', () => {
+    const sickTommi: Absence = { employeeId: TOMMI, date: MON, type: 'sick', creditedHours: 8 };
+    const summary = summaryOf(TOMMI, fullDays([MON], PETRI, TOMMI), [sickTommi]);
+
+    expect(reasonsOf(summary)[MON]).toBe('sick');
+    expect(summary.weeks[0]?.hours).toBe(0);
+  });
+
+  it('tells the partner that their partner is sick', () => {
+    const sickTommi: Absence = { employeeId: TOMMI, date: MON, type: 'sick', creditedHours: 8 };
+    const monday = summaryOf(PETRI, fullDays([MON], PETRI, TOMMI), [sickTommi]).days[0];
+
+    expect(monday).toMatchObject({ kind: 'work', partnerId: TOMMI, partnerSick: true });
   });
 });
