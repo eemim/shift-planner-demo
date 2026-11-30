@@ -9,7 +9,7 @@
 import { CLEANING_HOURS, CONTRACTS, LEVELING_PERIOD_WEEKS, WORKDAYS_PER_WEEK } from './constants';
 import { addDays, mondayOf, workdaysInRange, type IsoDate } from './dates';
 import { groupByWorkerDay, toWorkerShifts, workerDayKey } from './workerShifts';
-import type { Absence, Assignment, Employee, EmployeeId, Job } from './types';
+import type { Absence, Assignment, ContractPct, Employee, EmployeeId, Job } from './types';
 
 export interface BalanceInput {
   periodStart: IsoDate;
@@ -44,6 +44,11 @@ export interface EmployeeBalance {
 /** The last day (a Sunday) of the leveling period that starts on `periodStart`. */
 export function levelingPeriodEnd(periodStart: IsoDate): IsoDate {
   return addDays(mondayOf(periodStart), LEVELING_PERIOD_WEEKS * 7 - 1);
+}
+
+/** The weekly target spread evenly over the workdays: the prorated target of one day. */
+export function dailyTargetHours(contractPct: ContractPct): number {
+  return CONTRACTS[contractPct].weeklyTargetHours / WORKDAYS_PER_WEEK;
 }
 
 /** Cleaning hours per worker and day, keyed by `workerDayKey`. */
@@ -86,7 +91,6 @@ export function calculateBalances(input: BalanceInput): EmployeeBalance[] {
       return sickCredits.get(key) ?? hours ?? 0;
     };
     const weeklyTargetHours = CONTRACTS[employee.contractPct].weeklyTargetHours;
-    const dailyTargetHours = weeklyTargetHours / WORKDAYS_PER_WEEK;
     const periodTargetHours = weeklyTargetHours * LEVELING_PERIOD_WEEKS;
     const hoursToDate = sum(pastDays.map(hoursOn));
     const projectedHours = sum(periodDays.map(hoursOn));
@@ -96,7 +100,7 @@ export function calculateBalances(input: BalanceInput): EmployeeBalance[] {
       employeeId: employee.id,
       periodTargetHours,
       hoursToDate,
-      balanceToDate: hoursToDate - dailyTargetHours * pastDays.length,
+      balanceToDate: hoursToDate - dailyTargetHours(employee.contractPct) * pastDays.length,
       projectedHours,
       projectedBalance: projectedHours - periodTargetHours,
       weeks: [...daysPerWeek].map(([weekStart, days]) => ({

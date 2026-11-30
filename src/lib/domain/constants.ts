@@ -25,5 +25,8 @@ export const CONTRACTS: Readonly<Record<ContractPct, ContractTerms>> = {
 /** Hours are levelled over this many weeks, because 8 h days can't hit weekly targets exactly. */
 export const LEVELING_PERIOD_WEEKS = 6;
 
+/** Every generated plan covers this many whole weeks, starting on a Monday. */
+export const PLAN_BLOCK_WEEKS = 3;
+
 /** One-time orders must be placed at least this many days before the cleaning date. */
 export const ORDER_MIN_LEAD_DAYS = 7;
