@@ -17,13 +17,12 @@
   const appState = $derived(appStore.state);
   const names = $derived(displayNamesOf(appState));
   const violations = $derived(draftViolations(appState));
-  const firstBlock = $derived(appState.plans.length === 0);
   const title = $derived.by(() => {
     if (task.kind === 'approve_draft') {
       return text.draftTitle(weeksOf(task.plan.startDate, task.plan.endDate));
     }
     const weeks = weeksOf(task.startDate, task.endDate);
-    return firstBlock ? text.firstBlockTitle(weeks) : text.nextBlockTitle(weeks);
+    return task.firstBlock ? text.firstBlockTitle(weeks) : text.nextBlockTitle(weeks);
   });
 
   /** An action waiting for the office to confirm it. */
@@ -59,7 +58,7 @@
 <TaskCard tone="info" label={strings.todo.label.schedule} {title}>
   {#if task.kind === 'plan_next_block'}
     <p>
-      {(firstBlock ? text.firstBlockBody : text.nextBlockBody)(
+      {(task.firstBlock ? text.firstBlockBody : text.nextBlockBody)(
         formatDate(task.startDate),
         formatDate(task.endDate),
       )}

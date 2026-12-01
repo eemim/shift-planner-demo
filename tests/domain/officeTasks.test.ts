@@ -73,7 +73,12 @@ function declineEveryGroup(state: AppState): AppState {
 describe('The office plans the first block, and the next one once the reminder is due', () => {
   it('asks for the first block before any plan exists', () => {
     expect(officeTasks(base)).toEqual([
-      { kind: 'plan_next_block', startDate: BLOCK_1.startDate, endDate: BLOCK_1.endDate },
+      {
+        kind: 'plan_next_block',
+        startDate: BLOCK_1.startDate,
+        endDate: BLOCK_1.endDate,
+        firstBlock: true,
+      },
     ]);
   });
 
@@ -83,7 +88,12 @@ describe('The office plans the first block, and the next one once the reminder i
 
   it('asks for the next block from Thursday of the block’s second week', () => {
     expect(officeTasks(on(published, THURSDAY_WEEK_2))).toEqual([
-      { kind: 'plan_next_block', startDate: '2026-10-26', endDate: '2026-11-15' },
+      {
+        kind: 'plan_next_block',
+        startDate: '2026-10-26',
+        endDate: '2026-11-15',
+        firstBlock: false,
+      },
     ]);
   });
 });

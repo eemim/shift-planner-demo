@@ -88,35 +88,21 @@ export function planOnDisplay(state: AppState): Plan | undefined {
   return draftPlan(state) ?? planCovering(state, state.today) ?? approvedPlans(state).at(-1);
 }
 
-/** The office's reminder that the next block is due. */
-export interface ScheduleReminder {
-  startDate: IsoDate;
-  endDate: IsoDate;
-  /** The next block is generated and only waits for approval. */
-  draftWaiting: boolean;
-}
-
 /**
- * The reminder to plan the next block: due from Thursday of the latest published block's
- * 2nd week until the next block is approved. It stays after Friday, because a block that
- * is still missing is only more urgent. Before the first plan there is nothing to remind
- * of: the office generates the first block when the demo starts.
+ * Whether the next block is due, so the office is reminded to plan it: from Thursday of
+ * the latest published block's 2nd week until the next block is approved. It stays due
+ * after Friday, because a block that is still missing is only more urgent. Before the
+ * first plan nothing is due: the office generates the first block when the demo starts.
  */
-export function scheduleReminder(state: AppState): ScheduleReminder | null {
+export function isNextBlockDue(state: AppState): boolean {
   const lastApproved = lastApprovedPlan(state);
-  if (!lastApproved || !canPlanNextBlock(state)) return null;
+  if (!lastApproved || !canPlanNextBlock(state)) return false;
   const dueFrom = dayInWeek(
     lastApproved.startDate,
     SCHEDULE_REMINDER_DAY.week,
     SCHEDULE_REMINDER_DAY.weekday,
   );
-  if (state.today < dueFrom) return null;
-  const startDate = nextBlockStart(state);
-  return {
-    startDate,
-    endDate: planBlockEnd(startDate),
-    draftWaiting: draftPlan(state) !== undefined,
-  };
+  return state.today >= dueFrom;
 }
 
 /** Every job on one day, from subscriptions and orders. */
