@@ -3,6 +3,10 @@
 // exactly when the clock moves from before its date to on or after it. No "fired" flag
 // is needed. Each event happens on its own date, also when "+1 week" jumps past it, so a
 // sick call covers the days from its date on.
+//
+// The demo models one leveling period, so the clock stops inside it: a step that would
+// leave the period does nothing, and the UI disables it.
+import { levelingPeriodEnd } from './balance';
 import { addDays, nextWorkday, type IsoDate } from './dates';
 import { appendToEventLog } from './eventLog';
 import { placeOrder } from './orders';
@@ -19,7 +23,20 @@ export function advanceOneWeek(state: AppState): AppState {
   return moveClockTo(state, addDays(state.today, 7));
 }
 
+export function canAdvanceOneDay(state: AppState): boolean {
+  return isInPeriod(state, nextWorkday(state.today));
+}
+
+export function canAdvanceOneWeek(state: AppState): boolean {
+  return isInPeriod(state, addDays(state.today, 7));
+}
+
+function isInPeriod(state: AppState, date: IsoDate): boolean {
+  return date <= levelingPeriodEnd(state.periodStart);
+}
+
 function moveClockTo(state: AppState, newToday: IsoDate): AppState {
+  if (!isInPeriod(state, newToday)) return state;
   const passedEvents = state.scheduledEvents
     .filter((event) => event.at > state.today && event.at <= newToday)
     .sort((first, second) => first.at.localeCompare(second.at));

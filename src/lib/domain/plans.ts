@@ -88,6 +88,19 @@ export function planOnDisplay(state: AppState): Plan | undefined {
   return draftPlan(state) ?? planCovering(state, state.today) ?? approvedPlans(state).at(-1);
 }
 
+/** The Monday of the week to show in `plan`: today's week if the plan covers today, else its first. */
+export function weekToShowIn(plan: Plan, today: IsoDate): IsoDate {
+  return plan.startDate <= today && today <= plan.endDate
+    ? mondayOf(today)
+    : mondayOf(plan.startDate);
+}
+
+/** The week the schedule shows first: inside `planOnDisplay`, so it follows the clock. */
+export function weekOnDisplay(state: AppState): IsoDate | undefined {
+  const plan = planOnDisplay(state);
+  return plan && weekToShowIn(plan, state.today);
+}
+
 /**
  * Whether the next block is due, so the office is reminded to plan it: from Thursday of
  * the latest published block's 2nd week until the next block is approved. It stays due

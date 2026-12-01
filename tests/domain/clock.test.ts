@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { advanceOneDay, advanceOneWeek } from '../../src/lib/domain/clock';
+import {
+  advanceOneDay,
+  advanceOneWeek,
+  canAdvanceOneDay,
+  canAdvanceOneWeek,
+} from '../../src/lib/domain/clock';
 import { createSeedState } from '../../src/lib/domain/seed';
 import type { AppState } from '../../src/lib/domain/types';
 
@@ -25,6 +30,24 @@ describe('The simulated clock skips weekends', () => {
 
   it('moves to the same weekday next week with +1 week', () => {
     expect(advanceOneWeek(createSeedState()).today).toBe('2026-10-12');
+  });
+});
+
+describe('The clock stops at the end of the leveling period', () => {
+  // The period runs from Mon 2026-10-05 for 6 weeks; its last workday is Fri 2026-11-13.
+  const atDay = (today: string): AppState => ({ ...createSeedState(), today });
+
+  it('moves by a day up to the last workday, then no further', () => {
+    expect(canAdvanceOneDay(atDay('2026-11-12'))).toBe(true);
+    expect(advanceOneDay(atDay('2026-11-12')).today).toBe('2026-11-13');
+    expect(canAdvanceOneDay(atDay('2026-11-13'))).toBe(false);
+    expect(advanceOneDay(atDay('2026-11-13')).today).toBe('2026-11-13');
+  });
+
+  it('moves by a week only while the week after stays in the period', () => {
+    expect(canAdvanceOneWeek(atDay('2026-11-06'))).toBe(true);
+    expect(canAdvanceOneWeek(atDay('2026-11-09'))).toBe(false);
+    expect(advanceOneWeek(atDay('2026-11-09')).today).toBe('2026-11-09');
   });
 });
 

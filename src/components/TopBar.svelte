@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { canAdvanceOneDay, canAdvanceOneWeek } from '../lib/domain/clock';
   import { appStore } from '../lib/state/appStore.svelte';
   import { formatDate, formatWeek, strings } from '../lib/uiText';
   import EventLog from './EventLog.svelte';
@@ -23,8 +24,20 @@
       <span class="week">{formatWeek(today)}</span>
     </div>
     <div class="stepper" role="group" aria-label={text.label}>
-      <button class="step primary" onclick={appStore.advanceOneDay}>{text.plusOneDay}</button>
-      <button class="step" onclick={appStore.advanceOneWeek}>{text.plusOneWeek}</button>
+      <button
+        class="step primary"
+        onclick={appStore.advanceOneDay}
+        disabled={!canAdvanceOneDay(appStore.state)}
+      >
+        {text.plusOneDay}
+      </button>
+      <button
+        class="step"
+        onclick={appStore.advanceOneWeek}
+        disabled={!canAdvanceOneWeek(appStore.state)}
+      >
+        {text.plusOneWeek}
+      </button>
     </div>
   </section>
 

@@ -8,11 +8,13 @@
     canPlanNextBlock,
     draftPlan,
     nextBlockStart,
-    planOnDisplay,
+    planCovering,
     storedPlans,
     summarizeStoredPlan,
+    weekOnDisplay,
+    weekToShowIn,
   } from '../lib/domain/plans';
-  import type { EmployeeId, PlanId } from '../lib/domain/types';
+  import type { EmployeeId } from '../lib/domain/types';
   import { pairKey } from '../lib/domain/workerShifts';
   import { pairHues } from '../lib/pairColours';
   import { appStore } from '../lib/state/appStore.svelte';
@@ -37,28 +39,23 @@
   /** Changes when a plan is added, replaced or approved; not when the clock moves. */
   const plansKey = $derived(plans.map((plan) => `${plan.id}:${plan.status}`).join(','));
 
-  /**
-   * The tab the office picked, remembered with the plans it was picked from. Once a plan
-   * is added, replaced or approved, the grid goes back to the plan to look at first.
-   */
-  let chosenTab = $state.raw<{ planId: PlanId; plansKey: string } | null>(null);
-  const plan = $derived(
-    (chosenTab?.plansKey === plansKey
-      ? plans.find((stored) => stored.id === chosenTab?.planId)
-      : undefined) ?? planOnDisplay(appState),
-  );
-
+  /** Every week of every stored plan in order, so the arrows run across plan blocks. */
   const weeks = $derived(
-    plan ? [...Map.groupBy(workdaysInRange(plan.startDate, plan.endDate), mondayOf)] : [],
+    plans.flatMap((stored) => [
+      ...Map.groupBy(workdaysInRange(stored.startDate, stored.endDate), mondayOf),
+    ]),
   );
   /**
-   * The week the office picked, remembered for one plan and one simulated day. When the
-   * clock moves the grid jumps to the week of the new today, so the demo follows the clock.
+   * The week the office picked, kept while the clock and the plans stay as they were. When
+   * the clock moves or a plan is added, replaced or approved, the grid goes back to
+   * `weekOnDisplay`, so the demo follows the clock.
    */
-  let chosenWeek = $state.raw<{ planId: PlanId; today: IsoDate; weekStart: IsoDate } | null>(null);
+  let chosenWeek = $state.raw<{ weekStart: IsoDate; today: IsoDate; plansKey: string } | null>(
+    null,
+  );
   const weekIndex = $derived.by(() => {
-    const stillChosen = chosenWeek?.planId === plan?.id && chosenWeek?.today === appState.today;
-    const shown = (stillChosen ? chosenWeek?.weekStart : undefined) ?? mondayOf(appState.today);
+    const stillChosen = chosenWeek?.today === appState.today && chosenWeek.plansKey === plansKey;
+    const shown = (stillChosen ? chosenWeek?.weekStart : undefined) ?? weekOnDisplay(appState);
     return Math.max(
       0,
       weeks.findIndex(([weekStart]) => weekStart === shown),
@@ -66,6 +63,8 @@
   });
   const week = $derived(weeks[weekIndex]);
   const weekDates = $derived(week?.[1] ?? []);
+  /** Blocks never overlap, so the shown week belongs to exactly one plan. */
+  const plan = $derived(week ? planCovering(appState, week[0]) : undefined);
 
   const summaries = $derived(plan ? summarizeStoredPlan(appState, plan) : []);
   const summaryByEmployee = $derived(
@@ -123,11 +122,8 @@
     return formatHours(hours ?? 0);
   }
 
-  function showWeek(index: number): void {
-    const weekStart = weeks[index]?.[0];
-    if (plan && weekStart) {
-      chosenWeek = { planId: plan.id, today: appState.today, weekStart };
-    }
+  function showWeek(weekStart: IsoDate | undefined): void {
+    if (weekStart) chosenWeek = { weekStart, today: appState.today, plansKey };
   }
 
   function weeksOf(startDate: IsoDate, endDate: IsoDate): string {
@@ -197,7 +193,7 @@
             aria-controls="schedule-panel"
             class:draft={stored.status === 'draft'}
             onclick={() => {
-              chosenTab = { planId: stored.id, plansKey };
+              showWeek(weekToShowIn(stored, appState.today));
             }}
           >
             {weeksOf(stored.startDate, stored.endDate)}
@@ -212,7 +208,7 @@
           aria-label={text.previousWeek}
           disabled={weekIndex === 0}
           onclick={() => {
-            showWeek(weekIndex - 1);
+            showWeek(weeks[weekIndex - 1]?.[0]);
           }}
         >
           ◀
@@ -228,7 +224,7 @@
           aria-label={text.nextWeek}
           disabled={weekIndex === weeks.length - 1}
           onclick={() => {
-            showWeek(weekIndex + 1);
+            showWeek(weeks[weekIndex + 1]?.[0]);
           }}
         >
           ▶
