@@ -130,7 +130,9 @@ function describeCascadeEvent(event: CascadeEvent, names: EventLogNames): string
     case 'offers_reopened':
       return `offered again to ${names.employeeList(event.employeeIds)}.`;
     case 'unfilled':
-      return 'nobody took the shift; the office handles it manually.';
+      return event.volunteers.length > 0
+        ? `only ${names.employeeList(event.volunteers)} accepted, too few for the shift; the office handles it manually.`
+        : 'nobody took the shift; the office handles it manually.';
   }
 }
 
@@ -168,7 +170,10 @@ export const strings = {
     extraWorkTitle: (customer: string) => `Extra work: ${customer}`,
     extraWorkBody: (cleaning: string) =>
       `${cleaning} falls in a published week, so it is offered to the free workers. Two volunteers work it as a pair.`,
+    extraWorkLastOffer: (volunteers: string) =>
+      `Last offer: only ${volunteers} accepted, one more volunteer was needed. Offering again starts from group 1.`,
     offerExtraWork: 'Offer as extra work',
+    undoOfferStep: '↶ Undo last offer step',
     newOrderTitle: (customer: string) => `New order: ${customer}`,
     newOrderBody: (cleaning: string) =>
       `${cleaning}. That week is not planned yet, so the next schedule includes it.`,
@@ -375,7 +380,9 @@ export const strings = {
         case 'approved':
           return `Approved: ${volunteers} took the shift. The schedule and balances are updated.`;
         case 'unfilled':
-          return 'Nobody took the shift. Please arrange it manually.';
+          return volunteers
+            ? `Only ${volunteers} accepted, one more volunteer was needed. Please arrange it manually or offer it again.`
+            : 'Nobody took the shift. Please arrange it manually.';
       }
     },
     placesTaken: (taken: number, places: number) =>

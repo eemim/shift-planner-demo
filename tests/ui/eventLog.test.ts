@@ -48,4 +48,26 @@ describe('The event log tells what happened, one sentence per step', () => {
       'Cover for Tommi, Mon 5 Oct 2026: Leena awaiting office approval.',
     ]);
   });
+
+  it('names the lone volunteer when extra work goes unfilled', () => {
+    // Seed workers: Petri emp-01, Anna emp-09. With no plan both are free.
+    const seed = createSeedState();
+    const opened = openOfferRequest(
+      {
+        ...seed,
+        employees: seed.employees.filter((employee) => ['emp-01', 'emp-09'].includes(employee.id)),
+      },
+      {
+        kind: 'extra_work',
+        date: '2026-10-05',
+        jobIds: ['cust-01:2026-10-05:AM'],
+        orderId: 'order-1',
+      },
+    );
+    const accepted = respondToOfferRequest(opened, 'offer-1', 'emp-01', 'accept');
+
+    expect(
+      logLines(respondToOfferRequest(accepted, 'offer-1', 'emp-09', 'decline')).at(-1),
+    ).toMatch(/: only Petri accepted, too few for the shift; the office handles it manually\.$/);
+  });
 });

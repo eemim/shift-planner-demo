@@ -4,7 +4,7 @@
 // cascade), so the list always agrees with the rest of the app.
 import type { IsoDate } from './dates';
 import { canOfferExtraWork } from './extraWork';
-import type { CascadeStatus } from './offerCascade';
+import { volunteersOf, type CascadeStatus } from './offerCascade';
 import { orderStatuses } from './orderStatus';
 import { planBlockEnd } from './planInput';
 import {
@@ -15,7 +15,7 @@ import {
   scheduleReminder,
 } from './plans';
 import { sickReportsOn, type SickReport } from './sickReport';
-import type { AppState, DraftPlan, OfferRequest, Order } from './types';
+import type { AppState, DraftPlan, EmployeeId, OfferRequest, Order, OrderId } from './types';
 
 export type OfficeTask =
   /** A worker called in sick today; their cover requests are tasks of their own. */
@@ -28,8 +28,11 @@ export type OfficeTask =
   | { kind: 'plan_next_block'; startDate: IsoDate; endDate: IsoDate }
   /** A draft waits for approval; orders that arrived after it was generated are missing. */
   | { kind: 'approve_draft'; plan: DraftPlan; ordersMissing: Order[] }
-  /** An order in a published week, ready to be offered as extra work (again, if unfilled). */
-  | { kind: 'offer_extra_work'; order: Order }
+  /**
+   * An order in a published week, ready to be offered as extra work (again, if unfilled:
+   * `lastVolunteers` accepted the last offer, but one alone can't work it).
+   */
+  | { kind: 'offer_extra_work'; order: Order; lastVolunteers: EmployeeId[] }
   /** An order received today that the next schedule will include; nothing to do yet. */
   | { kind: 'new_order'; order: Order }
   /** Offers are out and workers are still answering. */
@@ -49,9 +52,21 @@ function planTasks(state: AppState): OfficeTask[] {
   return [{ kind: 'plan_next_block', startDate, endDate: planBlockEnd(startDate) }];
 }
 
+/** Who accepted the order's last extra-work offer; none if it was never offered. */
+function lastVolunteersFor(state: AppState, orderId: OrderId): EmployeeId[] {
+  const last = state.offerRequests.findLast(
+    (request) => request.subject.kind === 'extra_work' && request.subject.orderId === orderId,
+  );
+  return last ? volunteersOf(last.cascade) : [];
+}
+
 function orderTasks(state: AppState): OfficeTask[] {
   return orderStatuses(state).flatMap(({ order, status }): OfficeTask[] => {
-    if (canOfferExtraWork(state, order.id)) return [{ kind: 'offer_extra_work', order }];
+    if (canOfferExtraWork(state, order.id)) {
+      return [
+        { kind: 'offer_extra_work', order, lastVolunteers: lastVolunteersFor(state, order.id) },
+      ];
+    }
     if (status.kind === 'pending' && order.orderedAt === state.today) {
       return [{ kind: 'new_order', order }];
     }
