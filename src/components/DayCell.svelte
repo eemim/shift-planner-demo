@@ -3,7 +3,7 @@
   import type { PlanDay } from '../lib/domain/planSummary';
   import { displayNamesOf } from '../lib/displayNames';
   import { appStore } from '../lib/state/appStore.svelte';
-  import { strings } from '../lib/uiText';
+  import { formatSlot, strings } from '../lib/uiText';
 
   /**
    * What one employee does on one day: the cleanings and partner, or why they are off.
@@ -23,7 +23,7 @@
   >
     {#each day.jobs as job (job.id)}
       <div class="job" title={text.slotTime(SLOT_TIMES[job.slot].start, SLOT_TIMES[job.slot].end)}>
-        <span class="slot">{job.slot}</span>
+        <span class="slot">{formatSlot(job.slot)}</span>
         <span class="customer">{names.customer(job.customerId)}</span>
       </div>
     {/each}

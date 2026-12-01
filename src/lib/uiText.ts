@@ -1,5 +1,5 @@
-// All user-facing UI strings live here so a Finnish translation can be added in one place.
-// Date formatting lives here too, because the date format is part of the language.
+// All user-facing UI strings live here, so the language is changed in one place.
+// Date, number and slot formatting live here too, because they are part of the language.
 import { LEVELING_PERIOD_WEEKS, ORDER_MIN_LEAD_DAYS, PLAN_BLOCK_WEEKS } from './domain/constants';
 import { toUtcMs, weekNumberInPeriod, type IsoDate } from './domain/dates';
 import type { CandidatePriority } from './domain/offerCandidates';
@@ -20,7 +20,7 @@ import type {
 import type { ScheduleViolation } from './domain/validator';
 import type { InfeasibilityReason } from './solver/infeasibility';
 
-const LOCALE = 'en-GB';
+const LOCALE = 'fi-FI';
 
 // Domain numbers the texts mention, taken from the constants so the texts can't drift.
 const LEAD_DAYS = String(ORDER_MIN_LEAD_DAYS);
@@ -30,7 +30,7 @@ const BLOCK_WEEKS = String(PLAN_BLOCK_WEEKS);
 const dateFormat = new Intl.DateTimeFormat(LOCALE, {
   weekday: 'short',
   day: 'numeric',
-  month: 'short',
+  month: 'numeric',
   year: 'numeric',
   timeZone: 'UTC',
 });
@@ -38,23 +38,30 @@ const dateFormat = new Intl.DateTimeFormat(LOCALE, {
 const shortDateFormat = new Intl.DateTimeFormat(LOCALE, {
   weekday: 'short',
   day: 'numeric',
-  month: 'short',
+  month: 'numeric',
   timeZone: 'UTC',
 });
 
-/** E.g. "Mon 5 Oct 2026". UTC on both sides, so the viewer's time zone can't shift the day. */
+/** E.g. "ma 5.10.2026". UTC on both sides, so the viewer's time zone can't shift the day. */
 export function formatDate(date: IsoDate): string {
-  return dateFormat.format(toUtcMs(date)).replace(',', '');
+  return dateFormat.format(toUtcMs(date));
 }
 
-/** E.g. "Mon 5 Oct", for column headers. */
+/** E.g. "ma 5.10.", for column headers. */
 export function formatShortDate(date: IsoDate): string {
-  return shortDateFormat.format(toUtcMs(date)).replace(',', '');
+  return shortDateFormat.format(toUtcMs(date));
+}
+
+const slotLabel: Readonly<Record<Slot, string>> = { AM: 'AP', PM: 'IP' };
+
+/** E.g. "AP": aamupäivä (morning) or iltapäivä (afternoon). */
+export function formatSlot(slot: Slot): string {
+  return slotLabel[slot];
 }
 
 const listFormat = new Intl.ListFormat(LOCALE, { type: 'conjunction' });
 
-/** E.g. "Petri, Leena and Anna". */
+/** E.g. "Petri, Leena ja Anna". */
 export function formatList(items: readonly string[]): string {
   return listFormat.format(items);
 }
@@ -70,12 +77,12 @@ export function formatContract(contractPct: ContractPct): string {
   return `${String(contractPct)}%`;
 }
 
-/** E.g. "37.5". */
+/** E.g. "37,5". */
 export function formatHours(hours: number): string {
   return hoursFormat.format(hours);
 }
 
-/** E.g. "+4", "-7.5" or "0": a balance always shows its sign. */
+/** E.g. "+4", "−7,5" or "0": a balance always shows its sign. */
 export function formatBalance(hours: number): string {
   return balanceFormat.format(hours);
 }
@@ -224,7 +231,7 @@ export const strings = {
     infeasibilityReason: (reason: InfeasibilityReason): string => {
       switch (reason.kind) {
         case 'not_enough_workers':
-          return `${formatDate(reason.date)} ${reason.slot}: ${String(reason.needed)} workers needed, ${String(reason.available)} available.`;
+          return `${formatDate(reason.date)} ${formatSlot(reason.slot)}: ${String(reason.needed)} workers needed, ${String(reason.available)} available.`;
         case 'not_enough_workdays':
           return `Week of ${formatDate(reason.weekStart)}: ${String(reason.needed)} workdays needed, contracts allow ${String(reason.available)}.`;
         case 'unknown':
@@ -267,7 +274,8 @@ export const strings = {
     } satisfies Record<DayOffReason, string>,
     legend: {
       contracts: 'Contracts:',
-      slots: (am: string, pm: string) => `Slots: AM ${am}, PM ${pm}`,
+      slots: (am: string, pm: string) =>
+        `Slots: ${formatSlot('AM')} ${am}, ${formatSlot('PM')} ${pm}`,
       pairs: 'Same colour on a day: the two workers clean together.',
       offDays: `Off (contract): the contract’s days off. Off (leveling): extra days off so the ${PERIOD_WEEKS}-week total meets the target.`,
     },
@@ -298,7 +306,8 @@ export const strings = {
     applyAnyway: 'Apply anyway',
   },
 
-  jobLabel: (customerName: string, date: string, slot: Slot) => `${customerName} ${date} ${slot}`,
+  jobLabel: (customerName: string, date: string, slot: Slot) =>
+    `${customerName} ${date} ${formatSlot(slot)}`,
   offerRequestTitle: {
     sickCover: (absentWorker: string, date: string) => `Cover for ${absentWorker}, ${date}`,
     extraWork: (customers: string, date: string) => `Extra work for ${customers}, ${date}`,
@@ -321,7 +330,7 @@ export const strings = {
         case 'same_worker_twice':
           return `${jobLabel(violation.jobId)}: ${employeeName(violation.employeeId)} is both members of the pair.`;
         case 'worker_double_booked':
-          return `${employeeName(violation.employeeId)} has two cleanings on ${formatShortDate(violation.date)} ${violation.slot}.`;
+          return `${employeeName(violation.employeeId)} has two cleanings on ${formatShortDate(violation.date)} ${formatSlot(violation.slot)}.`;
         case 'pair_split':
           return `${employeeName(violation.employeeId)} has more than one partner on ${formatShortDate(violation.date)}; a pair stays together all day.`;
         case 'absent_worker_assigned':
@@ -339,7 +348,7 @@ export const strings = {
     cleaning: 'Cleaning',
     received: 'Received',
     status: 'Status',
-    cleaningTime: (date: string, slot: Slot) => `${date} ${slot}`,
+    cleaningTime: (date: string, slot: Slot) => `${date} ${formatSlot(slot)}`,
     new: 'New',
     offered: {
       chip: 'Offered as extra work',
