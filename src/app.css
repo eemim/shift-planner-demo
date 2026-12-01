@@ -21,6 +21,7 @@
   --color-accent: #1f5f5b;
   --color-accent-hover: #174a47;
   --color-accent-subtle: #dce9e6;
+  --color-accent-faint: #eef5f4;
   --color-success: #2e7d4f;
   --color-success-subtle: #dff1e5;
   --color-success-border: #82c39d;
@@ -261,6 +262,50 @@ dialog::backdrop {
 
 .contract-60 {
   --contract-colour: #d9822b;
+}
+
+/*
+ * Pair tints for shift blocks in the schedule (see pairColours.ts): a soft background and
+ * a stronger edge per hue. Ink text stays readable on every background.
+ */
+.pair-0 {
+  --pair-bg: #dceaf7;
+  --pair-edge: #4a7fb5;
+}
+
+.pair-1 {
+  --pair-bg: #e1efd9;
+  --pair-edge: #5e8f45;
+}
+
+.pair-2 {
+  --pair-bg: #eee1f3;
+  --pair-edge: #8d5ca5;
+}
+
+.pair-3 {
+  --pair-bg: #fbe6d2;
+  --pair-edge: #d07a2c;
+}
+
+.pair-4 {
+  --pair-bg: #d6efec;
+  --pair-edge: #2f8c83;
+}
+
+.pair-5 {
+  --pair-bg: #f1ead6;
+  --pair-edge: #a08a45;
+}
+
+.pair-6 {
+  --pair-bg: #e3e7ee;
+  --pair-edge: #5d6b85;
+}
+
+.pair-7 {
+  --pair-bg: #eef2cf;
+  --pair-edge: #8c9a2e;
 }
 
 /* Plain data tables (balances, orders). The schedule grid has its own, denser style. */

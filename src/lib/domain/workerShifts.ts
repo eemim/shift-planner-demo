@@ -33,6 +33,11 @@ export function toWorkerShifts(
   });
 }
 
+/** Key for one pair, the same whichever member comes first. */
+export function pairKey(first: EmployeeId, second: EmployeeId): string {
+  return [first, second].sort().join('+');
+}
+
 /** Key for grouping shifts by worker and day. */
 export function workerDayKey(employeeId: EmployeeId, date: IsoDate): string {
   return `${employeeId}|${date}`;

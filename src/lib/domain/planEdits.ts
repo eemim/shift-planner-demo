@@ -8,6 +8,7 @@ import type { IsoDate } from './dates';
 import { assignmentsWithStatus, draftPlan, jobsOn, planViolations } from './plans';
 import type { AppState, Assignment, EmployeeId, Job, JobId, Pair } from './types';
 import type { ScheduleViolation } from './validator';
+import { pairKey } from './workerShifts';
 
 export type DraftEdit =
   /**
@@ -89,7 +90,7 @@ export function draftPairsOn(state: AppState, date: IsoDate): Pair[] {
     assignmentsWithStatus(state, 'draft')
       .filter((assignment) => jobIdsOnDate.has(assignment.jobId))
       .map(({ employeeA, employeeB }): [string, Pair] => [
-        [employeeA, employeeB].sort().join('+'),
+        pairKey(employeeA, employeeB),
         { employeeA, employeeB },
       ]),
   );
