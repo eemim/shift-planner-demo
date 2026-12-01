@@ -95,6 +95,14 @@
     background: var(--color-surface);
   }
 
+  @media (width < 700px) {
+    main,
+    aside {
+      padding-right: var(--space-4);
+      padding-left: var(--space-4);
+    }
+  }
+
   @media (width < 1100px) {
     .layout {
       grid-template-columns: minmax(0, 1fr);

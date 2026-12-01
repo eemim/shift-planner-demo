@@ -124,7 +124,7 @@
   </div>
 
   <section>
-    <h3><span class="step">1</span>{text.swapHeading}</h3>
+    <h3>{text.swapHeading}</h3>
     <p class="help">{text.swapHelp}</p>
     <label>
       {text.swapWith}
@@ -146,7 +146,7 @@
 
   {#if day.kind === 'work' && otherPairs.length > 0}
     <section>
-      <h3><span class="step">2</span>{text.moveHeading}</h3>
+      <h3>{text.moveHeading}</h3>
       <p class="help">{text.moveHelp}</p>
       {#each day.jobs as job (job.id)}
         <label>
@@ -260,22 +260,8 @@
   }
 
   h3 {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
     margin: 0 0 var(--space-1);
     font-size: var(--font-size-base);
-  }
-
-  .step {
-    display: inline-grid;
-    place-items: center;
-    width: 1.4rem;
-    height: 1.4rem;
-    border-radius: var(--radius-pill);
-    background: var(--color-accent-subtle);
-    color: var(--color-accent);
-    font-size: var(--font-size-xs);
   }
 
   .help {

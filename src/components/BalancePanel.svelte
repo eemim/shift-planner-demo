@@ -10,6 +10,7 @@
     formatShortDate,
     strings,
   } from '../lib/uiText';
+  import Avatar from './Avatar.svelte';
 
   const text = strings.balancePanel;
   /** The bar's half-width in hours, at least; a larger balance widens the scale. */
@@ -57,10 +58,17 @@
       <tbody>
         {#each balances as balance (balance.employeeId)}
           {@const employee = employeesById.get(balance.employeeId)}
-          <tr class="contract-{employee?.contractPct}">
+          <tr>
             <th scope="row">
-              <span class="name">{employee?.name ?? balance.employeeId}</span>
-              <span class="sub">{employee ? formatContract(employee.contractPct) : ''}</span>
+              <span class="employee">
+                {#if employee}
+                  <Avatar {employee} small />
+                {/if}
+                <span>
+                  <span class="name">{employee?.name ?? balance.employeeId}</span>
+                  <span class="sub">{employee ? formatContract(employee.contractPct) : ''}</span>
+                </span>
+              </span>
             </th>
             {#each balance.weeks as week (week.weekStart)}
               <td class="number" class:current={week.weekStart === currentWeek}>
@@ -111,13 +119,20 @@
     white-space: nowrap;
   }
 
+  /* Headings may wrap, so a long one like "Projected at period end" doesn't widen the table. */
   thead th {
     vertical-align: bottom;
+    white-space: normal;
   }
 
-  tbody th {
-    border-left: 5px solid var(--contract-colour);
-    font-weight: 400;
+  thead .sub {
+    white-space: nowrap;
+  }
+
+  .employee {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
   }
 
   .name {

@@ -327,6 +327,12 @@ dialog::backdrop {
   border-bottom: 1px solid var(--color-border-subtle);
 }
 
+/* Row headers (an employee, a customer) read left to right like the rest of the row. */
+.data-table tbody th {
+  font-weight: 400;
+  text-align: left;
+}
+
 .data-table thead th {
   border-bottom: 2px solid var(--color-border);
   background: var(--color-surface-subtle);

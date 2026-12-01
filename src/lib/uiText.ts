@@ -267,7 +267,7 @@ export const strings = {
     } satisfies Record<DayOffReason, string>,
     legend: {
       contracts: 'Contracts:',
-      slots: (am: string, pm: string) => `Slots: AM ${am} · PM ${pm}`,
+      slots: (am: string, pm: string) => `Slots: AM ${am}, PM ${pm}`,
       pairs: 'Same colour on a day: the two workers clean together.',
       offDays: `Off (contract): the contract’s days off. Off (leveling): extra days off so the ${PERIOD_WEEKS}-week total meets the target.`,
     },
