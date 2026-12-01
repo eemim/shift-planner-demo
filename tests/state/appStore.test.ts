@@ -145,6 +145,61 @@ describe('Approve publishes the draft', () => {
   });
 });
 
+describe('The office can undo offer steps to try another reply', () => {
+  /** Block 1 approved with no work in it, on Tuesday of week 1 when order-1 has arrived. */
+  async function storeWithExtraWorkOrder(): Promise<AppStore> {
+    const store = new AppStore(() =>
+      Promise.resolve({ kind: 'planned', provenOptimal: true, assignments: [], summary: [] }),
+    );
+    await store.generateSchedule();
+    store.approveDraft();
+    store.advanceOneDay();
+    return store;
+  }
+
+  function firstPendingOffer(store: AppStore): string {
+    const offer = offerRequestById(store.state, 'offer-1').cascade.offers.find(
+      (candidate) => candidate.status === 'pending',
+    );
+    if (!offer) throw new Error('No pending offer');
+    return offer.employeeId;
+  }
+
+  it('takes back offer steps one at a time, newest first', async () => {
+    const store = await storeWithExtraWorkOrder();
+    const beforeOffer = store.state;
+    store.offerExtraWork('order-1');
+    const offered = store.state;
+    store.respondToOffer('offer-1', firstPendingOffer(store), 'accept');
+
+    store.undoOfferStep();
+    expect(store.state).toBe(offered);
+
+    store.undoOfferStep();
+    expect(store.state).toBe(beforeOffer);
+    expect(store.canUndoOfferStep).toBe(false);
+  });
+
+  it('forgets the offer steps once the clock moves', async () => {
+    const store = await storeWithExtraWorkOrder();
+    store.offerExtraWork('order-1');
+    expect(store.canUndoOfferStep).toBe(true);
+
+    store.advanceOneDay();
+
+    expect(store.canUndoOfferStep).toBe(false);
+  });
+
+  it('forgets the offer steps on Reset demo', async () => {
+    const store = await storeWithExtraWorkOrder();
+    store.offerExtraWork('order-1');
+
+    store.resetDemo();
+
+    expect(store.canUndoOfferStep).toBe(false);
+  });
+});
+
 describe('The next block is planned on top of the published one', () => {
   /**
    * Demo script steps 2–4 with the real solver: block 1 is generated and approved on

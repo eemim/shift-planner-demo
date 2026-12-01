@@ -13,6 +13,7 @@ import type {
   OfferRequest,
   OfferRequestId,
   OfferSubject,
+  Slot,
   WithoutId,
 } from './types';
 
@@ -52,6 +53,12 @@ export function applyCascadeStep(
   );
 }
 
+/** Extra work fills one slot; a sick cover takes over the absent worker's whole day. */
+function slotToFill(state: AppState, subject: OfferSubject): Slot | undefined {
+  if (subject.kind === 'sick_cover') return undefined;
+  return jobsOn(state, subject.date).find((job) => subject.jobIds.includes(job.id))?.slot;
+}
+
 /**
  * Opens a request for the subject and offers it to the first priority group of the
  * workers free that day. The groups are fixed now, so later balance changes don't
@@ -59,7 +66,10 @@ export function applyCascadeStep(
  */
 export function openOfferRequest(state: AppState, subject: OfferSubject): AppState {
   const requestId = `offer-${String(state.offerRequests.length + 1)}`;
-  const step = openCascade(priorityGroups(state, subject.date), OFFER_PLACES[subject.kind]);
+  const step = openCascade(
+    priorityGroups(state, subject.date, slotToFill(state, subject)),
+    OFFER_PLACES[subject.kind],
+  );
   const request: OfferRequest = {
     id: requestId,
     openedAt: state.today,

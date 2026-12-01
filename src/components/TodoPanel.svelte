@@ -50,6 +50,10 @@
     {/if}
   </h2>
 
+  {#if appStore.canUndoOfferStep}
+    <button class="undo" onclick={appStore.undoOfferStep}>{text.undoOfferStep}</button>
+  {/if}
+
   {#if tasks.length === 0}
     <p class="empty">{text.empty}</p>
   {/if}
@@ -77,6 +81,9 @@
         title={text.extraWorkTitle(names.customer(task.order.customerId))}
       >
         <p>{text.extraWorkBody(cleaningOf(task.order.date, task.order.slot))}</p>
+        {#if task.lastVolunteers.length > 0}
+          <p>{text.extraWorkLastOffer(names.employeeList(task.lastVolunteers))}</p>
+        {/if}
         <div class="buttons">
           <button
             class="button-primary"
@@ -133,6 +140,17 @@
     gap: var(--space-2);
     margin: 0;
     font-size: var(--font-size-lg);
+  }
+
+  /* Outlined in red so it stands out above the cards, where the office is looking. */
+  .undo {
+    align-self: flex-start;
+    border: 2px solid var(--color-danger);
+    color: var(--color-danger-text);
+  }
+
+  .undo:hover {
+    background: var(--color-danger-subtle);
   }
 
   .empty {

@@ -55,7 +55,8 @@ export type CascadeEvent =
   | { kind: 'acceptances_rejected'; employeeIds: EmployeeId[] }
   /** Offers closed as taken are open again after a rejection. */
   | { kind: 'offers_reopened'; employeeIds: EmployeeId[] }
-  | { kind: 'unfilled' };
+  /** Every group is used up; `volunteers` accepted, but too few to fill the places. */
+  | { kind: 'unfilled'; volunteers: EmployeeId[] };
 
 export interface CascadeStep {
   cascade: OfferCascade;
@@ -94,7 +95,10 @@ function offerNextGroup(cascade: OfferCascade): CascadeStep {
   const groupIndex = cascade.currentGroupIndex + 1;
   const group = cascade.groups[groupIndex];
   if (!group) {
-    return { cascade: { ...cascade, status: 'unfilled' }, events: [{ kind: 'unfilled' }] };
+    return {
+      cascade: { ...cascade, status: 'unfilled' },
+      events: [{ kind: 'unfilled', volunteers: volunteersOf(cascade) }],
+    };
   }
   return {
     cascade: {

@@ -47,7 +47,7 @@ describe('The whole first group is offered at once', () => {
   it('is unfilled straight away when nobody is free', () => {
     expect(openCascade([], 1)).toEqual({
       cascade: { places: 1, groups: [], currentGroupIndex: -1, offers: [], status: 'unfilled' },
-      events: [{ kind: 'unfilled' }],
+      events: [{ kind: 'unfilled', volunteers: [] }],
     });
   });
 });
@@ -110,7 +110,7 @@ describe('When the whole group declines, the next group is offered', () => {
     );
 
     expect(cascade.status).toBe('unfilled');
-    expect(events.at(-1)).toEqual({ kind: 'unfilled' });
+    expect(events.at(-1)).toEqual({ kind: 'unfilled', volunteers: [] });
   });
 });
 
@@ -146,6 +146,20 @@ describe('Extra work needs two volunteers', () => {
     expect(statusOf(cascade, VEIKKO)).toBe('accepted');
     expect(statusOf(cascade, JAKE)).toBe('filled');
     expect(cascade.status).toBe('awaiting_approval');
+  });
+
+  it('names the one volunteer when the groups run out before the second place', () => {
+    const { cascade, events } = answer(
+      extraWork.cascade,
+      [LEENA, 'decline'],
+      [PETRI, 'accept'],
+      [ANNA, 'decline'],
+      [JAKE, 'decline'],
+      [VEIKKO, 'decline'],
+    );
+
+    expect(cascade.status).toBe('unfilled');
+    expect(events.at(-1)).toEqual({ kind: 'unfilled', volunteers: [PETRI] });
   });
 });
 

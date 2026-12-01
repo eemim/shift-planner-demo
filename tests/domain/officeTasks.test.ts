@@ -111,7 +111,9 @@ describe('An order in a published week is offered as extra work', () => {
   const withOrder = on({ ...published, orders: [WEEK_3_ORDER] }, WEEK_3_ORDER.orderedAt);
 
   it('asks to offer the order', () => {
-    expect(officeTasks(withOrder)).toEqual([{ kind: 'offer_extra_work', order: WEEK_3_ORDER }]);
+    expect(officeTasks(withOrder)).toEqual([
+      { kind: 'offer_extra_work', order: WEEK_3_ORDER, lastVolunteers: [] },
+    ]);
   });
 
   it('stops asking once the offer is out', () => {
@@ -121,6 +123,19 @@ describe('An order in a published week is offered as extra work', () => {
   it('asks again when nobody took it', () => {
     const unfilled = declineEveryGroup(offerExtraWork(withOrder, WEEK_3_ORDER.id));
     expect(kindsOf(unfilled)).toEqual(['offer_extra_work']);
+  });
+
+  it('names who accepted the last offer when one volunteer was not enough', () => {
+    const offered = offerExtraWork(withOrder, WEEK_3_ORDER.id);
+    const [first] = offerRequestById(offered, REQUEST).cascade.offers;
+    if (!first) throw new Error('Nobody was offered the order');
+    const unfilled = declineEveryGroup(
+      respondToOfferRequest(offered, REQUEST, first.employeeId, 'accept'),
+    );
+
+    expect(officeTasks(unfilled)).toEqual([
+      { kind: 'offer_extra_work', order: WEEK_3_ORDER, lastVolunteers: [first.employeeId] },
+    ]);
   });
 });
 
