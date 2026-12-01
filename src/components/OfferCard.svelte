@@ -159,8 +159,6 @@
 
   .not-offered {
     font-weight: 400;
-    text-transform: none;
-    letter-spacing: 0;
   }
 
   ul {

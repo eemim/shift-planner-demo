@@ -1,33 +1,37 @@
 /*
  * Design tokens and shared styles. Components use these variables and classes instead of
  * their own colours, so the app has one visual language.
+ *
+ * A cool Nordic palette: ink text on frost, spruce for actions and today, amber for what
+ * waits for the office, lingonberry for sickness and shortfalls.
  */
 :root {
   /* Neutral */
-  --color-text: #1f2328;
-  --color-text-muted: #59636e;
+  --color-text: #1c2b33;
+  --color-text-muted: #556770;
+  --color-page: #f2f5f6;
   --color-surface: #ffffff;
-  --color-surface-subtle: #f6f8fa;
-  --color-border: #d0d7de;
-  --color-border-subtle: #e1e5ea;
-  --color-border-strong: #8c959f;
+  --color-surface-subtle: #f5f8f8;
+  --color-border: #d2dbdf;
+  --color-border-subtle: #e4eaec;
+  --color-border-strong: #8a9aa2;
   --color-on-fill: #ffffff;
 
   /* Semantic: each with a strong tone, a subtle background and a border. */
-  --color-accent: #0969da;
-  --color-accent-hover: #0757b8;
-  --color-accent-subtle: #ddf4ff;
-  --color-success: #1a7f37;
-  --color-success-subtle: #dafbe1;
-  --color-success-border: #4ac26b;
-  --color-warning: #9a6700;
-  --color-warning-subtle: #fff8c5;
-  --color-warning-border: #d4a72c;
-  --color-danger: #cf222e;
-  --color-danger-hover: #a40e26;
-  --color-danger-text: #82071e;
-  --color-danger-subtle: #ffebe9;
-  --color-danger-border: #ff8182;
+  --color-accent: #1f5f5b;
+  --color-accent-hover: #174a47;
+  --color-accent-subtle: #dce9e6;
+  --color-success: #2e7d4f;
+  --color-success-subtle: #dff1e5;
+  --color-success-border: #82c39d;
+  --color-warning: #a86400;
+  --color-warning-subtle: #fcf0db;
+  --color-warning-border: #e2ad55;
+  --color-danger: #b4233c;
+  --color-danger-hover: #8e1a2f;
+  --color-danger-text: #8e1a2f;
+  --color-danger-subtle: #fbe8eb;
+  --color-danger-border: #e48d9c;
 
   --space-1: 0.25rem;
   --space-2: 0.5rem;
@@ -37,39 +41,54 @@
   --space-6: 2rem;
 
   --radius-small: 4px;
-  --radius: 8px;
+  --radius: 6px;
   --radius-pill: 999px;
 
-  --font-size-xs: 0.75rem;
+  /* Type scale: 13 / 14 / 16 / 20 / 28 px. */
+  --font-size-xs: 0.8125rem;
   --font-size-sm: 0.875rem;
   --font-size-base: 1rem;
-  --font-size-lg: 1.125rem;
-  --font-size-xl: 1.5rem;
+  --font-size-lg: 1.25rem;
+  --font-size-xl: 1.75rem;
 
-  --shadow-card: 0 1px 2px rgb(31 35 40 / 8%), 0 1px 3px rgb(31 35 40 / 6%);
-  --focus-ring: 0 0 0 3px rgb(9 105 218 / 35%);
+  /* Only for layers that float above the page: the sticky top bar and drawers. */
+  --shadow-card: 0 1px 0 rgb(28 43 51 / 6%), 0 4px 16px rgb(28 43 51 / 8%);
+  --focus-ring: 0 0 0 3px rgb(31 95 91 / 40%);
 
-  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Schibsted Grotesk Variable', system-ui, sans-serif;
   font-size: 16px;
   line-height: 1.5;
   color: var(--color-text);
-  background: var(--color-surface);
+  background: var(--color-page);
 }
 
 body {
   margin: 0;
 }
 
+h1,
+h2,
+h3,
+h4 {
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+/* Hours and balances line up in columns. */
+table {
+  font-variant-numeric: tabular-nums;
+}
+
 /* Buttons: secondary by default; one primary action per area. */
 button {
-  padding: 0.35rem 0.9rem;
+  padding: 0.4rem 0.9rem;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-small);
-  background: var(--color-surface-subtle);
+  border-radius: var(--radius);
+  background: var(--color-surface);
   color: var(--color-text);
   font: inherit;
   font-size: var(--font-size-sm);
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
 }
 
@@ -111,9 +130,9 @@ button.button-danger:hover:not(:disabled) {
 }
 
 select {
-  padding: 0.3rem 0.5rem;
+  padding: 0.35rem 0.5rem;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-small);
+  border-radius: var(--radius);
   background: var(--color-surface);
   color: var(--color-text);
   font: inherit;
@@ -143,48 +162,53 @@ select {
   background: var(--color-danger-subtle);
 }
 
-/* Chips: a short status label. The text always says the status, not only the colour. */
+/*
+ * Chips: a short status label, tinted in its tone. The text always says the status, not
+ * only the colour.
+ */
 .chip {
   display: inline-block;
-  padding: 0.05rem 0.55rem;
+  padding: 0.05rem 0.5rem;
   border-radius: var(--radius-pill);
   font-size: var(--font-size-xs);
   font-weight: 600;
   line-height: 1.5;
   white-space: nowrap;
-  color: var(--color-on-fill);
-  background: var(--color-text-muted);
+  color: var(--color-text-muted);
+  background: var(--color-border-subtle);
 }
 
 .chip-accent {
-  background: var(--color-accent);
+  color: var(--color-accent);
+  background: var(--color-accent-subtle);
 }
 
 .chip-success {
-  background: var(--color-success);
+  color: var(--color-success);
+  background: var(--color-success-subtle);
 }
 
 .chip-warning {
-  background: var(--color-warning);
+  color: var(--color-warning);
+  background: var(--color-warning-subtle);
 }
 
 .chip-danger {
-  background: var(--color-danger);
+  color: var(--color-danger-text);
+  background: var(--color-danger-subtle);
 }
 
-/* Eyebrow: a small uppercase label above a title or value. */
+/* Eyebrow: a small label above a title or value, in sentence case. */
 .eyebrow {
   margin: 0;
   font-size: var(--font-size-xs);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--color-text-muted);
 }
 
 /* Every modal dialog dims the page behind it. */
 dialog::backdrop {
-  background: rgb(0 0 0 / 30%);
+  background: rgb(28 43 51 / 35%);
 }
 
 /* Cards: a bordered surface that groups one topic. */
@@ -193,17 +217,17 @@ dialog::backdrop {
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   background: var(--color-surface);
-  box-shadow: var(--shadow-card);
 }
 
 /* A view's heading and its short explanation (schedule, balances, orders). */
 .view-heading {
   margin: 0;
   font-size: var(--font-size-xl);
+  letter-spacing: -0.01em;
 }
 
 .view-description {
-  max-width: 50rem;
+  max-width: 70ch;
   margin: var(--space-1) 0 var(--space-4);
   color: var(--color-text-muted);
 }
@@ -224,20 +248,19 @@ dialog::backdrop {
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   background: var(--color-surface);
-  box-shadow: var(--shadow-card);
 }
 
-/* Contract colours, shared by every table with employee rows. */
+/* Contract colours, shared by every table with employee rows: fjord, heather, cloudberry. */
 .contract-100 {
-  --contract-colour: #0969da;
+  --contract-colour: #2f5d8a;
 }
 
 .contract-80 {
-  --contract-colour: #8250df;
+  --contract-colour: #8a4f9e;
 }
 
 .contract-60 {
-  --contract-colour: #bf8700;
+  --contract-colour: #d9822b;
 }
 
 /* Plain data tables (balances, orders). The schedule grid has its own, denser style. */
@@ -248,7 +271,7 @@ dialog::backdrop {
 
 .data-table th,
 .data-table td {
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-2) 0.625rem;
   border-bottom: 1px solid var(--color-border-subtle);
 }
 

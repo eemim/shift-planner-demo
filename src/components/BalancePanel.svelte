@@ -167,7 +167,7 @@
   /* A track centred on 0: behind target grows left in red, ahead grows right in green. */
   .track {
     position: relative;
-    width: 8rem;
+    width: 6.5rem;
     height: 0.6rem;
     border-radius: var(--radius-pill);
     background: var(--color-surface-subtle);
