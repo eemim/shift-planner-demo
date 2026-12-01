@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { JobId } from '../lib/domain/types';
   import type { ScheduleViolation } from '../lib/domain/validator';
   import { jobsOfPlan, storedPlans } from '../lib/domain/plans';
   import { displayNamesOf } from '../lib/displayNames';
@@ -18,7 +19,7 @@
     ),
   );
 
-  function jobLabel(jobId: string): string {
+  function jobLabel(jobId: JobId): string {
     const job = jobsById.get(jobId);
     return job ? names.job(job) : jobId;
   }

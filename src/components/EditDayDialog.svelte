@@ -6,7 +6,7 @@
     editDraft,
     type DraftEdit,
   } from '../lib/domain/planEdits';
-  import type { EmployeeId, Pair } from '../lib/domain/types';
+  import type { EmployeeId, JobId, Pair } from '../lib/domain/types';
   import { displayNamesOf } from '../lib/displayNames';
   import { appStore } from '../lib/state/appStore.svelte';
   import { formatShortDate, strings } from '../lib/uiText';
@@ -56,7 +56,7 @@
   }
 
   /** The option chosen in a job's move list: the target pair's index, or '' for none. */
-  function selectedPairIndex(jobId: string): string {
+  function selectedPairIndex(jobId: JobId): string {
     if (edit?.kind !== 'move_job' || edit.jobId !== jobId) return '';
     const { toPair } = edit;
     return String(otherPairs.findIndex((pair) => isSamePair(pair, toPair)));
@@ -68,7 +68,7 @@
       : null;
   }
 
-  function chooseMove(jobId: string, pairIndex: string): void {
+  function chooseMove(jobId: JobId, pairIndex: string): void {
     const toPair = otherPairs[Number(pairIndex)];
     edit = pairIndex && toPair ? { kind: 'move_job', jobId, toPair } : null;
   }

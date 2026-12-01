@@ -1,5 +1,6 @@
 // All user-facing UI strings live here so a Finnish translation can be added in one place.
 // Date formatting lives here too, because the date format is part of the language.
+import { LEVELING_PERIOD_WEEKS, ORDER_MIN_LEAD_DAYS, PLAN_BLOCK_WEEKS } from './domain/constants';
 import { toUtcMs, weekNumberInPeriod, type IsoDate } from './domain/dates';
 import type { CandidatePriority } from './domain/offerCandidates';
 import type { CascadeEvent, CascadeStatus, OfferStatus } from './domain/offerCascade';
@@ -9,6 +10,7 @@ import type {
   ContractPct,
   EmployeeId,
   EventLogEntry,
+  JobId,
   OfferRequestId,
   Order,
   OrderRejection,
@@ -19,6 +21,11 @@ import type { ScheduleViolation } from './domain/validator';
 import type { InfeasibilityReason } from './solver/infeasibility';
 
 const LOCALE = 'en-GB';
+
+// Domain numbers the texts mention, taken from the constants so the texts can't drift.
+const LEAD_DAYS = String(ORDER_MIN_LEAD_DAYS);
+const PERIOD_WEEKS = String(LEVELING_PERIOD_WEEKS);
+const BLOCK_WEEKS = String(PLAN_BLOCK_WEEKS);
 
 const dateFormat = new Intl.DateTimeFormat(LOCALE, {
   weekday: 'short',
@@ -87,7 +94,7 @@ export function formatPlanWeeks(
   return `Weeks ${String(weekNumberInPeriod(periodStart, startDate))}–${String(weekNumberInPeriod(periodStart, endDate))}`;
 }
 
-const tabStatus: Readonly<Record<PlanStatus, string>> = { draft: 'draft', approved: 'approved' };
+const planStatus: Readonly<Record<PlanStatus, string>> = { draft: 'Draft', approved: 'Approved' };
 
 const priorityLabel: Readonly<Record<CandidatePriority, string>> = {
   same_day: 'free in this slot, works the other one',
@@ -99,7 +106,7 @@ const priorityLabel: Readonly<Record<CandidatePriority, string>> = {
 const orderRejection: Readonly<Record<OrderRejection, string>> = {
   unknown_customer: 'unknown customer',
   weekend: 'weekends are off',
-  too_soon: 'less than 7 days ahead',
+  too_soon: `less than ${LEAD_DAYS} days ahead`,
   already_booked: 'the customer already has a cleaning in that slot',
 };
 
@@ -143,7 +150,6 @@ export const strings = {
   appSubtitle: 'Demo – schedule planning for a house-cleaning team',
   storageUnavailable:
     'Your browser is blocking local storage, so changes are kept only until you reload the page.',
-  sidebarLabel: 'To do',
   clock: {
     label: 'Simulated today',
     isoWeek: (isoWeek: number) => `ISO week ${String(isoWeek)}`,
@@ -233,17 +239,16 @@ export const strings = {
     orders: 'Orders',
   },
   scheduleView: {
-    empty: 'No schedule yet. Generate the first three weeks from the To-do column.',
-    status: { draft: 'Draft', approved: 'Approved' } satisfies Record<PlanStatus, string>,
+    empty: `No schedule yet. Generate the first ${BLOCK_WEEKS} weeks from the To-do column.`,
+    status: planStatus,
     approvedInfo: (approvedAt: string) =>
       `Published on ${approvedAt}. Only an approved cover or extra work changes it now.`,
     draftInfo: (version: number, createdAt: string) =>
       `Version ${String(version)}, generated ${createdAt}. Click a day to swap a worker or move a job.`,
     generateEarly: (weeks: string) => `Generate ${weeks} now`,
-    periodPlanned:
-      'All 6 weeks of the leveling period are planned. The demo covers one period, so there is nothing more to generate.',
+    periodPlanned: `All ${PERIOD_WEEKS} weeks of the leveling period are planned. The demo covers one period, so there is nothing more to generate.`,
     tabsLabel: 'Plan blocks',
-    tab: (weeks: string, status: PlanStatus) => `${weeks} · ${tabStatus[status]}`,
+    tab: (weeks: string, status: PlanStatus) => `${weeks} · ${planStatus[status]}`,
     weekNavLabel: 'Week',
     previousWeek: 'Previous week',
     nextWeek: 'Next week',
@@ -264,8 +269,7 @@ export const strings = {
     legend: {
       contracts: 'Contracts:',
       slots: (am: string, pm: string) => `Slots: AM ${am} · PM ${pm}`,
-      offDays:
-        'Off (contract): the contract’s days off. Off (leveling): extra days off so the 6-week total meets the target.',
+      offDays: `Off (contract): the contract’s days off. Off (leveling): extra days off so the ${PERIOD_WEEKS}-week total meets the target.`,
     },
   },
 
@@ -302,8 +306,8 @@ export const strings = {
   violations: {
     describe: (
       violation: ScheduleViolation,
-      employeeName: (employeeId: string) => string,
-      jobLabel: (jobId: string) => string,
+      employeeName: (employeeId: EmployeeId) => string,
+      jobLabel: (jobId: JobId) => string,
     ): string => {
       switch (violation.rule) {
         case 'job_unassigned':
@@ -329,8 +333,7 @@ export const strings = {
   },
   ordersPanel: {
     heading: 'One-time orders',
-    description:
-      'Orders must come at least 7 days ahead. An order for a week not planned yet joins the next schedule; one for a published week is offered to free workers as extra work.',
+    description: `Orders must come at least ${LEAD_DAYS} days ahead. An order for a week not planned yet joins the next schedule; one for a published week is offered to free workers as extra work.`,
     empty: 'No one-time orders yet. They arrive as the simulated days pass.',
     customer: 'Customer',
     cleaning: 'Cleaning',
@@ -430,18 +433,16 @@ export const strings = {
 
   balancePanel: {
     heading: 'Work-time balance',
-    description:
-      'Planned hours against the contract target, per week and for the 6-week leveling period. Days are 8 hours, so single weeks can’t match the target; the solver levels the hours over the period.',
+    description: `Planned hours against the contract target, per week and for the ${PERIOD_WEEKS}-week leveling period. Days are 8 hours, so single weeks can’t match the target; the solver levels the hours over the period.`,
     employee: 'Employee',
     thisWeek: 'this week',
-    period: '6 weeks',
+    period: `${PERIOD_WEEKS} weeks`,
     ofTarget: (target: string) => `/ ${target}`,
     balanceToDate: 'Balance to date',
     projectedBalance: 'Projected at period end',
     legend: {
       toDate: 'Balance to date: hours worked before today minus the target so far.',
-      projected:
-        'Projected: hours worked plus the approved and draft schedule, minus the 6-week target. Red is behind target.',
+      projected: `Projected: hours worked plus the approved and draft schedule, minus the ${PERIOD_WEEKS}-week target. Red is behind target.`,
     },
   },
 } as const;

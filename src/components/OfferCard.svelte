@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { volunteersOf, type OfferStatus } from '../lib/domain/offerCascade';
+  import { volunteersOf, type OfferResponse, type OfferStatus } from '../lib/domain/offerCascade';
   import { approvalWarnings } from '../lib/domain/offerDecisions';
   import type { EmployeeId, OfferRequest } from '../lib/domain/types';
   import { displayNamesOf } from '../lib/displayNames';
@@ -46,7 +46,7 @@
     return cascade.status === 'offering' && offerStatusOf(employeeId) === 'pending';
   }
 
-  function answer(employeeId: EmployeeId, response: 'accept' | 'decline'): void {
+  function answer(employeeId: EmployeeId, response: OfferResponse): void {
     appStore.respondToOffer(request.id, employeeId, response);
   }
 </script>
