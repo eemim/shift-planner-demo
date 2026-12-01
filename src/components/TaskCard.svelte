@@ -1,7 +1,10 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
 
-  /** One card in the To-do column: a coloured edge for its urgency, a label and a title. */
+  /**
+   * One card in the To-do column: a label with a marker in the colour of its urgency, and
+   * a title. The most urgent kind (danger) also gets a tinted border, so it is seen first.
+   */
   let {
     tone,
     label,
@@ -16,16 +19,12 @@
 </script>
 
 <article class="card task tone-{tone}">
-  <p class="eyebrow label">{label}</p>
+  <p class="label"><span class="marker" aria-hidden="true"></span>{label}</p>
   <h3>{title}</h3>
   {@render children()}
 </article>
 
 <style>
-  .task {
-    border-left: 4px solid var(--tone);
-  }
-
   .tone-info {
     --tone: var(--color-accent);
   }
@@ -36,16 +35,30 @@
 
   .tone-danger {
     --tone: var(--color-danger);
+
+    border-color: var(--color-danger-border);
   }
 
   .label {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    font-size: var(--font-size-xs);
+    font-weight: 600;
     color: var(--tone);
+  }
+
+  .marker {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: var(--radius-pill);
+    background: var(--tone);
   }
 
   h3 {
     margin: var(--space-1) 0 var(--space-2);
     font-size: var(--font-size-base);
-    line-height: 1.3;
   }
 
   /* Card content: short paragraphs, callouts and a row of buttons. */

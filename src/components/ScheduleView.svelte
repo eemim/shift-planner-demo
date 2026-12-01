@@ -13,6 +13,8 @@
     summarizeStoredPlan,
   } from '../lib/domain/plans';
   import type { EmployeeId, PlanId } from '../lib/domain/types';
+  import { pairKey } from '../lib/domain/workerShifts';
+  import { pairHues } from '../lib/pairColours';
   import { appStore } from '../lib/state/appStore.svelte';
   import {
     formatContract,
@@ -25,6 +27,7 @@
   } from '../lib/uiText';
   import DayCell from './DayCell.svelte';
   import EditDayDialog from './EditDayDialog.svelte';
+  import EmployeeLabel from './EmployeeLabel.svelte';
   import GenerateOutcome from './GenerateOutcome.svelte';
 
   const text = strings.scheduleView;
@@ -77,6 +80,20 @@
     ),
   );
   const editable = $derived(plan?.status === 'draft');
+  /** Each day's pairs and their colour, keyed by `pairKey`. */
+  const pairHuesByDate = $derived(
+    new Map(
+      weekDates.map((date) => [
+        date,
+        pairHues(
+          appState.employees.flatMap((employee) => {
+            const day = dayOf(employee.id, date);
+            return day?.kind === 'work' ? [pairKey(employee.id, day.partnerId)] : [];
+          }),
+        ),
+      ]),
+    ),
+  );
 
   /** Generating ahead of the reminder; once the reminder is due, the To-do card asks. */
   const nextStart = $derived(nextBlockStart(appState));
@@ -93,6 +110,11 @@
 
   function dayOf(employeeId: EmployeeId, date: IsoDate): PlanDay | undefined {
     return summaryByEmployee.get(employeeId)?.days.get(date);
+  }
+
+  function hueOf(employeeId: EmployeeId, day: PlanDay): number | undefined {
+    if (day.kind !== 'work') return undefined;
+    return pairHuesByDate.get(day.date)?.get(pairKey(employeeId, day.partnerId));
   }
 
   function weekHoursOf(employeeId: EmployeeId): string {
@@ -178,7 +200,8 @@
               chosenTab = { planId: stored.id, plansKey };
             }}
           >
-            {text.tab(weeksOf(stored.startDate, stored.endDate), stored.status)}
+            {weeksOf(stored.startDate, stored.endDate)}
+            <span class="tab-status">{text.status[stored.status]}</span>
           </button>
         {/each}
       </div>
@@ -194,13 +217,13 @@
         >
           ◀
         </button>
-        <strong>
-          {text.week(
-            formatDemoWeek(appState.periodStart, week[0]),
+        <span class="week-label">
+          <strong>{formatDemoWeek(appState.periodStart, week[0])}</strong>
+          {text.weekDates(
             formatShortDate(week[1][0] ?? week[0]),
             formatShortDate(week[1].at(-1) ?? week[0]),
           )}
-        </strong>
+        </span>
         <button
           aria-label={text.nextWeek}
           disabled={weekIndex === weeks.length - 1}
@@ -236,14 +259,9 @@
       </thead>
       <tbody>
         {#each appState.employees as employee (employee.id)}
-          <tr class="contract-{employee.contractPct}">
+          <tr>
             <th scope="row" class="employee-column">
-              <span class="name">{employee.name}</span>
-              <span class="meta">
-                {formatContract(employee.contractPct)} · {text.hoursThisWeek(
-                  weekHoursOf(employee.id),
-                )}
-              </span>
+              <EmployeeLabel {employee} detail={text.hoursThisWeek(weekHoursOf(employee.id))} />
             </th>
             {#each weekDates as date (date)}
               {@const day = dayOf(employee.id, date)}
@@ -259,10 +277,10 @@
                       editing = { employeeId: employee.id, day };
                     }}
                   >
-                    <DayCell {day} />
+                    <DayCell {day} hue={hueOf(employee.id, day)} />
                   </button>
                 {:else if day}
-                  <DayCell {day} />
+                  <DayCell {day} hue={hueOf(employee.id, day)} />
                 {/if}
               </td>
             {/each}
@@ -279,6 +297,7 @@
         <span class="contract-key contract-{contract}">{formatContract(contract)}</span>
       {/each}
     </span>
+    <span>{text.legend.pairs}</span>
     <span>
       {text.legend.slots(
         text.slotTime(SLOT_TIMES.AM.start, SLOT_TIMES.AM.end),
@@ -341,14 +360,18 @@
     border-left: 1px solid var(--color-border);
   }
 
-  .segmented button.draft {
-    font-style: italic;
+  .tab-status {
+    margin-left: var(--space-1);
+    font-weight: 400;
+  }
+
+  .segmented button.draft .tab-status {
+    color: var(--color-warning);
   }
 
   .segmented button[aria-selected='true'] {
     background: var(--color-accent-subtle);
     color: var(--color-accent);
-    font-weight: 600;
   }
 
   .week-nav {
@@ -360,6 +383,15 @@
 
   .week-nav button {
     padding: 0.25rem 0.6rem;
+  }
+
+  .week-label {
+    color: var(--color-text-muted);
+  }
+
+  .week-label strong {
+    margin-right: var(--space-2);
+    color: var(--color-text);
   }
 
   .table-card.draft {
@@ -399,42 +431,41 @@
   }
 
   .employee-column {
-    width: 10rem;
+    width: 11rem;
   }
 
   tbody th {
     position: sticky;
     left: 0;
     z-index: 1;
-    border-left: 5px solid var(--contract-colour);
     background: var(--color-surface);
     font-weight: 400;
   }
 
-  .name {
-    display: block;
-    font-weight: 600;
-  }
-
-  .meta {
-    font-size: var(--font-size-xs);
-    color: var(--color-text-muted);
-  }
-
   .today {
-    background: var(--color-accent-subtle);
+    background: var(--color-accent-faint);
   }
 
   thead th.today {
     color: var(--color-accent);
+    box-shadow: inset 0 -3px 0 var(--color-accent);
   }
 
+  /* Days off are hatched, so the eye skips them and finds the work. */
   .off {
-    background: var(--color-surface-subtle);
+    background: repeating-linear-gradient(
+      135deg,
+      var(--color-surface-subtle) 0 6px,
+      var(--color-surface) 6px 12px
+    );
   }
 
   .sick {
-    background: var(--color-danger-subtle);
+    background: repeating-linear-gradient(
+      135deg,
+      var(--color-danger-subtle) 0 6px,
+      var(--color-surface) 6px 12px
+    );
   }
 
   .cell-button {
@@ -464,8 +495,16 @@
   }
 
   .contract-key {
-    margin-left: var(--space-2);
-    padding-left: var(--space-1);
-    border-left: 5px solid var(--contract-colour);
+    margin-left: var(--space-3);
+  }
+
+  .contract-key::before {
+    content: '';
+    display: inline-block;
+    width: 0.6rem;
+    height: 0.6rem;
+    margin-right: var(--space-1);
+    border: 2px solid var(--contract-colour);
+    border-radius: var(--radius-pill);
   }
 </style>

@@ -5,6 +5,7 @@
   import { displayNamesOf } from '../lib/displayNames';
   import { appStore } from '../lib/state/appStore.svelte';
   import { strings } from '../lib/uiText';
+  import Avatar from './Avatar.svelte';
   import TaskCard from './TaskCard.svelte';
   import ViolationList from './ViolationList.svelte';
 
@@ -27,6 +28,9 @@
 
   const appState = $derived(appStore.state);
   const names = $derived(displayNamesOf(appState));
+  const employeesById = $derived(
+    new Map(appState.employees.map((employee) => [employee.id, employee])),
+  );
   const cascade = $derived(request.cascade);
   const volunteers = $derived(volunteersOf(cascade));
   const tone = $derived.by(() => {
@@ -65,18 +69,19 @@
       <h4 class="eyebrow">
         {text.group(index + 1, group.priority)}
         {#if !offered}
-          <span class="not-offered">· {text.notOffered}</span>
+          <span class="chip not-offered">{text.notOffered}</span>
         {/if}
       </h4>
       <ul>
         {#each group.employeeIds as employeeId (employeeId)}
           {@const status = offerStatusOf(employeeId)}
           {@const name = names.employee(employeeId)}
+          {@const employee = employeesById.get(employeeId)}
           <li>
-            <span class="name">{name}</span>
-            {#if status}
-              <span class="chip {CHIP_TONE[status]}">{text.offerStatus[status]}</span>
+            {#if employee}
+              <Avatar {employee} small />
             {/if}
+            <span class="name">{name}</span>
             {#if canAnswer(employeeId)}
               <span class="replies">
                 <button
@@ -98,6 +103,8 @@
                   ✗ {text.declines}
                 </button>
               </span>
+            {:else if status}
+              <span class="chip {CHIP_TONE[status]}">{text.offerStatus[status]}</span>
             {/if}
           </li>
         {/each}
@@ -143,7 +150,7 @@
   .group {
     margin-bottom: var(--space-2);
     padding: var(--space-2);
-    border-radius: var(--radius-small);
+    border-radius: var(--radius);
     color: var(--color-text-muted);
   }
 
@@ -158,9 +165,8 @@
   }
 
   .not-offered {
+    margin-left: var(--space-1);
     font-weight: 400;
-    text-transform: none;
-    letter-spacing: 0;
   }
 
   ul {
@@ -179,8 +185,13 @@
   }
 
   .name {
-    min-width: 4.5rem;
-    font-weight: 500;
+    flex: 1;
+    min-width: 0;
+    font-weight: 600;
+  }
+
+  li .chip {
+    margin-left: auto;
   }
 
   .replies {

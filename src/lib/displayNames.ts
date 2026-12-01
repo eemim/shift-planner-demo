@@ -17,6 +17,11 @@ export interface DisplayNames extends EventLogNames {
   order: (order: Order) => string;
 }
 
+/** The two letters on an employee's avatar; two, because Leena and Laura share an L. */
+export function initialsOf(name: string): string {
+  return name.slice(0, 2);
+}
+
 /** Unknown ids are shown as they are, so a broken reference stays visible. */
 export function displayNamesOf(state: AppState): DisplayNames {
   const employeeNames = new Map(state.employees.map((employee) => [employee.id, employee.name]));

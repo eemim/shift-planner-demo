@@ -4,12 +4,12 @@
   import { appStore } from '../lib/state/appStore.svelte';
   import {
     formatBalance,
-    formatContract,
     formatDemoWeek,
     formatHours,
     formatShortDate,
     strings,
   } from '../lib/uiText';
+  import EmployeeLabel from './EmployeeLabel.svelte';
 
   const text = strings.balancePanel;
   /** The bar's half-width in hours, at least; a larger balance widens the scale. */
@@ -57,10 +57,13 @@
       <tbody>
         {#each balances as balance (balance.employeeId)}
           {@const employee = employeesById.get(balance.employeeId)}
-          <tr class="contract-{employee?.contractPct}">
+          <tr>
             <th scope="row">
-              <span class="name">{employee?.name ?? balance.employeeId}</span>
-              <span class="sub">{employee ? formatContract(employee.contractPct) : ''}</span>
+              {#if employee}
+                <EmployeeLabel {employee} small />
+              {:else}
+                {balance.employeeId}
+              {/if}
             </th>
             {#each balance.weeks as week (week.weekStart)}
               <td class="number" class:current={week.weekStart === currentWeek}>
@@ -111,18 +114,14 @@
     white-space: nowrap;
   }
 
+  /* Headings may wrap, so a long one like "Projected at period end" doesn't widen the table. */
   thead th {
     vertical-align: bottom;
+    white-space: normal;
   }
 
-  tbody th {
-    border-left: 5px solid var(--contract-colour);
-    font-weight: 400;
-  }
-
-  .name {
-    display: block;
-    font-weight: 600;
+  thead .sub {
+    white-space: nowrap;
   }
 
   .sub {
@@ -167,7 +166,7 @@
   /* A track centred on 0: behind target grows left in red, ahead grows right in green. */
   .track {
     position: relative;
-    width: 8rem;
+    width: 5.5rem;
     height: 0.6rem;
     border-radius: var(--radius-pill);
     background: var(--color-surface-subtle);

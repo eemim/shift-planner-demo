@@ -51,8 +51,8 @@
   /* The schedule takes the space; the office's actions sit in a fixed-width column. */
   .layout {
     display: grid;
+    flex: 1;
     grid-template-columns: minmax(0, 1fr) 24rem;
-    align-items: start;
   }
 
   main {
@@ -88,11 +88,19 @@
     font-weight: 600;
   }
 
+  /* The column stretches with the page, so its white background never stops short. */
   aside {
-    min-height: calc(100vh - 5rem);
     padding: var(--space-4) var(--space-5);
     border-left: 1px solid var(--color-border);
-    background: var(--color-surface-subtle);
+    background: var(--color-surface);
+  }
+
+  @media (width < 700px) {
+    main,
+    aside {
+      padding-right: var(--space-4);
+      padding-left: var(--space-4);
+    }
   }
 
   @media (width < 1100px) {
@@ -103,7 +111,6 @@
     /* On a narrow screen the actions come first, so they stay in view. */
     aside {
       order: -1;
-      min-height: 0;
       border-bottom: 1px solid var(--color-border);
       border-left: none;
     }
