@@ -7,13 +7,12 @@ import { createMilpSolver, type MilpSolver } from '../../src/lib/solver/highsSol
 import { toLpText } from '../../src/lib/solver/linearModel';
 import { SOLVER_OPTIONS } from '../../src/lib/solver/solvePlan';
 import { buildPlanModel, type PlannedWorkday } from '../../src/lib/solver/planModel';
-import { EMPLOYEES, TOMMI, weeklyCustomersInEverySlot } from '../domain/scheduleFixtures';
+import { BLOCK_1, EMPLOYEES, TOMMI, weeklyCustomersInEverySlot } from '../domain/scheduleFixtures';
 import { solveWorkdays } from './planFixtures';
 
 // Six seed employees (four 100%, one 80%, one 60%) can work 27 days a week together.
 // Two cleanings per slot need four workers a day (20 worker-days a week); three per slot
 // would need 30 worker-days, more than the weekly caps allow.
-const BLOCK_START = '2026-10-05';
 const SICK_DAYS = ['2026-10-12', '2026-10-13', '2026-10-14'];
 
 let solver: MilpSolver;
@@ -21,7 +20,7 @@ let workdays: PlannedWorkday[];
 
 function planningState(customersPerSlot: number, absences: Absence[] = []): PlanningState {
   return {
-    periodStart: BLOCK_START,
+    periodStart: BLOCK_1.startDate,
     employees: EMPLOYEES,
     customers: weeklyCustomersInEverySlot(customersPerSlot),
     orders: [],
@@ -38,7 +37,7 @@ beforeAll(async () => {
     type: 'sick',
     creditedHours: 0,
   }));
-  workdays = solveWorkdays(solver, buildPlanInput(planningState(2, sickTommi), BLOCK_START));
+  workdays = solveWorkdays(solver, buildPlanInput(planningState(2, sickTommi), BLOCK_1.startDate));
 });
 
 function workdaysOn(date: string): PlannedWorkday[] {
@@ -86,7 +85,7 @@ describe('Weekly workday cap per contract', () => {
   });
 
   it('makes the plan infeasible when the cleanings need more workdays than allowed', () => {
-    const input = buildPlanInput(planningState(3), BLOCK_START);
+    const input = buildPlanInput(planningState(3), BLOCK_1.startDate);
     const result = solver.solve(toLpText(buildPlanModel(input).model), SOLVER_OPTIONS);
 
     expect(result.kind).toBe('infeasible');

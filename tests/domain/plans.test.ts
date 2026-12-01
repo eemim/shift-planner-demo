@@ -18,9 +18,8 @@ import {
 } from '../../src/lib/domain/plans';
 import { createSeedState } from '../../src/lib/domain/seed';
 import type { AppState, Assignment } from '../../src/lib/domain/types';
-import { assign, BLOCK_1, JAKE, job, LEENA, PETRI, TOMMI } from './scheduleFixtures';
+import { assign, BLOCK_1, BLOCK_2, JAKE, job, LEENA, PETRI, TOMMI } from './scheduleFixtures';
 
-const BLOCK_2 = { startDate: '2026-10-26', endDate: '2026-11-15' };
 const BLOCK_3 = { startDate: '2026-11-16', endDate: '2026-12-06' };
 
 const block1Assignments: Assignment[] = [assign(job('2026-10-05', 'AM'), PETRI, JAKE)];

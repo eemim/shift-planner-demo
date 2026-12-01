@@ -8,22 +8,22 @@ import type { Absence } from '../../src/lib/domain/types';
 import {
   ANNA,
   EMPLOYEES,
+  FRI,
   fullDays,
   JAKE,
   job,
   LEENA,
+  MON,
   PETRI,
+  THU,
   TOMMI,
-  VEIKKO,
+  TUE,
   type Schedule,
+  VEIKKO,
+  WED,
 } from './scheduleFixtures';
 
 // A one-week plan: Mon 2026-10-05 to Sun 2026-10-11.
-const MON = '2026-10-05';
-const TUE = '2026-10-06';
-const WED = '2026-10-07';
-const THU = '2026-10-08';
-const FRI = '2026-10-09';
 
 function summaryOf(employeeId: string, schedule: Schedule, absences: Absence[] = []) {
   const summary = summarizePlan({

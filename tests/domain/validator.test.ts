@@ -10,14 +10,13 @@ import {
   JAKE,
   job,
   LEENA,
+  MON,
   PETRI,
   TOMMI,
-  VEIKKO,
   type Schedule,
+  VEIKKO,
+  WEEK_1,
 } from './scheduleFixtures';
-
-const MONDAY = '2026-10-05';
-const WEEK_1 = ['2026-10-05', '2026-10-06', '2026-10-07', '2026-10-08', '2026-10-09'];
 
 function violationsOf(schedule: Schedule, absences: Absence[] = []) {
   const input: ScheduleToValidate = { employees: EMPLOYEES, ...schedule, absences };
@@ -36,7 +35,7 @@ describe('A valid schedule', () => {
 });
 
 describe('Every job gets exactly one pair', () => {
-  const morning = job(MONDAY, 'AM');
+  const morning = job(MON, 'AM');
 
   it('reports a job without a pair', () => {
     expect(violationsOf({ jobs: [morning], assignments: [] })).toEqual([
@@ -61,7 +60,7 @@ describe('Every job gets exactly one pair', () => {
 });
 
 describe('A pair is two different known workers', () => {
-  const morning = job(MONDAY, 'AM');
+  const morning = job(MON, 'AM');
 
   it('reports the same worker on both places', () => {
     const schedule = { jobs: [morning], assignments: [assign(morning, PETRI, PETRI)] };
@@ -82,41 +81,39 @@ describe('A pair is two different known workers', () => {
 
 describe('A worker does at most one job per slot', () => {
   it('reports both workers when a pair has two jobs in the same slot', () => {
-    const first = job(MONDAY, 'AM', 'cust-01');
-    const second = job(MONDAY, 'AM', 'cust-02');
+    const first = job(MON, 'AM', 'cust-01');
+    const second = job(MON, 'AM', 'cust-02');
     const schedule = {
       jobs: [first, second],
       assignments: [assign(first, PETRI, JAKE), assign(second, PETRI, JAKE)],
     };
 
     expect(violationsOf(schedule)).toEqual([
-      { rule: 'worker_double_booked', employeeId: PETRI, date: MONDAY, slot: 'AM' },
-      { rule: 'worker_double_booked', employeeId: JAKE, date: MONDAY, slot: 'AM' },
+      { rule: 'worker_double_booked', employeeId: PETRI, date: MON, slot: 'AM' },
+      { rule: 'worker_double_booked', employeeId: JAKE, date: MON, slot: 'AM' },
     ]);
   });
 });
 
 describe('A pair stays together for the whole day', () => {
   it('reports a worker with a different partner in the afternoon', () => {
-    const morning = job(MONDAY, 'AM');
-    const afternoon = job(MONDAY, 'PM');
+    const morning = job(MON, 'AM');
+    const afternoon = job(MON, 'PM');
     const schedule = {
       jobs: [morning, afternoon],
       assignments: [assign(morning, PETRI, JAKE), assign(afternoon, PETRI, LEENA)],
     };
 
-    expect(violationsOf(schedule)).toEqual([
-      { rule: 'pair_split', employeeId: PETRI, date: MONDAY },
-    ]);
+    expect(violationsOf(schedule)).toEqual([{ rule: 'pair_split', employeeId: PETRI, date: MON }]);
   });
 });
 
 describe('An absent worker is not scheduled', () => {
   it('reports a sick worker who still has jobs that day', () => {
-    const sickTommi: Absence = { employeeId: TOMMI, date: MONDAY, type: 'sick', creditedHours: 8 };
+    const sickTommi: Absence = { employeeId: TOMMI, date: MON, type: 'sick', creditedHours: 8 };
 
-    expect(violationsOf(fullDays([MONDAY], TOMMI, VEIKKO), [sickTommi])).toEqual([
-      { rule: 'absent_worker_assigned', employeeId: TOMMI, date: MONDAY },
+    expect(violationsOf(fullDays([MON], TOMMI, VEIKKO), [sickTommi])).toEqual([
+      { rule: 'absent_worker_assigned', employeeId: TOMMI, date: MON },
     ]);
   });
 });
@@ -136,13 +133,13 @@ describe('Weekly workday cap per contract (100% → 5, 80% → 4, 60% → 3)', (
     const schedule = fullDays(WEEK_1.slice(0, 4), ANNA, PETRI);
 
     expect(violationsOf(schedule)).toEqual([
-      { rule: 'weekly_cap_exceeded', employeeId: ANNA, weekStart: MONDAY, workdays: 4, cap: 3 },
+      { rule: 'weekly_cap_exceeded', employeeId: ANNA, weekStart: MON, workdays: 4, cap: 3 },
     ]);
   });
 
   it('reports an 80% worker on a fifth day in the same week', () => {
     expect(violationsOf(fullDays(WEEK_1, LEENA, PETRI))).toEqual([
-      { rule: 'weekly_cap_exceeded', employeeId: LEENA, weekStart: MONDAY, workdays: 5, cap: 4 },
+      { rule: 'weekly_cap_exceeded', employeeId: LEENA, weekStart: MON, workdays: 5, cap: 4 },
     ]);
   });
 
@@ -160,21 +157,21 @@ describe('Weekly workday cap per contract (100% → 5, 80% → 4, 60% → 3)', (
     });
 
     expect(violationsOf(schedule)).toEqual([
-      { rule: 'weekly_cap_exceeded', employeeId: ANNA, weekStart: MONDAY, workdays: 4, cap: 3 },
+      { rule: 'weekly_cap_exceeded', employeeId: ANNA, weekStart: MON, workdays: 4, cap: 3 },
     ]);
   });
 });
 
 describe('The validator reports every violation at once', () => {
   it('lists problems of different rules together', () => {
-    const morning = job(MONDAY, 'AM');
-    const afternoon = job(MONDAY, 'PM');
-    const sickTommi: Absence = { employeeId: TOMMI, date: MONDAY, type: 'sick', creditedHours: 4 };
+    const morning = job(MON, 'AM');
+    const afternoon = job(MON, 'PM');
+    const sickTommi: Absence = { employeeId: TOMMI, date: MON, type: 'sick', creditedHours: 4 };
     const schedule = { jobs: [morning, afternoon], assignments: [assign(morning, TOMMI, VEIKKO)] };
 
     expect(violationsOf(schedule, [sickTommi])).toEqual([
       { rule: 'job_unassigned', jobId: afternoon.id },
-      { rule: 'absent_worker_assigned', employeeId: TOMMI, date: MONDAY },
+      { rule: 'absent_worker_assigned', employeeId: TOMMI, date: MON },
     ]);
   });
 });

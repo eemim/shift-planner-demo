@@ -15,14 +15,15 @@ import {
   JAKE,
   job,
   LEENA,
+  MON,
   PETRI,
   TOMMI,
-  VEIKKO,
   type Schedule,
+  VEIKKO,
 } from './scheduleFixtures';
 
 // The leveling period runs from Mon 2026-10-05 (week 1) to Sun 2026-11-15 (week 6).
-const PERIOD_START = '2026-10-05';
+const PERIOD_START = MON;
 
 /** The first `count` workdays (Mon, Tue, …) of demo week `week`. */
 function workdaysOfWeek(week: number, count: number): IsoDate[] {

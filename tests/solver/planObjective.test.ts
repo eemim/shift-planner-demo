@@ -2,7 +2,8 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { createMilpSolver, type MilpSolver } from '../../src/lib/solver/highsSolver';
 import type { PlannedWorkday } from '../../src/lib/solver/planModel';
 import { JAKE, PETRI, TOMMI, VEIKKO, EMPLOYEES } from '../domain/scheduleFixtures';
-import { plannedHours, oneWeekInput, solveWorkdays, WEEK_1 } from './planFixtures';
+import { WEEK_1 } from '../domain/scheduleFixtures';
+import { plannedHours, oneWeekInput, solveWorkdays } from './planFixtures';
 
 // One week, one cleaning per slot: 80 hours of work for four full-time workers.
 const FOUR_WORKERS = EMPLOYEES.filter((employee) =>

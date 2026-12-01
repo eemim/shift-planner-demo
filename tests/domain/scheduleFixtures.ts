@@ -96,8 +96,19 @@ export function weeklyFullDay(
   ];
 }
 
+// Demo week 1, the start of the leveling period.
+export const MON = '2026-10-05';
+export const TUE = '2026-10-06';
+export const WED = '2026-10-07';
+export const THU = '2026-10-08';
+export const FRI = '2026-10-09';
+export const WEEK_1 = [MON, TUE, WED, THU, FRI];
+
 /** The first plan block: demo weeks 1–3. */
-export const BLOCK_1 = { startDate: '2026-10-05', endDate: '2026-10-25' };
+export const BLOCK_1 = { startDate: MON, endDate: '2026-10-25' };
+
+/** The second plan block: demo weeks 4–6. */
+export const BLOCK_2 = { startDate: '2026-10-26', endDate: '2026-11-15' };
 
 /** The state with the assignments generated and approved as block 1. */
 export function withPublishedBlock(state: AppState, assignments: readonly Assignment[]): AppState {

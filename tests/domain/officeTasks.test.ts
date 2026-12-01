@@ -9,18 +9,18 @@ import type { AppState, Order } from '../../src/lib/domain/types';
 import {
   BLOCK_1,
   EMPLOYEES,
+  FRI,
   PETRI,
+  THU,
   TOMMI,
+  WED,
   weeklyCustomersInEverySlot,
   weeklyFullDay,
   withPublishedBlock,
 } from './scheduleFixtures';
 
-const WEDNESDAY_WEEK_1 = '2026-10-07';
-const THURSDAY_WEEK_1 = '2026-10-08';
-const FRIDAY_WEEK_1 = '2026-10-09';
-const WEDNESDAY_WEEK_2 = '2026-10-14';
-const THURSDAY_WEEK_2 = '2026-10-15';
+const WED_WEEK_2 = '2026-10-14';
+const THU_WEEK_2 = '2026-10-15';
 const REQUEST = 'offer-1';
 
 const seed = createSeedState();
@@ -38,8 +38,8 @@ const base: AppState = {
 
 /** Block 1 approved; on Wednesday and Thursday of week 1 Tommi works with Petri. */
 const published = withPublishedBlock(base, [
-  ...weeklyFullDay(WEDNESDAY_WEEK_1, PETRI, TOMMI),
-  ...weeklyFullDay(THURSDAY_WEEK_1, PETRI, TOMMI),
+  ...weeklyFullDay(WED, PETRI, TOMMI),
+  ...weeklyFullDay(THU, PETRI, TOMMI),
 ]);
 
 function on(state: AppState, today: string): AppState {
@@ -83,11 +83,11 @@ describe('The office plans the first block, and the next one once the reminder i
   });
 
   it('has nothing to plan while the published block runs and no reminder is due', () => {
-    expect(kindsOf(on(published, WEDNESDAY_WEEK_2))).toEqual([]);
+    expect(kindsOf(on(published, WED_WEEK_2))).toEqual([]);
   });
 
   it('asks for the next block from Thursday of the block’s second week', () => {
-    expect(officeTasks(on(published, THURSDAY_WEEK_2))).toEqual([
+    expect(officeTasks(on(published, THU_WEEK_2))).toEqual([
       {
         kind: 'plan_next_block',
         startDate: '2026-10-26',
@@ -159,48 +159,48 @@ describe('An order for an unplanned week is news on the day it arrives', () => {
   });
 
   it('drops it the next day, because the next schedule includes it anyway', () => {
-    expect(kindsOf(on(withOrder, FRIDAY_WEEK_1))).toEqual([]);
+    expect(kindsOf(on(withOrder, FRI))).toEqual([]);
   });
 });
 
 describe('A sick call is news on the day it is made', () => {
-  const reported = reportSick(on(published, WEDNESDAY_WEEK_1), TOMMI);
+  const reported = reportSick(on(published, WED), TOMMI);
 
   it('shows the sick call first, then its running cover offers', () => {
     expect(kindsOf(reported)).toEqual(['sick_call', 'offer_running', 'offer_running']);
   });
 
   it('drops the sick call the next day while the covers keep running', () => {
-    expect(kindsOf(on(reported, THURSDAY_WEEK_1))).toEqual(['offer_running', 'offer_running']);
+    expect(kindsOf(on(reported, THU))).toEqual(['offer_running', 'offer_running']);
   });
 });
 
 describe('Accepted offers wait for the office’s decision', () => {
   it('asks the office to approve as soon as a volunteer accepts', () => {
-    const reported = on(reportSick(on(published, WEDNESDAY_WEEK_1), TOMMI), THURSDAY_WEEK_1);
+    const reported = on(reportSick(on(published, WED), TOMMI), THU);
     const accepted = answerCurrentGroup(reported, 'accept');
     expect(kindsOf(accepted)).toEqual(['offer_awaiting_approval', 'offer_running']);
   });
 });
 
 describe('An unfilled sick cover stays a task until its day has passed', () => {
-  const unfilled = declineEveryGroup(reportSick(on(published, WEDNESDAY_WEEK_1), TOMMI));
+  const unfilled = declineEveryGroup(reportSick(on(published, WED), TOMMI));
 
   it('asks the office to cover the day by hand', () => {
-    expect(kindsOf(on(unfilled, WEDNESDAY_WEEK_1))).toContain('cover_unfilled');
+    expect(kindsOf(on(unfilled, WED))).toContain('cover_unfilled');
   });
 
   it('drops the task once the day is over', () => {
-    expect(kindsOf(on(unfilled, THURSDAY_WEEK_1))).not.toContain('cover_unfilled');
+    expect(kindsOf(on(unfilled, THU))).not.toContain('cover_unfilled');
   });
 });
 
 describe('Tasks come most urgent first', () => {
   it('puts approvals before the schedule, orders and running offers', () => {
-    const reported = reportSick(on(published, WEDNESDAY_WEEK_1), TOMMI);
+    const reported = reportSick(on(published, WED), TOMMI);
     const state = on(
       { ...answerCurrentGroup(reported, 'accept'), orders: [WEEK_3_ORDER, WEEK_4_ORDER] },
-      THURSDAY_WEEK_2,
+      THU_WEEK_2,
     );
     expect(kindsOf(state)).toEqual([
       'offer_awaiting_approval',

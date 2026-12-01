@@ -12,9 +12,7 @@ import {
   decodeWorkdays,
   type PlannedWorkday,
 } from '../../src/lib/solver/planModel';
-import { weeklyCustomersInEverySlot } from '../domain/scheduleFixtures';
-
-export const WEEK_1 = ['2026-10-05', '2026-10-06', '2026-10-07', '2026-10-08', '2026-10-09'];
+import { FRI, MON, WEEK_1, weeklyCustomersInEverySlot } from '../domain/scheduleFixtures';
 
 /**
  * Demo week 1 with one cleaning in every slot: two workers per slot every day, 80 hours of
@@ -25,14 +23,14 @@ export function oneWeekInput(
   targetHours: Readonly<Record<EmployeeId, number>>,
 ): PlanInput {
   return {
-    startDate: '2026-10-05',
+    startDate: MON,
     endDate: '2026-10-11',
     workdays: WEEK_1,
     employees: employees.map((employee) => ({
       ...employee,
       targetHours: targetHours[employee.id] ?? 0,
     })),
-    jobs: generateJobs(weeklyCustomersInEverySlot(1), [], '2026-10-05', '2026-10-09'),
+    jobs: generateJobs(weeklyCustomersInEverySlot(1), [], MON, FRI),
     absences: [],
   };
 }
