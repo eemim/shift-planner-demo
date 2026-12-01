@@ -10,8 +10,9 @@
 // 5 − (weekly workday cap) are `contract` days (none for full-time), given to the days
 // closest to the weekend first; any further days off are `leveling` days, which keep the
 // hours on target over the leveling period.
-import { CONTRACTS, SLOTS, WORKDAYS_PER_WEEK } from './constants';
+import { CONTRACTS, WORKDAYS_PER_WEEK } from './constants';
 import { addDays, daysBetween, isoWeekday, isWorkday, mondayOf, type IsoDate } from './dates';
+import { compareJobs } from './jobs';
 import {
   absentWorkerDays,
   groupByWorkerDay,
@@ -69,9 +70,7 @@ function workDay(workerDay: WorkerDay, sickDays: ReadonlySet<string>): PlanDay {
   return {
     date: workerDay.date,
     kind: 'work',
-    jobs: workerDay.shifts
-      .map((shift) => shift.job)
-      .toSorted((first, second) => SLOTS.indexOf(first.slot) - SLOTS.indexOf(second.slot)),
+    jobs: workerDay.shifts.map((shift) => shift.job).toSorted(compareJobs),
     partnerId,
     partnerSick: sickDays.has(workerDayKey(partnerId, workerDay.date)),
   };

@@ -52,14 +52,19 @@ export function isAvailable({ employee }: IndexedEmployee, day: ModelDay): boole
   return day.availableEmployeeIds.has(employee.id);
 }
 
+/** The `e_d` suffix of a per-worker, per-day name, e.g. `iso_3_7` for iso[3,7]. */
+export function workerDayName(employee: IndexedEmployee, day: ModelDay): string {
+  return `${String(employee.index)}_${String(day.index)}`;
+}
+
 /** `x[e,d,s]`: worker e cleans in slot s on day d. */
 export function slotVariable(employee: IndexedEmployee, day: ModelDay, slot: Slot): string {
-  return `x_${slot}_${String(employee.index)}_${String(day.index)}`;
+  return `x_${slot}_${workerDayName(employee, day)}`;
 }
 
 /** `f[e,d]`: worker e cleans in both slots on day d (a full day). */
 export function fullDayVariable(employee: IndexedEmployee, day: ModelDay): string {
-  return `f_${String(employee.index)}_${String(day.index)}`;
+  return `f_${workerDayName(employee, day)}`;
 }
 
 /** cleanings[e,d] = Σ_s x[e,d,s], as terms. Empty when the worker is absent. */

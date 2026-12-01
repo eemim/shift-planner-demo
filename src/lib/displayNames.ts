@@ -1,6 +1,6 @@
 // Display names: turns the ids in the app state into the names the UI shows, so every
 // component names employees, customers and jobs the same way.
-import { offerRequestById, jobsOfRequest } from './domain/offerRequests';
+import { jobsOfSubject, offerRequestById } from './domain/offerRequests';
 import type { AppState, CustomerId, EmployeeId, Job, OfferRequestId, Order } from './domain/types';
 import { formatDate, formatList, formatShortDate, strings, type EventLogNames } from './uiText';
 
@@ -36,7 +36,9 @@ export function displayNamesOf(state: AppState): DisplayNames {
           date,
         );
       }
-      const customers = jobsOfRequest(state, request).map((job) => customer(job.customerId));
+      const customers = jobsOfSubject(state, request.subject).map((job) =>
+        customer(job.customerId),
+      );
       return strings.offerRequestTitle.extraWork(formatList(customers), date);
     },
     employeeList: (employeeIds) => formatList(employeeIds.map(employee)),

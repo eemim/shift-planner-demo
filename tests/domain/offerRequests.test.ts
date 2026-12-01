@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { appendToEventLog } from '../../src/lib/domain/eventLog';
 import {
-  jobsOfRequest,
+  jobsOfSubject,
   offerRequestById,
   openOfferRequest,
   respondToOfferRequest,
@@ -147,7 +147,9 @@ describe('Answers move the cascade on', () => {
 
 describe('A request knows its jobs', () => {
   it('finds the jobs of the request', () => {
-    expect(jobsOfRequest(opened, offerRequestById(opened, REQUEST))).toEqual(WEDNESDAY_JOBS);
+    expect(jobsOfSubject(opened, offerRequestById(opened, REQUEST).subject)).toEqual(
+      WEDNESDAY_JOBS,
+    );
   });
 });
 

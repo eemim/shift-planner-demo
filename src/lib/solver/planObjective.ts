@@ -7,6 +7,7 @@ import {
   cleaningsOn,
   fullDayVariable,
   negated,
+  workerDayName,
   worksOn,
   type IndexedEmployee,
   type ModelDay,
@@ -108,7 +109,7 @@ function isolatedDaysOff(employee: IndexedEmployee, days: readonly ModelDay[]): 
       ) {
         return NO_PARTS;
       }
-      const workerDay = `${String(employee.index)}_${String(day.index)}`;
+      const workerDay = workerDayName(employee, day);
       const isolated = `iso_${workerDay}`;
       return {
         objective: [term(isolated, OBJECTIVE_WEIGHTS.isolatedDayOff)],

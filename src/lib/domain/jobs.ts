@@ -1,5 +1,6 @@
 // Job generation: turns customer subscriptions and one-time orders into jobs, i.e.
 // concrete cleanings on a date and slot, for a date range.
+import { SLOTS } from './constants';
 import { isoWeekday, isoWeekNumber, workdaysInRange, type IsoDate } from './dates';
 import type {
   Customer,
@@ -60,10 +61,11 @@ function oneTimeJobs(orders: readonly Order[], from: IsoDate, to: IsoDate): Job[
     }));
 }
 
-function compareJobs(first: Job, second: Job): number {
+/** By date, then slot (AM before PM), then customer. */
+export function compareJobs(first: Job, second: Job): number {
   return (
     first.date.localeCompare(second.date) ||
-    first.slot.localeCompare(second.slot) ||
+    SLOTS.indexOf(first.slot) - SLOTS.indexOf(second.slot) ||
     first.customerId.localeCompare(second.customerId)
   );
 }
