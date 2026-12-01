@@ -67,6 +67,13 @@ body {
   margin: 0;
 }
 
+/* The top bar, then the layout filling the rest of the window. */
+#app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
 h1,
 h2,
 h3,

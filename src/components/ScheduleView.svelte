@@ -14,7 +14,6 @@
   } from '../lib/domain/plans';
   import type { EmployeeId, PlanId } from '../lib/domain/types';
   import { pairKey } from '../lib/domain/workerShifts';
-  import { initialsOf } from '../lib/displayNames';
   import { pairHues } from '../lib/pairColours';
   import { appStore } from '../lib/state/appStore.svelte';
   import {
@@ -26,6 +25,7 @@
     formatShortDate,
     strings,
   } from '../lib/uiText';
+  import Avatar from './Avatar.svelte';
   import DayCell from './DayCell.svelte';
   import EditDayDialog from './EditDayDialog.svelte';
   import GenerateOutcome from './GenerateOutcome.svelte';
@@ -259,10 +259,10 @@
       </thead>
       <tbody>
         {#each appState.employees as employee (employee.id)}
-          <tr class="contract-{employee.contractPct}">
+          <tr>
             <th scope="row" class="employee-column">
               <span class="employee">
-                <span class="avatar" aria-hidden="true">{initialsOf(employee.name)}</span>
+                <Avatar {employee} />
                 <span>
                   <span class="name">
                     {employee.name}
@@ -455,19 +455,6 @@
     display: flex;
     align-items: center;
     gap: var(--space-2);
-  }
-
-  /* The ring is the employee's contract colour; the legend explains the colours. */
-  .avatar {
-    display: inline-grid;
-    flex: none;
-    place-items: center;
-    width: 2rem;
-    height: 2rem;
-    border: 2px solid var(--contract-colour);
-    border-radius: var(--radius-pill);
-    font-size: var(--font-size-xs);
-    font-weight: 700;
   }
 
   .name {
