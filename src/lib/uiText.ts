@@ -1,7 +1,7 @@
 // All user-facing UI strings live here, so the language is changed in one place.
 // Date, number and slot formatting live here too, because they are part of the language.
 import { LEVELING_PERIOD_WEEKS, ORDER_MIN_LEAD_DAYS, PLAN_BLOCK_WEEKS } from './domain/constants';
-import { toUtcMs, weekNumberInPeriod, type IsoDate } from './domain/dates';
+import { isoWeekNumber, toUtcMs, type IsoDate } from './domain/dates';
 import type { CandidatePriority } from './domain/offerCandidates';
 import type { CascadeEvent, CascadeStatus, OfferStatus } from './domain/offerCascade';
 import type { OrderStatus } from './domain/orderStatus';
@@ -87,18 +87,14 @@ export function formatBalance(hours: number): string {
   return balanceFormat.format(hours);
 }
 
-/** E.g. "Week 2": the demo week of `date`, counted from the leveling period start. */
-export function formatDemoWeek(periodStart: IsoDate, date: IsoDate): string {
-  return `Week ${String(weekNumberInPeriod(periodStart, date))}`;
+/** E.g. "Week 41": the calendar (ISO) week of `date`, as Finnish calendars number weeks. */
+export function formatWeek(date: IsoDate): string {
+  return `Week ${String(isoWeekNumber(date))}`;
 }
 
-/** E.g. "Weeks 1–3": a plan block in demo weeks, counted from the leveling period start. */
-export function formatPlanWeeks(
-  periodStart: IsoDate,
-  startDate: IsoDate,
-  endDate: IsoDate,
-): string {
-  return `Weeks ${String(weekNumberInPeriod(periodStart, startDate))}–${String(weekNumberInPeriod(periodStart, endDate))}`;
+/** E.g. "Weeks 41–43": a plan block in calendar weeks. */
+export function formatPlanWeeks(startDate: IsoDate, endDate: IsoDate): string {
+  return `Weeks ${String(isoWeekNumber(startDate))}–${String(isoWeekNumber(endDate))}`;
 }
 
 const planStatus: Readonly<Record<PlanStatus, string>> = { draft: 'Draft', approved: 'Approved' };
@@ -159,7 +155,6 @@ export const strings = {
     'Your browser is blocking local storage, so changes are kept only until you reload the page.',
   clock: {
     label: 'Simulated today',
-    calendarWeek: (week: number) => `Week ${String(week)}`,
     plusOneDay: '+1 day',
     plusOneWeek: '+1 week',
     resetDemo: 'Reset demo',

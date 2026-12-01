@@ -62,11 +62,6 @@ export function mondayOf(date: IsoDate): IsoDate {
   return addDays(date, 1 - isoWeekday(date));
 }
 
-/** Week 1, 2, 3, … counted from the Monday that starts the leveling period. */
-export function weekNumberInPeriod(periodStart: IsoDate, date: IsoDate): number {
-  return Math.floor(daysBetween(mondayOf(periodStart), date) / 7) + 1;
-}
-
 /** ISO 8601 week number. Biweekly customers are scheduled by its parity (odd/even). */
 export function isoWeekNumber(date: IsoDate): number {
   // An ISO week belongs to the year that contains its Thursday.
