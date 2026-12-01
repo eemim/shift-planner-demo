@@ -1,7 +1,7 @@
 <script lang="ts">
   import { isoWeekNumber } from '../lib/domain/dates';
   import { appStore } from '../lib/state/appStore.svelte';
-  import { formatDate, formatDemoWeek, strings } from '../lib/uiText';
+  import { formatDate, strings } from '../lib/uiText';
   import EventLog from './EventLog.svelte';
 
   const text = strings.clock;
@@ -21,10 +21,7 @@
     <div class="today">
       <span class="label">{text.label}</span>
       <strong class="date">{formatDate(today)}</strong>
-      <span class="week">
-        <span class="demo-week">{formatDemoWeek(appStore.state.periodStart, today)}</span>
-        {text.isoWeek(isoWeekNumber(today))}
-      </span>
+      <span class="week">{text.calendarWeek(isoWeekNumber(today))}</span>
     </div>
     <div class="stepper" role="group" aria-label={text.label}>
       <button class="step primary" onclick={appStore.advanceOneDay}>{text.plusOneDay}</button>
@@ -122,11 +119,6 @@
 
   .week {
     font-size: var(--font-size-sm);
-    color: var(--bar-text-muted);
-  }
-
-  .demo-week {
-    margin-right: var(--space-1);
     color: var(--bar-text);
     font-weight: 600;
   }

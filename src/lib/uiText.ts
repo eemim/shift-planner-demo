@@ -152,7 +152,7 @@ export const strings = {
     'Your browser is blocking local storage, so changes are kept only until you reload the page.',
   clock: {
     label: 'Simulated today',
-    isoWeek: (isoWeek: number) => `ISO week ${String(isoWeek)}`,
+    calendarWeek: (week: number) => `Week ${String(week)}`,
     plusOneDay: '+1 day',
     plusOneWeek: '+1 week',
     resetDemo: 'Reset demo',
