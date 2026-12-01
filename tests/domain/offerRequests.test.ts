@@ -10,6 +10,7 @@ import { createSeedState } from '../../src/lib/domain/seed';
 import type { AppState, OfferSubject } from '../../src/lib/domain/types';
 import {
   ANNA,
+  assign,
   EMPLOYEES,
   JAKE,
   LEENA,
@@ -18,6 +19,7 @@ import {
   VEIKKO,
   weeklyCustomersInEverySlot,
   weeklyJob,
+  withPublishedBlock,
 } from './scheduleFixtures';
 
 const WEDNESDAY = '2026-10-07';
@@ -97,6 +99,22 @@ describe('Opening a request offers the shift to the first priority group', () =>
     };
 
     expect(offerRequestById(openOfferRequest(base, extraWork), REQUEST).cascade.places).toBe(2);
+  });
+
+  it('offers extra work first to workers who are free only in its slot', () => {
+    const morningJob = weeklyJob(WEDNESDAY, 'AM');
+    const withAfternoonPair = withPublishedBlock(base, [
+      assign(weeklyJob(WEDNESDAY, 'PM'), PETRI, JAKE),
+    ]);
+    const extraWork: OfferSubject = {
+      kind: 'extra_work',
+      date: WEDNESDAY,
+      jobIds: [morningJob.id],
+      orderId: 'order-1',
+    };
+    const request = offerRequestById(openOfferRequest(withAfternoonPair, extraWork), REQUEST);
+
+    expect(request.cascade.groups[0]).toEqual({ priority: 'same_day', employeeIds: [PETRI, JAKE] });
   });
 });
 

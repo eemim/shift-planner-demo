@@ -3,12 +3,14 @@ import {
   freeWorkersOn,
   groupCandidates,
   priorityGroups,
+  workersFreeOnlyIn,
 } from '../../src/lib/domain/offerCandidates';
 import { storeDraftPlan } from '../../src/lib/domain/plans';
 import { createSeedState } from '../../src/lib/domain/seed';
 import type { AppState, EmployeeId } from '../../src/lib/domain/types';
 import {
   ANNA,
+  assign,
   BLOCK_1,
   EMPLOYEES,
   JAKE,
@@ -18,6 +20,7 @@ import {
   VEIKKO,
   weeklyCustomersInEverySlot,
   weeklyFullDay,
+  weeklyJob,
   withPublishedBlock,
 } from './scheduleFixtures';
 
@@ -118,6 +121,45 @@ describe('Groups use the projected balance seen from the simulated today', () =>
 
     expect(priorityGroups(state, WEDNESDAY)).toEqual([
       { priority: 'behind_target', employeeIds: [TOMMI, VEIKKO, LEENA, ANNA] },
+    ]);
+  });
+});
+
+describe('For extra work, workers free only in its slot come first', () => {
+  // Petri and Jake clean only in the morning, Tommi and Veikko only in the afternoon;
+  // Leena and Anna have the day off.
+  const halfDays = withPublishedBlock(base, [
+    assign(weeklyJob(WEDNESDAY, 'AM'), PETRI, JAKE),
+    assign(weeklyJob(WEDNESDAY, 'PM'), TOMMI, VEIKKO),
+  ]);
+
+  it('finds the workers whose only work that day is in the other slot', () => {
+    expect(ids(workersFreeOnlyIn(halfDays, WEDNESDAY, 'PM'))).toEqual([PETRI, JAKE]);
+    expect(ids(workersFreeOnlyIn(halfDays, WEDNESDAY, 'AM'))).toEqual([TOMMI, VEIKKO]);
+  });
+
+  it('leaves out workers with a full day and absent workers', () => {
+    const state: AppState = {
+      ...withPublishedBlock({ ...base, customers: weeklyCustomersInEverySlot(2) }, [
+        ...weeklyFullDay(WEDNESDAY, PETRI, JAKE),
+        assign(weeklyJob(WEDNESDAY, 'AM', 2), TOMMI, VEIKKO),
+      ]),
+      absences: [{ employeeId: TOMMI, date: WEDNESDAY, type: 'sick', creditedHours: 4 }],
+    };
+
+    expect(ids(workersFreeOnlyIn(state, WEDNESDAY, 'PM'))).toEqual([VEIKKO]);
+  });
+
+  it('puts them in a group before the workers with the day off', () => {
+    expect(priorityGroups(halfDays, WEDNESDAY, 'PM')).toEqual([
+      { priority: 'same_day', employeeIds: [PETRI, JAKE] },
+      { priority: 'behind_target', employeeIds: [LEENA, ANNA] },
+    ]);
+  });
+
+  it('has no such group without a slot, as for a sick cover', () => {
+    expect(priorityGroups(halfDays, WEDNESDAY).map((group) => group.priority)).toEqual([
+      'behind_target',
     ]);
   });
 });

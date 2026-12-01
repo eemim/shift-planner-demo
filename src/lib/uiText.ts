@@ -90,6 +90,7 @@ export function formatPlanWeeks(
 const tabStatus: Readonly<Record<PlanStatus, string>> = { draft: 'draft', approved: 'approved' };
 
 const priorityLabel: Readonly<Record<CandidatePriority, string>> = {
+  same_day: 'free in this slot, works the other one',
   behind_target: 'behind target',
   part_time: 'part-time, day off',
   full_time: 'full-time, leveling day off',
