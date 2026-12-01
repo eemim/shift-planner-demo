@@ -15,6 +15,7 @@ import {
   storeDraftPlan,
   storedPlans,
   summarizeStoredPlan,
+  weekOnDisplay,
 } from '../../src/lib/domain/plans';
 import { createSeedState } from '../../src/lib/domain/seed';
 import type { AppState, Assignment } from '../../src/lib/domain/types';
@@ -155,6 +156,30 @@ describe('The schedule shows the plan the office needs to look at', () => {
     const state = { ...approvedBlocks1And2(), today: '2026-11-16' };
 
     expect(planOnDisplay(state)?.startDate).toBe(BLOCK_2.startDate);
+  });
+});
+
+describe('The schedule shows the week of today, so it follows the clock', () => {
+  it('shows no week before the first plan', () => {
+    expect(weekOnDisplay(seed)).toBeUndefined();
+  });
+
+  it("shows today's week in the plan running today", () => {
+    const state = { ...approvedBlock2(), today: '2026-10-21' };
+
+    expect(weekOnDisplay(state)).toBe('2026-10-19');
+  });
+
+  it("moves to the next block's week when the clock moves into it", () => {
+    const state = { ...approvedBlock2(), today: '2026-10-27' };
+
+    expect(weekOnDisplay(state)).toBe('2026-10-26');
+  });
+
+  it('opens a draft that does not cover today on its first week', () => {
+    const state = storeDraftPlan(approvedBlock1(), BLOCK_2, block2Assignments);
+
+    expect(weekOnDisplay(state)).toBe(BLOCK_2.startDate);
   });
 });
 
