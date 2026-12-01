@@ -14,7 +14,7 @@ function logLines(state: AppState): string[] {
 describe('The event log tells what happened, one sentence per step', () => {
   it('names the order that arrived', () => {
     expect(logLines(advanceOneDay(createSeedState()))).toEqual([
-      'New one-time order: Kokkonen ke 21.10. IP.',
+      'Uusi kertatilaus: Kokkonen ke 21.10. IP.',
     ]);
   });
 
@@ -40,11 +40,11 @@ describe('The event log tells what happened, one sentence per step', () => {
     const declined = respondToOfferRequest(opened, 'offer-1', 'emp-09', 'decline');
 
     expect(logLines(respondToOfferRequest(declined, 'offer-1', 'emp-07', 'accept'))).toEqual([
-      'Cover for Tommi, ma 5.10.2026: group 1 (behind target) notified: Petri, Leena ja Anna.',
-      'Cover for Tommi, ma 5.10.2026: Anna declined.',
-      'Cover for Tommi, ma 5.10.2026: Leena accepted.',
-      'Cover for Tommi, ma 5.10.2026: offers to Petri closed, already taken.',
-      'Cover for Tommi, ma 5.10.2026: Leena awaiting office approval.',
+      'Sijaisuus: Tommi, ma 5.10.2026: tarjottu ryhmälle 1 (taseessa tilaa): Petri, Leena ja Anna.',
+      'Sijaisuus: Tommi, ma 5.10.2026: Anna kieltäytyi.',
+      'Sijaisuus: Tommi, ma 5.10.2026: Leena hyväksyi tarjouksen.',
+      'Sijaisuus: Tommi, ma 5.10.2026: tarjous suljettu, vuoro jo täytetty: Petri.',
+      'Sijaisuus: Tommi, ma 5.10.2026: odottaa toimiston hyväksyntää: Leena.',
     ]);
   });
 
@@ -67,6 +67,6 @@ describe('The event log tells what happened, one sentence per step', () => {
 
     expect(
       logLines(respondToOfferRequest(accepted, 'offer-1', 'emp-09', 'decline')).at(-1),
-    ).toMatch(/: only Petri accepted, too few for the shift; the office handles it manually\.$/);
+    ).toMatch(/: vain Petri hyväksyi tarjouksen, tekijöitä jäi puuttumaan; toimisto selvittää\.$/);
   });
 });

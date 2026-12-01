@@ -1,6 +1,13 @@
 // All user-facing UI strings live here, so the language is changed in one place.
 // Date, number and slot formatting live here too, because they are part of the language.
-import { LEVELING_PERIOD_WEEKS, ORDER_MIN_LEAD_DAYS, PLAN_BLOCK_WEEKS } from './domain/constants';
+import {
+  CLEANING_HOURS,
+  CONTRACTS,
+  LEVELING_PERIOD_WEEKS,
+  ORDER_MIN_LEAD_DAYS,
+  PLAN_BLOCK_WEEKS,
+  SLOTS,
+} from './domain/constants';
 import { isoWeekNumber, toUtcMs, type IsoDate } from './domain/dates';
 import type { CandidatePriority } from './domain/offerCandidates';
 import type { CascadeEvent, CascadeStatus, OfferStatus } from './domain/offerCascade';
@@ -26,6 +33,7 @@ const LOCALE = 'fi-FI';
 const LEAD_DAYS = String(ORDER_MIN_LEAD_DAYS);
 const PERIOD_WEEKS = String(LEVELING_PERIOD_WEEKS);
 const BLOCK_WEEKS = String(PLAN_BLOCK_WEEKS);
+const WORKDAY_HOURS = String(CLEANING_HOURS * SLOTS.length);
 
 const dateFormat = new Intl.DateTimeFormat(LOCALE, {
   weekday: 'short',
@@ -87,30 +95,33 @@ export function formatBalance(hours: number): string {
   return balanceFormat.format(hours);
 }
 
-/** E.g. "Week 41": the calendar (ISO) week of `date`, as Finnish calendars number weeks. */
+/** E.g. "vko 41": the calendar (ISO) week of `date`, as Finnish calendars number weeks. */
 export function formatWeek(date: IsoDate): string {
-  return `Week ${String(isoWeekNumber(date))}`;
+  return `vko ${String(isoWeekNumber(date))}`;
 }
 
-/** E.g. "Weeks 41–43": a plan block in calendar weeks. */
+/** E.g. "vko 41–43": a plan block in calendar weeks. */
 export function formatPlanWeeks(startDate: IsoDate, endDate: IsoDate): string {
-  return `Weeks ${String(isoWeekNumber(startDate))}–${String(isoWeekNumber(endDate))}`;
+  return `vko ${String(isoWeekNumber(startDate))}–${String(isoWeekNumber(endDate))}`;
 }
 
-const planStatus: Readonly<Record<PlanStatus, string>> = { draft: 'Draft', approved: 'Approved' };
+const planStatus: Readonly<Record<PlanStatus, string>> = {
+  draft: 'Luonnos',
+  approved: 'Hyväksytty',
+};
 
 const priorityLabel: Readonly<Record<CandidatePriority, string>> = {
-  same_day: 'free in this slot, works the other one',
-  behind_target: 'behind target',
-  part_time: 'part-time, day off',
-  full_time: 'full-time, leveling day off',
+  same_day: 'vain yksi siivous',
+  behind_target: 'taseessa tilaa',
+  part_time: 'osa-aikainen, vapaapäivä',
+  full_time: 'kokoaikainen, tasausvapaa',
 };
 
 const orderRejection: Readonly<Record<OrderRejection, string>> = {
-  unknown_customer: 'unknown customer',
-  weekend: 'weekends are off',
-  too_soon: `less than ${LEAD_DAYS} days ahead`,
-  already_booked: 'the customer already has a cleaning in that slot',
+  unknown_customer: 'tuntematon asiakas',
+  weekend: 'viikonloppuisin ei siivota',
+  too_soon: `alle ${LEAD_DAYS} päivää etukäteen`,
+  already_booked: 'asiakkaalla on jo siivous tässä vuorossa',
 };
 
 /** The names an event log line needs; `DisplayNames` provides them. */
@@ -121,191 +132,194 @@ export interface EventLogNames {
   order: (order: Order) => string;
 }
 
+// Lines name workers after a colon where Finnish verbs would have to agree with a list.
 function describeCascadeEvent(event: CascadeEvent, names: EventLogNames): string {
   switch (event.kind) {
     case 'group_offered':
-      return `group ${String(event.groupIndex + 1)} (${priorityLabel[event.group.priority]}) notified: ${names.employeeList(event.group.employeeIds)}.`;
+      return `tarjottu ryhmälle ${String(event.groupIndex + 1)} (${priorityLabel[event.group.priority]}): ${names.employeeList(event.group.employeeIds)}.`;
     case 'offer_accepted':
-      return `${names.employee(event.employeeId)} accepted.`;
+      return `${names.employee(event.employeeId)} hyväksyi tarjouksen.`;
     case 'offer_declined':
-      return `${names.employee(event.employeeId)} declined.`;
+      return `${names.employee(event.employeeId)} kieltäytyi.`;
     case 'offers_filled':
-      return `offers to ${names.employeeList(event.employeeIds)} closed, already taken.`;
+      return `tarjous suljettu, vuoro jo täytetty: ${names.employeeList(event.employeeIds)}.`;
     case 'awaiting_approval':
-      return `${names.employeeList(event.employeeIds)} awaiting office approval.`;
+      return `odottaa toimiston hyväksyntää: ${names.employeeList(event.employeeIds)}.`;
     case 'acceptances_approved':
-      return `the office approved ${names.employeeList(event.employeeIds)}.`;
+      return `toimisto hyväksyi: ${names.employeeList(event.employeeIds)}.`;
     case 'acceptances_rejected':
-      return `the office rejected ${names.employeeList(event.employeeIds)}.`;
+      return `toimisto hylkäsi: ${names.employeeList(event.employeeIds)}.`;
     case 'offers_reopened':
-      return `offered again to ${names.employeeList(event.employeeIds)}.`;
+      return `tarjottu uudelleen: ${names.employeeList(event.employeeIds)}.`;
     case 'unfilled':
+      // Only extra work can end with a lone volunteer: it has two places, so one name.
       return event.volunteers.length > 0
-        ? `only ${names.employeeList(event.volunteers)} accepted, too few for the shift; the office handles it manually.`
-        : 'nobody took the shift; the office handles it manually.';
+        ? `vain ${names.employeeList(event.volunteers)} hyväksyi tarjouksen, tekijöitä jäi puuttumaan; toimisto selvittää.`
+        : 'kukaan ei ottanut vuoroa; toimisto selvittää.';
   }
 }
 
 export const strings = {
-  appTitle: 'Cleaning shift planner',
-  cancel: 'Cancel',
-  close: 'Close',
-  appSubtitle: 'Demo – schedule planning for a house-cleaning team',
+  appTitle: 'Siivousvuorojen suunnittelu',
+  cancel: 'Peruuta',
+  close: 'Sulje',
+  appSubtitle: 'Demo – kotisiivoustiimin vuorosuunnittelu',
   storageUnavailable:
-    'Your browser is blocking local storage, so changes are kept only until you reload the page.',
+    'Selaimesi estää paikallisen tallennuksen, joten muutokset säilyvät vain sivun uudelleenlataukseen asti.',
   clock: {
-    label: 'Simulated today',
-    plusOneDay: '+1 day',
-    plusOneWeek: '+1 week',
-    resetDemo: 'Reset demo',
+    label: 'Simuloitu päivä',
+    plusOneDay: '+1 päivä',
+    plusOneWeek: '+1 viikko',
+    resetDemo: 'Palauta demo',
   },
   todo: {
-    heading: 'To do',
-    empty: 'All caught up. Move the clock forward to see what happens next.',
+    heading: 'Tehtävät',
+    empty: 'Kaikki hoidettu. Siirry eteenpäin nähdäksesi, mitä seuraavaksi tapahtuu.',
     label: {
-      schedule: 'Schedule',
-      sickCall: 'Sick call',
-      order: 'One-time order',
-      approval: 'Needs your approval',
-      unfilled: 'Not covered',
-      offering: 'Waiting for workers',
+      schedule: 'Vuorolista',
+      sickCall: 'Sairasloma',
+      order: 'Kertatilaus',
+      approval: 'Odottaa hyväksyntääsi',
+      unfilled: 'Ei tekijää',
+      offering: 'Odottaa työntekijöitä',
     },
-    sickCallTitle: (employee: string) => `${employee} called in sick`,
+    sickCallTitle: (employee: string) => `${employee} ilmoittautui sairaaksi`,
     sickCallBody: (dates: string, coverRequests: number) =>
       coverRequests === 0
-        ? `Off on ${dates}. No published work falls on those days, so no cover is needed.`
-        : `Off on ${dates}. Cover offers for ${String(coverRequests)} ${coverRequests === 1 ? 'day' : 'days'} went out to the free workers.`,
-    extraWorkTitle: (customer: string) => `Extra work: ${customer}`,
+        ? `Poissa ${dates}. Näille päiville ei ole julkaistua työtä, joten sijaista ei tarvita.`
+        : `Poissa ${dates}. Sijaistarjoukset ${String(coverRequests)} päivälle lähetettiin vapaille työntekijöille.`,
+    extraWorkTitle: (customer: string) => `Lisätyö: ${customer}`,
     extraWorkBody: (cleaning: string) =>
-      `${cleaning} falls in a published week, so it is offered to the free workers. Two volunteers work it as a pair.`,
+      `${cleaning} osuu julkaistulle viikolle, joten se tarjotaan vapaille työntekijöille. Kaksi vapaaehtoista tekee sen parina.`,
     extraWorkLastOffer: (volunteers: string) =>
-      `Last offer: only ${volunteers} accepted, one more volunteer was needed. Offering again starts from group 1.`,
-    offerExtraWork: 'Offer as extra work',
-    undoOfferStep: '↶ Undo last offer step',
-    newOrderTitle: (customer: string) => `New order: ${customer}`,
+      `Edellinen tarjous: vain ${volunteers} hyväksyi tarjouksen, yksi tekijä puuttui. Uusi tarjous alkaa ryhmästä 1.`,
+    offerExtraWork: 'Tarjoa lisätyönä',
+    undoOfferStep: '↶ Peru viimeisin tarjousvaihe',
+    newOrderTitle: (customer: string) => `Uusi tilaus: ${customer}`,
     newOrderBody: (cleaning: string) =>
-      `${cleaning}. That week is not planned yet, so the next schedule includes it.`,
+      `${cleaning}. Viikkoa ei ole vielä suunniteltu, joten seuraava vuorolista sisältää sen.`,
   },
   planCard: {
-    firstBlockTitle: (weeks: string) => `Plan the first schedule: ${weeks}`,
+    firstBlockTitle: (weeks: string) => `Suunnittele ensimmäinen vuorolista: ${weeks}`,
     firstBlockBody: (from: string, to: string) =>
-      `Nothing is planned yet. The solver plans ${from} – ${to} for every employee.`,
-    nextBlockTitle: (weeks: string) => `New schedule due: ${weeks}`,
+      `Mitään ei ole vielä suunniteltu. Vuorot suunnitellaan automaattisesti ajalle ${from} – ${to} kaikille työntekijöille.`,
+    nextBlockTitle: (weeks: string) => `Uusi vuorolista tehtävä: ${weeks}`,
     nextBlockBody: (from: string, to: string) =>
-      `Generate ${from} – ${to} now, so workers see their shifts well ahead.`,
-    draftTitle: (weeks: string) => `Approve the draft for ${weeks}`,
+      `Luo ${from} – ${to} nyt, jotta työntekijät näkevät vuoronsa hyvissä ajoin.`,
+    draftTitle: (weeks: string) => `Hyväksy luonnos: ${weeks}`,
     draftBody: (version: number, createdAt: string) =>
-      `Version ${String(version)}, generated ${createdAt}. Click a day in the schedule to edit it.`,
-    generateAgain: 'Generate again',
-    approve: 'Approve',
+      `Versio ${String(version)}, luotu ${createdAt}. Muokkaa päivää napsauttamalla sitä vuorolistassa.`,
+    generateAgain: 'Luo uudelleen',
+    approve: 'Hyväksy',
     draftViolations: (count: number) =>
       count === 1
-        ? 'This draft breaks 1 hard rule:'
-        : `This draft breaks ${String(count)} hard rules:`,
-    confirmApprove: 'Approve the draft even though it breaks these rules?',
-    approveAnyway: 'Approve anyway',
+        ? 'Luonnoksessa on 1 huomautus:'
+        : `Luonnoksessa on ${String(count)} huomautusta:`,
+    confirmApprove: 'Hyväksytäänkö luonnos huomautuksista huolimatta?',
+    approveAnyway: 'Hyväksy silti',
     confirmRegenerate:
-      'The draft has manual edits. Generating again replaces the draft and discards them.',
-    regenerateAnyway: 'Replace the draft',
+      'Luonnosta on muokattu käsin. Uudelleen luominen korvaa luonnoksen ja hylkää muokkaukset.',
+    regenerateAnyway: 'Korvaa luonnos',
     ordersMissingFromDraft: (orders: string) =>
-      `Arrived after this draft was generated: ${orders}. Generate again to include them.`,
+      `Tilattu luonnoksen luomisen jälkeen: ${orders}. Luo uudelleen, niin ne tulevat mukaan.`,
   },
   generating: {
-    button: 'Generate schedule',
-    solving: 'Generating…',
+    button: 'Luo vuorolista',
+    solving: 'Luodaan…',
     outcome: {
-      planned: 'A new draft was generated.',
+      planned: 'Uusi luonnos luotiin.',
       plannedNotProven:
-        'A new draft was generated. The time limit stopped the search, so a slightly better plan may exist.',
-      infeasible: 'No valid schedule exists for this block:',
+        'Uusi luonnos luotiin. Aikaraja keskeytti haun, joten hieman parempi suunnitelma voi olla olemassa.',
+      infeasible: 'Tälle jaksolle ei ole kelvollista vuorolistaa:',
       invalid:
-        'The solver returned a schedule that breaks a hard rule, so it was not stored. Please report this.',
-      failed: (reason: string) => `The solver failed: ${reason}`,
-      outdated: 'The demo changed while the schedule was being generated. Please generate again.',
+        'Automaattinen suunnittelu tuotti virheellisen vuorolistan, joten sitä ei tallennettu. Ilmoitathan tästä.',
+      failed: (reason: string) => `Automaattinen suunnittelu epäonnistui: ${reason}`,
+      outdated: 'Demo muuttui vuorolistan luomisen aikana. Luo vuorolista uudelleen.',
     },
     infeasibilityReason: (reason: InfeasibilityReason): string => {
       switch (reason.kind) {
         case 'not_enough_workers':
-          return `${formatDate(reason.date)} ${formatSlot(reason.slot)}: ${String(reason.needed)} workers needed, ${String(reason.available)} available.`;
+          return `${formatDate(reason.date)} ${formatSlot(reason.slot)}: tarvitaan ${String(reason.needed)} työntekijää, saatavilla ${String(reason.available)}.`;
         case 'not_enough_workdays':
-          return `Week of ${formatDate(reason.weekStart)}: ${String(reason.needed)} workdays needed, contracts allow ${String(reason.available)}.`;
+          return `${formatWeek(reason.weekStart)}: tarvitaan ${String(reason.needed)} työpäivää, sopimukset sallivat ${String(reason.available)}.`;
         case 'unknown':
-          return 'No single cause found; the rules together leave no valid schedule.';
+          return 'Yksittäistä syytä ei löytynyt; säännöt yhdessä eivät jätä kelvollista vuorolistaa.';
       }
     },
   },
   views: {
-    label: 'Views',
-    schedule: 'Schedule',
-    balances: 'Balances',
-    orders: 'Orders',
+    label: 'Näkymät',
+    schedule: 'Vuorolista',
+    balances: 'Saldot',
+    orders: 'Tilaukset',
   },
   scheduleView: {
-    empty: `No schedule yet. Generate the first ${BLOCK_WEEKS} weeks from the To-do column.`,
+    empty: `Vuorolistaa ei vielä ole. Luo ensimmäiset ${BLOCK_WEEKS} viikkoa Tehtävät-sarakkeesta.`,
     status: planStatus,
     approvedInfo: (approvedAt: string) =>
-      `Published on ${approvedAt}. Only an approved cover or extra work changes it now.`,
+      `Julkaistu ${approvedAt}. Enää vain hyväksytty sijaisuus tai lisätyö muuttaa sitä.`,
     draftInfo: (version: number, createdAt: string) =>
-      `Version ${String(version)}, generated ${createdAt}. Click a day to swap a worker or move a job.`,
-    generateEarly: (weeks: string) => `Generate ${weeks} now`,
-    periodPlanned: `All ${PERIOD_WEEKS} weeks of the leveling period are planned. The demo covers one period, so there is nothing more to generate.`,
-    tabsLabel: 'Plan blocks',
-    weekNavLabel: 'Week',
-    previousWeek: 'Previous week',
-    nextWeek: 'Next week',
+      `Versio ${String(version)}, luotu ${createdAt}. Valitse päivä vaihtaaksesi tekijää tai siirtääksesi vuoroja.`,
+    generateEarly: (weeks: string) => `Luo ${weeks} nyt`,
+    periodPlanned: `Tasoittumisjakson kaikki ${PERIOD_WEEKS} viikkoa on suunniteltu. Demo kattaa yhden jakson, joten enempää ei luoda.`,
+    tabsLabel: 'Suunnitelmajaksot',
+    weekNavLabel: 'Viikko',
+    previousWeek: 'Edellinen viikko',
+    nextWeek: 'Seuraava viikko',
     weekDates: (from: string, to: string) => `${from} – ${to}`,
-    today: 'Today',
-    employee: 'Employee',
-    hoursThisWeek: (hours: string) => `${hours} h this week`,
+    today: 'Tänään',
+    employee: 'Työntekijä',
+    hoursThisWeek: (hours: string) => `${hours} h tällä viikolla`,
     slotTime: (start: string, end: string) => `${start}–${end}`,
-    partner: (partnerName: string) => `with ${partnerName}`,
-    partnerSick: (partnerName: string) => `with ${partnerName} (sick, cover needed)`,
-    off: 'Off',
+    partner: (partnerName: string) => `pari: ${partnerName}`,
+    partnerSick: (partnerName: string) => `pari: ${partnerName} (sairas, sijainen tarvitaan)`,
+    off: 'Vapaa',
     dayOff: {
-      weekend: 'weekend',
-      contract: 'contract',
-      leveling: 'leveling',
-      sick: 'Sick',
+      weekend: 'viikonloppu',
+      contract: 'sopimus',
+      leveling: 'tasausvapaa',
+      sick: 'Sairas',
     } satisfies Record<DayOffReason, string>,
     legend: {
-      contracts: 'Contracts:',
+      contracts: 'Sopimukset:',
       slots: (am: string, pm: string) =>
-        `Slots: ${formatSlot('AM')} ${am}, ${formatSlot('PM')} ${pm}`,
-      pairs: 'Same colour on a day: the two workers clean together.',
-      offDays: `Off (contract): the contract’s days off. Off (leveling): extra days off so the ${PERIOD_WEEKS}-week total meets the target.`,
+        `Vuorot: ${formatSlot('AM')} ${am}, ${formatSlot('PM')} ${pm}`,
+      pairs: 'Sama väri samana päivänä: työntekijät siivoavat yhdessä.',
+      offDays: `Vapaa (sopimus): sopimuksen mukaiset vapaapäivät. Vapaa (tasausvapaa): ${WORKDAY_HOURS} tunnin työpäivistä kertyvä ylimäärä annetaan vapaina, jotta ${PERIOD_WEEKS} viikon tunnit vastaavat tavoitetta.`,
     },
   },
 
   editDialog: {
-    kicker: 'Edit the draft',
-    title: (employeeName: string, date: string) => `${employeeName} on ${date}`,
-    current: 'Now',
-    swapHeading: 'Swap with another worker',
+    kicker: 'Muokkaa luonnosta',
+    title: (employeeName: string, date: string) => `${employeeName}, ${date}`,
+    current: 'Nyt',
+    swapHeading: 'Vaihda toisen työntekijän kanssa',
     swapHelp:
-      'The two workers trade places for the whole day. If the other worker is off, they take over this day.',
-    swapWith: 'Swap with',
+      'Työntekijät vaihtavat paikkaa koko päiväksi. Jos toinen on vapaalla, hän ottaa tämän päivän.',
+    swapWith: 'Vaihda',
     swapOption: (name: string, partnerName: string | null) =>
-      partnerName === null ? `${name} – off this day` : `${name} – works with ${partnerName}`,
-    moveHeading: 'Move a job to another pair',
-    moveHelp: 'The job goes to a pair already working that day.',
-    moveJob: (jobLabel: string) => `Move ${jobLabel} to`,
-    choose: 'Choose…',
+      partnerName === null ? `${name} – vapaalla tänä päivänä` : `${name} – pari: ${partnerName}`,
+    moveHeading: 'Siirrä työ toiselle parille',
+    moveHelp: 'Työ siirtyy parille, joka on jo töissä sinä päivänä.',
+    moveJob: (jobLabel: string) => `Siirrä ${jobLabel} parille`,
+    choose: 'Valitse…',
     pair: (firstName: string, secondName: string) => `${firstName} & ${secondName}`,
-    result: 'Result',
+    result: 'Tulos',
     swapSummary: (employeeName: string, otherName: string, date: string) =>
-      `${employeeName} and ${otherName} trade places on ${date}.`,
-    moveSummary: (jobLabel: string, pairLabel: string) => `${jobLabel} moves to ${pairLabel}.`,
-    noRuleBroken: 'This change breaks no hard rule.',
-    rulesBroken: 'After this change, the draft breaks these hard rules:',
-    apply: 'Apply',
-    applyAnyway: 'Apply anyway',
+      `${employeeName} ja ${otherName} vaihtavat paikkaa ${date}.`,
+    moveSummary: (jobLabel: string, pairLabel: string) =>
+      `${jobLabel} siirtyy parille ${pairLabel}.`,
+    noRuleBroken: 'Ei huomautettavaa.',
+    rulesBroken: 'Muutos aiheuttaa nämä huomautukset:',
+    apply: 'Tee muutos',
+    applyAnyway: 'Tee muutos silti',
   },
 
   jobLabel: (customerName: string, date: string, slot: Slot) =>
     `${customerName} ${date} ${formatSlot(slot)}`,
   offerRequestTitle: {
-    sickCover: (absentWorker: string, date: string) => `Cover for ${absentWorker}, ${date}`,
-    extraWork: (customers: string, date: string) => `Extra work for ${customers}, ${date}`,
+    sickCover: (absentWorker: string, date: string) => `Sijaisuus: ${absentWorker}, ${date}`,
+    extraWork: (customers: string, date: string) => `Lisätyö: ${customers}, ${date}`,
   },
   violations: {
     describe: (
@@ -315,64 +329,64 @@ export const strings = {
     ): string => {
       switch (violation.rule) {
         case 'job_unassigned':
-          return `${jobLabel(violation.jobId)} has no pair.`;
+          return `${jobLabel(violation.jobId)}: ei paria.`;
         case 'job_assigned_twice':
-          return `${jobLabel(violation.jobId)} is assigned to more than one pair.`;
+          return `${jobLabel(violation.jobId)} on annettu useammalle parille.`;
         case 'unknown_job':
-          return `An assignment refers to a job outside this plan (${violation.jobId}).`;
+          return `Vuoro viittaa työhön, joka ei kuulu tähän suunnitelmaan (${violation.jobId}).`;
         case 'unknown_worker':
-          return `${jobLabel(violation.jobId)} is assigned to an unknown worker (${violation.employeeId}).`;
+          return `${jobLabel(violation.jobId)} on annettu tuntemattomalle työntekijälle (${violation.employeeId}).`;
         case 'same_worker_twice':
-          return `${jobLabel(violation.jobId)}: ${employeeName(violation.employeeId)} is both members of the pair.`;
+          return `${jobLabel(violation.jobId)}: ${employeeName(violation.employeeId)} on parin molemmat jäsenet.`;
         case 'worker_double_booked':
-          return `${employeeName(violation.employeeId)} has two cleanings on ${formatShortDate(violation.date)} ${formatSlot(violation.slot)}.`;
+          return `${employeeName(violation.employeeId)}: kaksi siivousta ${formatShortDate(violation.date)} ${formatSlot(violation.slot)}.`;
         case 'pair_split':
-          return `${employeeName(violation.employeeId)} has more than one partner on ${formatShortDate(violation.date)}; a pair stays together all day.`;
+          return `${employeeName(violation.employeeId)}: pari vaihtuu päivän aikana ${formatShortDate(violation.date)}.`;
         case 'absent_worker_assigned':
-          return `${employeeName(violation.employeeId)} is absent on ${formatShortDate(violation.date)} but has work.`;
+          return `${employeeName(violation.employeeId)} on poissa ${formatShortDate(violation.date)}, mutta hänellä on töitä.`;
         case 'weekly_cap_exceeded':
-          return `${employeeName(violation.employeeId)} works ${String(violation.workdays)} days in the week of ${formatShortDate(violation.weekStart)}; the contract allows ${String(violation.cap)}.`;
+          return `${employeeName(violation.employeeId)}: ${String(violation.workdays)} työpäivää (${formatWeek(violation.weekStart)}); sopimus sallii ${String(violation.cap)}.`;
       }
     },
   },
   ordersPanel: {
-    heading: 'One-time orders',
-    description: `Orders must come at least ${LEAD_DAYS} days ahead. An order for a week not planned yet joins the next schedule; one for a published week is offered to free workers as extra work.`,
-    empty: 'No one-time orders yet. They arrive as the simulated days pass.',
-    customer: 'Customer',
-    cleaning: 'Cleaning',
-    received: 'Received',
-    status: 'Status',
+    heading: 'Kertatilaukset',
+    description: `Tilauksen on tultava vähintään ${LEAD_DAYS} päivää etukäteen. Tilaus viikolle, jota ei ole vielä suunniteltu, tulee seuraavaan vuorolistaan. Julkaistun viikon tilaus tarjotaan vapaille työntekijöille lisätyönä.`,
+    empty: 'Kertatilauksia ei vielä ole. Niitä saapuu simuloitujen päivien kuluessa.',
+    customer: 'Asiakas',
+    cleaning: 'Siivous',
+    received: 'Vastaanotettu',
+    status: 'Tila',
     cleaningTime: (date: string, slot: Slot) => `${date} ${formatSlot(slot)}`,
-    new: 'New',
+    new: 'Uusi',
     offered: {
-      chip: 'Offered as extra work',
-      help: 'Waiting for volunteers – see To do.',
+      chip: 'Tarjottu lisätyönä',
+      help: 'Odottaa vapaaehtoisia – katso Tehtävät.',
     },
     statusChip: (status: OrderStatus): string => {
       switch (status.kind) {
         case 'pending':
-          return 'Pending';
+          return 'Odottaa';
         case 'planned':
-          return status.planStatus === 'draft' ? 'Planned in the draft' : 'Published';
+          return status.planStatus === 'draft' ? 'Luonnoksessa' : 'Julkaistu';
         case 'missing_from_draft':
-          return 'Missing from the draft';
+          return 'Puuttuu luonnoksesta';
         case 'extra_work':
-          return 'Extra work';
+          return 'Lisätyö';
       }
     },
     statusHelp: (status: OrderStatus): string => {
       switch (status.kind) {
         case 'pending':
-          return 'The next schedule includes it.';
+          return 'Seuraava vuorolista sisältää sen.';
         case 'planned':
           return status.planStatus === 'draft'
-            ? 'Assigned in the draft, waiting for approval.'
-            : 'Assigned in the published schedule.';
+            ? 'Luonnoksessa, odottaa hyväksyntää.'
+            : 'Julkaistussa vuorolistassa.';
         case 'missing_from_draft':
-          return 'Arrived after the draft was generated – generate again to include it.';
+          return 'Tilattu luonnoksen luomisen jälkeen – luo uudelleen, niin se tulee mukaan.';
         case 'extra_work':
-          return 'Falls in a published week – offer it as extra work from To do.';
+          return 'Osuu julkaistulle viikolle – tarjoa se lisätyönä Tehtävistä.';
       }
     },
   },
@@ -381,54 +395,55 @@ export const strings = {
     status: (status: CascadeStatus, groupNumber: number, volunteers: string): string => {
       switch (status) {
         case 'offering':
-          return `Offered to group ${String(groupNumber)}, waiting for answers.`;
+          return `Tarjottu ryhmälle ${String(groupNumber)}, odotetaan vastauksia.`;
         case 'awaiting_approval':
-          return `${volunteers} accepted. Waiting for your approval.`;
+          return `Vuoro otettu vastaan: ${volunteers}. Odottaa hyväksyntääsi.`;
         case 'approved':
-          return `Approved: ${volunteers} took the shift. The schedule and balances are updated.`;
+          return `Hyväksytty: ${volunteers}. Vuorolista ja saldot on päivitetty.`;
         case 'unfilled':
+          // Only extra work can end with a lone volunteer: it has two places, so one name.
           return volunteers
-            ? `Only ${volunteers} accepted, one more volunteer was needed. Please arrange it manually or offer it again.`
-            : 'Nobody took the shift. Please arrange it manually.';
+            ? `Vain ${volunteers} hyväksyi tarjouksen, yksi tekijä puuttui. Järjestä työ itse tai tarjoa se uudelleen.`
+            : 'Kukaan ei ottanut vuoroa. Järjestä työ itse.';
       }
     },
     placesTaken: (taken: number, places: number) =>
-      `${String(taken)} of ${String(places)} places taken.`,
+      `${String(taken)}/${String(places)} paikkaa täytetty.`,
     group: (groupNumber: number, priority: CandidatePriority) =>
-      `Group ${String(groupNumber)}: ${priorityLabel[priority]}`,
+      `Ryhmä ${String(groupNumber)}: ${priorityLabel[priority]}`,
     offerStatus: {
-      pending: 'offered',
-      accepted: 'accepted',
-      declined: 'declined',
-      filled: 'already taken',
-      rejected: 'rejected by the office',
+      pending: 'tarjottu',
+      accepted: 'hyväksyi',
+      declined: 'kieltäytyi',
+      filled: 'jo täytetty',
+      rejected: 'toimisto hylkäsi',
     } satisfies Record<OfferStatus, string>,
-    notOffered: 'not offered yet',
-    simulated: 'Worker replies are simulated here: answer for each worker as if from their phone.',
-    accepts: 'Accepts',
-    declines: 'Declines',
-    acceptsLabel: (employee: string) => `${employee} accepts`,
-    declinesLabel: (employee: string) => `${employee} declines`,
-    closedHeading: (count: number) => `Closed offers (${String(count)})`,
-    noWarnings: 'Approving breaks no hard rule.',
-    warnings: 'Approving would break these hard rules:',
-    approve: 'Approve',
-    approveAnyway: 'Approve anyway',
-    reject: 'Reject',
+    notOffered: 'ei vielä tarjottu',
+    simulated: 'Työntekijöiden vastaukset simuloidaan tässä.',
+    accepts: 'Hyväksyy',
+    declines: 'Kieltäytyy',
+    acceptsLabel: (employee: string) => `${employee} hyväksyy`,
+    declinesLabel: (employee: string) => `${employee} kieltäytyy`,
+    closedHeading: (count: number) => `Päättyneet tarjoukset (${String(count)})`,
+    noWarnings: 'Ei huomautettavaa.',
+    warnings: 'Hyväksyminen aiheuttaa nämä huomautukset:',
+    approve: 'Hyväksy',
+    approveAnyway: 'Hyväksy silti',
+    reject: 'Hylkää',
   },
   eventLog: {
-    heading: 'Event log',
-    open: (count: number) => `Event log (${String(count)})`,
-    order: 'Newest day first; within a day, in the order it happened.',
-    empty: 'Nothing has happened yet. Orders, sick calls and offers are logged here.',
+    heading: 'Tapahtumaloki',
+    open: (count: number) => `Tapahtumaloki (${String(count)})`,
+    order: 'Uusin päivä ensin, tapahtumajärjestyksessä.',
+    empty: 'Mitään ei ole vielä tapahtunut. Tilaukset, sairaslomat ja tarjoukset kirjataan tänne.',
     describe: (entry: EventLogEntry, names: EventLogNames): string => {
       switch (entry.kind) {
         case 'order_received':
-          return `New one-time order: ${names.order(entry.order)}.`;
+          return `Uusi kertatilaus: ${names.order(entry.order)}.`;
         case 'order_rejected':
-          return `Order rejected: ${names.order(entry.order)}, ${orderRejection[entry.reason]}.`;
+          return `Tilaus hylätty: ${names.order(entry.order)}, ${orderRejection[entry.reason]}.`;
         case 'sick_reported':
-          return `${names.employee(entry.employeeId)} called in sick for ${entry.dates.map(formatShortDate).join(', ')}.`;
+          return `${names.employee(entry.employeeId)} ilmoittautui sairaaksi: ${entry.dates.map(formatShortDate).join(', ')}.`;
         case 'offer_progress':
           return `${names.offerRequest(entry.requestId)}: ${describeCascadeEvent(entry.event, names)}`;
       }
@@ -436,17 +451,17 @@ export const strings = {
   },
 
   balancePanel: {
-    heading: 'Work-time balance',
-    description: `Planned hours against the contract target, per week and for the ${PERIOD_WEEKS}-week leveling period. Days are 8 hours, so single weeks can’t match the target; the solver levels the hours over the period.`,
-    employee: 'Employee',
-    thisWeek: 'this week',
-    period: `${PERIOD_WEEKS} weeks`,
+    heading: 'Työaikasaldo',
+    description: `Suunnitellut tunnit sopimuksen tavoitteeseen verrattuna, viikoittain ja ${PERIOD_WEEKS} viikon tasoittumisjaksolle. Työpäivä on ${WORKDAY_HOURS} tuntia, joten ${formatHours(CONTRACTS[100].weeklyTargetHours)} tunnin viikkotyöaika tasataan ${PERIOD_WEEKS} viikon jaksossa tasausvapailla.`,
+    employee: 'Työntekijä',
+    thisWeek: 'tämä viikko',
+    period: `${PERIOD_WEEKS} viikkoa`,
     ofTarget: (target: string) => `/ ${target}`,
-    balanceToDate: 'Balance to date',
-    projectedBalance: 'Projected at period end',
+    balanceToDate: 'Saldo tähän asti',
+    projectedBalance: 'Ennuste jakson lopussa',
     legend: {
-      toDate: 'Balance to date: hours worked before today minus the target so far.',
-      projected: `Projected: hours worked plus the approved and draft schedule, minus the ${PERIOD_WEEKS}-week target. Red is behind target.`,
+      toDate: 'Saldo tähän asti: ennen tätä päivää tehdyt tunnit miinus tähänastinen tavoite.',
+      projected: `Ennuste: tehdyt tunnit sekä hyväksytty ja luonnosvuorolista, miinus ${PERIOD_WEEKS} viikon tavoite. Punainen on tavoitteesta jäljessä.`,
     },
   },
 } as const;

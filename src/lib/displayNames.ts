@@ -9,7 +9,7 @@ export interface DisplayNames extends EventLogNames {
   customer: (customerId: CustomerId) => string;
   /** E.g. "Virtanen ma 5.10. AP". */
   job: (job: Job) => string;
-  /** E.g. "Cover for Tommi, pe 16.10.2026". */
+  /** E.g. "Sijaisuus: Tommi, pe 16.10.2026". */
   offerRequest: (requestId: OfferRequestId) => string;
   /** E.g. "Leena and Anna". */
   employeeList: (employeeIds: readonly EmployeeId[]) => string;
