@@ -142,8 +142,15 @@
     font-size: var(--font-size-lg);
   }
 
+  /* Outlined in red so it stands out above the cards, where the office is looking. */
   .undo {
     align-self: flex-start;
+    border: 2px solid var(--color-danger);
+    color: var(--color-danger-text);
+  }
+
+  .undo:hover {
+    background: var(--color-danger-subtle);
   }
 
   .empty {
