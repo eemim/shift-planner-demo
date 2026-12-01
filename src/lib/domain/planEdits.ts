@@ -1,5 +1,5 @@
-// Manual edits: the office's changes to a generated draft. Only the draft can be edited,
-// because published plans don't change.
+// Manual edits: the office's changes to a generated draft. Only the draft can be edited:
+// once published, a plan changes only through an approved offer (offerDecisions.ts).
 //
 // Edits never refuse a change that breaks a hard rule: the office may know something the
 // rules don't. Instead the draft is checked with the shared validator, so the office sees

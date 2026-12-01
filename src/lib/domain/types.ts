@@ -96,7 +96,10 @@ export interface Assignment extends Pair {
 
 export type PlanId = string;
 
-/** A draft is the office's proposal; an approved plan is published and never changes. */
+/**
+ * A draft is the office's proposal; an approved plan is published. A published plan is
+ * never planned again: only an approved sick cover or extra-work offer changes it.
+ */
 export type PlanStatus = 'draft' | 'approved';
 
 interface PlanBase {
