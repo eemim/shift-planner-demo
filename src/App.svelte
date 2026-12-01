@@ -1,39 +1,111 @@
 <script lang="ts">
   import BalancePanel from './components/BalancePanel.svelte';
-  import ClockBar from './components/ClockBar.svelte';
-  import EventLog from './components/EventLog.svelte';
-  import InboxPanel from './components/InboxPanel.svelte';
-  import OfferPanel from './components/OfferPanel.svelte';
   import OrdersPanel from './components/OrdersPanel.svelte';
-  import PlanActions from './components/PlanActions.svelte';
-  import ScheduleGrid from './components/ScheduleGrid.svelte';
-  import SickCallNotice from './components/SickCallNotice.svelte';
-  import { appStore } from './lib/state/appStore.svelte';
+  import ScheduleView from './components/ScheduleView.svelte';
+  import TodoPanel from './components/TodoPanel.svelte';
+  import TopBar from './components/TopBar.svelte';
   import { strings } from './lib/uiText';
+
+  const VIEWS = ['schedule', 'balances', 'orders'] as const;
+  type View = (typeof VIEWS)[number];
+
+  const text = strings.views;
+
+  let view = $state<View>('schedule');
 </script>
 
-<main>
-  <h1>{strings.appTitle}</h1>
-  <p>{strings.appSubtitle}</p>
-  {#if !appStore.storageAvailable}
-    <p class="notice" role="status">{strings.storageUnavailable}</p>
-  {/if}
-  <ClockBar />
-  <SickCallNotice />
-  <PlanActions />
-  <OrdersPanel />
-  <OfferPanel />
-  <InboxPanel />
-  <ScheduleGrid />
-  <BalancePanel />
-  <EventLog />
-</main>
+<TopBar />
+<div class="layout">
+  <main>
+    <div class="view-tabs" role="tablist" aria-label={text.label}>
+      {#each VIEWS as candidate (candidate)}
+        <button
+          role="tab"
+          id="tab-{candidate}"
+          aria-selected={view === candidate}
+          aria-controls="view-panel"
+          onclick={() => {
+            view = candidate;
+          }}
+        >
+          {text[candidate]}
+        </button>
+      {/each}
+    </div>
+    <div id="view-panel" role="tabpanel" aria-labelledby="tab-{view}">
+      {#if view === 'schedule'}
+        <ScheduleView />
+      {:else if view === 'balances'}
+        <BalancePanel />
+      {:else}
+        <OrdersPanel />
+      {/if}
+    </div>
+  </main>
+  <aside aria-label={strings.sidebarLabel}>
+    <TodoPanel />
+  </aside>
+</div>
 
 <style>
-  .notice {
-    padding: 0.5rem 1rem;
-    border: 1px solid #d4a72c;
-    border-radius: 6px;
-    background: #fff8c5;
+  /* The schedule takes the space; the office's actions sit in a fixed-width column. */
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 24rem;
+    align-items: start;
+  }
+
+  main {
+    min-width: 0;
+    padding: var(--space-4) var(--space-6) var(--space-6);
+  }
+
+  .view-tabs {
+    display: flex;
+    gap: var(--space-1);
+    margin-bottom: var(--space-5);
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .view-tabs button {
+    margin-bottom: -1px;
+    padding: var(--space-2) var(--space-4);
+    border: none;
+    border-bottom: 3px solid transparent;
+    border-radius: 0;
+    background: none;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-base);
+  }
+
+  .view-tabs button:hover:not(:disabled) {
+    color: var(--color-text);
+  }
+
+  .view-tabs button[aria-selected='true'] {
+    border-bottom-color: var(--color-accent);
+    color: var(--color-text);
+    font-weight: 600;
+  }
+
+  aside {
+    min-height: calc(100vh - 5rem);
+    padding: var(--space-4) var(--space-5);
+    border-left: 1px solid var(--color-border);
+    background: var(--color-surface-subtle);
+  }
+
+  @media (width < 1100px) {
+    .layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* On a narrow screen the actions come first, so they stay in view. */
+    aside {
+      order: -1;
+      min-height: 0;
+      border-bottom: 1px solid var(--color-border);
+      border-left: none;
+    }
   }
 </style>

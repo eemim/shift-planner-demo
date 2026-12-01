@@ -10,6 +10,7 @@
   import { displayNamesOf } from '../lib/displayNames';
   import { appStore } from '../lib/state/appStore.svelte';
   import { formatShortDate, strings } from '../lib/uiText';
+  import DayCell from './DayCell.svelte';
   import ViolationList from './ViolationList.svelte';
 
   /** One employee's day in the draft, as the schedule grid shows it. */
@@ -23,13 +24,12 @@
 
   const appState = $derived(appStore.state);
   const names = $derived(displayNamesOf(appState));
+  const pairsToday = $derived(draftPairsOn(appState, day.date));
   const otherEmployees = $derived(
     appState.employees.filter((employee) => employee.id !== employeeId),
   );
   const otherPairs = $derived(
-    draftPairsOn(appState, day.date).filter(
-      (pair) => pair.employeeA !== employeeId && pair.employeeB !== employeeId,
-    ),
+    pairsToday.filter((pair) => pair.employeeA !== employeeId && pair.employeeB !== employeeId),
   );
   const previewViolations = $derived(edit ? draftViolations(editDraft(appState, edit)) : []);
 
@@ -43,6 +43,16 @@
 
   function pairLabel(pair: Pair): string {
     return text.pair(names.employee(pair.employeeA), names.employee(pair.employeeB));
+  }
+
+  /** Who the employee works with that day in the draft, or null when they are off. */
+  function partnerOf(otherEmployeeId: EmployeeId): string | null {
+    const pair = pairsToday.find(
+      (candidate) =>
+        candidate.employeeA === otherEmployeeId || candidate.employeeB === otherEmployeeId,
+    );
+    if (!pair) return null;
+    return names.employee(pair.employeeA === otherEmployeeId ? pair.employeeB : pair.employeeA);
   }
 
   /** The option chosen in a job's move list: the target pair's index, or '' for none. */
@@ -63,17 +73,58 @@
     edit = pairIndex && toPair ? { kind: 'move_job', jobId, toPair } : null;
   }
 
+  function summaryOf(chosen: DraftEdit): string {
+    if (chosen.kind === 'swap_workers') {
+      return text.swapSummary(
+        names.employee(chosen.employeeId),
+        names.employee(chosen.otherEmployeeId),
+        formatShortDate(chosen.date),
+      );
+    }
+    const job = day.kind === 'work' ? day.jobs.find((dayJob) => dayJob.id === chosen.jobId) : null;
+    return text.moveSummary(job ? names.job(job) : chosen.jobId, pairLabel(chosen.toPair));
+  }
+
   function apply(): void {
     if (edit) appStore.editDraft(edit);
     dialog.close();
   }
 </script>
 
-<dialog bind:this={dialog} {onclose} aria-labelledby="edit-day-title">
-  <h3 id="edit-day-title">{text.title(names.employee(employeeId), formatShortDate(day.date))}</h3>
+<dialog
+  bind:this={dialog}
+  {onclose}
+  aria-labelledby="edit-day-title"
+  onclick={(event) => {
+    // A click on the backdrop lands on the dialog itself, not on its content.
+    if (event.target === dialog) dialog.close();
+  }}
+>
+  <header>
+    <div>
+      <p class="eyebrow kicker">{text.kicker}</p>
+      <h2 id="edit-day-title">
+        {text.title(names.employee(employeeId), formatShortDate(day.date))}
+      </h2>
+    </div>
+    <button
+      class="close"
+      aria-label={strings.close}
+      onclick={() => {
+        dialog.close();
+      }}
+    >
+      ✕
+    </button>
+  </header>
+
+  <div class="current">
+    <span class="eyebrow">{text.current}</span>
+    <div><DayCell {day} /></div>
+  </div>
 
   <section>
-    <h4>{text.swapHeading}</h4>
+    <h3><span class="step">1</span>{text.swapHeading}</h3>
     <p class="help">{text.swapHelp}</p>
     <label>
       {text.swapWith}
@@ -85,7 +136,9 @@
       >
         <option value="">{text.choose}</option>
         {#each otherEmployees as employee (employee.id)}
-          <option value={employee.id}>{employee.name}</option>
+          <option value={employee.id}>
+            {text.swapOption(employee.name, partnerOf(employee.id))}
+          </option>
         {/each}
       </select>
     </label>
@@ -93,7 +146,8 @@
 
   {#if day.kind === 'work' && otherPairs.length > 0}
     <section>
-      <h4>{text.moveHeading}</h4>
+      <h3><span class="step">2</span>{text.moveHeading}</h3>
+      <p class="help">{text.moveHelp}</p>
       {#each day.jobs as job (job.id)}
         <label>
           {text.moveJob(names.job(job))}
@@ -114,20 +168,26 @@
   {/if}
 
   {#if edit}
-    <div class="preview" class:broken={previewViolations.length > 0} role="status">
-      {#if previewViolations.length === 0}
-        {text.noRuleBroken}
-      {:else}
-        {text.rulesBroken}
-        <ViolationList violations={previewViolations} />
-      {/if}
-    </div>
+    <section class="result">
+      <h3>{text.result}</h3>
+      <p class="summary">{summaryOf(edit)}</p>
+      <div
+        class="callout"
+        class:callout-success={previewViolations.length === 0}
+        class:callout-warning={previewViolations.length > 0}
+        role="status"
+      >
+        {#if previewViolations.length === 0}
+          ✓ {text.noRuleBroken}
+        {:else}
+          {text.rulesBroken}
+          <ViolationList violations={previewViolations} />
+        {/if}
+      </div>
+    </section>
   {/if}
 
-  <div class="buttons">
-    <button onclick={apply} disabled={!edit}>
-      {previewViolations.length > 0 ? text.applyAnyway : text.apply}
-    </button>
+  <footer>
     <button
       onclick={() => {
         dialog.close();
@@ -135,60 +195,125 @@
     >
       {strings.cancel}
     </button>
-  </div>
+    <button
+      class:button-primary={previewViolations.length === 0}
+      class:button-danger={previewViolations.length > 0}
+      onclick={apply}
+      disabled={!edit}
+    >
+      {previewViolations.length > 0 ? text.applyAnyway : text.apply}
+    </button>
+  </footer>
 </dialog>
 
 <style>
   dialog {
-    max-width: 32rem;
-    border: 1px solid #d0d7de;
-    border-radius: 8px;
-    padding: 1rem 1.25rem;
+    width: min(34rem, calc(100vw - 2rem));
+    padding: 0;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    box-shadow: 0 12px 32px rgb(31 35 40 / 20%);
   }
 
-  dialog::backdrop {
-    background: rgb(0 0 0 / 30%);
+  header,
+  .current,
+  section,
+  footer {
+    padding: var(--space-4) var(--space-5);
+  }
+
+  header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding-bottom: var(--space-2);
+  }
+
+  .kicker {
+    color: var(--color-warning);
+  }
+
+  h2 {
+    margin: 0;
+    font-size: var(--font-size-lg);
+  }
+
+  .close {
+    padding: 0.1rem 0.5rem;
+    border-color: transparent;
+    background: none;
+  }
+
+  .current {
+    display: flex;
+    gap: var(--space-4);
+    margin: 0 var(--space-5);
+    padding: var(--space-3);
+    border-radius: var(--radius-small);
+    background: var(--color-surface-subtle);
+    font-size: var(--font-size-sm);
+  }
+
+  section + section {
+    border-top: 1px solid var(--color-border-subtle);
   }
 
   h3 {
-    margin-top: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-1);
+    font-size: var(--font-size-base);
   }
 
-  h4 {
-    margin: 1rem 0 0.25rem;
+  .step {
+    display: inline-grid;
+    place-items: center;
+    width: 1.4rem;
+    height: 1.4rem;
+    border-radius: var(--radius-pill);
+    background: var(--color-accent-subtle);
+    color: var(--color-accent);
+    font-size: var(--font-size-xs);
   }
 
   .help {
-    margin: 0 0 0.5rem;
-    color: #59636e;
-    font-size: 0.9rem;
+    margin: 0 0 var(--space-3);
+    font-size: var(--font-size-sm);
+    color: var(--color-text-muted);
   }
 
   label {
-    display: block;
-    margin-bottom: 0.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    margin-bottom: var(--space-3);
+    font-size: var(--font-size-sm);
+    font-weight: 500;
   }
 
   select {
-    margin-left: 0.5rem;
+    width: 100%;
   }
 
-  .preview {
-    margin-top: 1rem;
-    padding: 0.5rem 0.75rem;
-    border: 1px solid #4ac26b;
-    border-radius: 6px;
-    background: #dafbe1;
+  .result {
+    background: var(--color-surface-subtle);
   }
 
-  .preview.broken {
-    border-color: #d1242f;
-    background: #ffebe9;
+  .summary {
+    margin: 0 0 var(--space-2);
+    font-weight: 500;
   }
 
-  .buttons {
+  .result .callout {
+    font-size: var(--font-size-sm);
+  }
+
+  footer {
     display: flex;
-    gap: 0.5rem;
-    margin-top: 1rem;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    border-top: 1px solid var(--color-border-subtle);
   }
 </style>

@@ -1,12 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { appendToEventLog } from '../../src/lib/domain/eventLog';
-import { inboxOf } from '../../src/lib/domain/messages';
 import {
   jobsOfRequest,
   offerRequestById,
   openOfferRequest,
-  openOffersFor,
-  partnerFor,
   respondToOfferRequest,
 } from '../../src/lib/domain/offerRequests';
 import { createSeedState } from '../../src/lib/domain/seed';
@@ -19,7 +16,6 @@ import {
   PETRI,
   TOMMI,
   VEIKKO,
-  employeeRecipient,
   weeklyCustomersInEverySlot,
   weeklyJob,
 } from './scheduleFixtures';
@@ -59,13 +55,14 @@ describe('Opening a request offers the shift to the first priority group', () =>
     ]);
   });
 
-  it('sends every member of the group an offer message', () => {
-    for (const employeeId of [PETRI, JAKE, VEIKKO, LEENA, ANNA]) {
-      expect(inboxOf(opened, employeeRecipient(employeeId))).toEqual([
-        expect.objectContaining({ kind: 'shift_offered', requestId: REQUEST }),
-      ]);
-    }
-    expect(inboxOf(opened, employeeRecipient(TOMMI))).toEqual([]);
+  it('offers the shift to every member of the group at once', () => {
+    expect(offerRequestById(opened, REQUEST).cascade.offers).toEqual(
+      [PETRI, JAKE, VEIKKO, LEENA, ANNA].map((employeeId) => ({
+        employeeId,
+        groupIndex: 0,
+        status: 'pending',
+      })),
+    );
   });
 
   it('logs the notified group', () => {
@@ -103,20 +100,17 @@ describe('Opening a request offers the shift to the first priority group', () =>
   });
 });
 
-describe('Answers move the cascade on and notify the right people', () => {
+describe('Answers move the cascade on', () => {
   const accepted = respondToOfferRequest(opened, REQUEST, LEENA, 'accept');
 
-  it('tells the rest of the group the shift is taken', () => {
-    expect(inboxOf(accepted, employeeRecipient(ANNA))[0]).toEqual(
-      expect.objectContaining({ kind: 'shift_taken' }),
-    );
-    expect(inboxOf(accepted, employeeRecipient(LEENA))).toHaveLength(1);
+  it('closes the rest of the group’s offers as taken', () => {
+    const { offers } = offerRequestById(accepted, REQUEST).cascade;
+    expect(offers.find((offer) => offer.employeeId === LEENA)?.status).toBe('accepted');
+    expect(offers.find((offer) => offer.employeeId === ANNA)?.status).toBe('filled');
   });
 
-  it('asks the office to approve the volunteer', () => {
-    expect(inboxOf(accepted, { kind: 'office' })).toEqual([
-      expect.objectContaining({ kind: 'awaiting_approval', employeeIds: [LEENA] }),
-    ]);
+  it('waits for the office to approve the volunteer', () => {
+    expect(offerRequestById(accepted, REQUEST).cascade.status).toBe('awaiting_approval');
   });
 
   it('logs every step in order', () => {
@@ -128,7 +122,6 @@ describe('Answers move the cascade on and notify the right people', () => {
   it('only logs a decline while others are still to answer', () => {
     const declined = respondToOfferRequest(opened, REQUEST, LEENA, 'decline');
 
-    expect(declined.messages).toHaveLength(opened.messages.length);
     expect(declined.eventLog.at(-1)).toEqual(
       expect.objectContaining({ event: { kind: 'offer_declined', employeeId: LEENA } }),
     );
@@ -139,47 +132,13 @@ describe('Answers move the cascade on and notify the right people', () => {
   });
 });
 
-describe('A worker sees the offers they can still answer', () => {
-  it('lists an offer while it is pending, and not after it is answered or taken', () => {
-    const accepted = respondToOfferRequest(opened, REQUEST, LEENA, 'accept');
-
-    expect(openOffersFor(opened, ANNA).map((request) => request.id)).toEqual([REQUEST]);
-    expect(openOffersFor(accepted, LEENA)).toEqual([]);
-    expect(openOffersFor(accepted, ANNA)).toEqual([]);
-    expect(openOffersFor(opened, TOMMI)).toEqual([]);
-  });
-});
-
-describe('A request knows its jobs and the partner a volunteer works with', () => {
+describe('A request knows its jobs', () => {
   it('finds the jobs of the request', () => {
     expect(jobsOfRequest(opened, offerRequestById(opened, REQUEST))).toEqual(WEDNESDAY_JOBS);
   });
-
-  it('pairs a sick-cover volunteer with the sick worker’s partner', () => {
-    expect(partnerFor(offerRequestById(opened, REQUEST), LEENA)).toBe(PETRI);
-  });
-
-  it('pairs an extra-work volunteer with the other accepted volunteer', () => {
-    const extraWork: OfferSubject = {
-      kind: 'extra_work',
-      date: WEDNESDAY,
-      jobIds: [WEDNESDAY_JOBS[0]?.id ?? ''],
-      orderId: 'order-1',
-    };
-    const firstAccepted = respondToOfferRequest(
-      openOfferRequest(base, extraWork),
-      REQUEST,
-      ANNA,
-      'accept',
-    );
-    const bothAccepted = respondToOfferRequest(firstAccepted, REQUEST, JAKE, 'accept');
-
-    expect(partnerFor(offerRequestById(firstAccepted, REQUEST), ANNA)).toBeNull();
-    expect(partnerFor(offerRequestById(bothAccepted, REQUEST), ANNA)).toBe(JAKE);
-  });
 });
 
-describe('Log entries and messages are numbered in arrival order', () => {
+describe('Log entries are numbered in arrival order', () => {
   it('continues the log numbering after earlier entries', () => {
     const logged = appendToEventLog(opened, [
       {
@@ -196,12 +155,5 @@ describe('Log entries and messages are numbered in arrival order', () => {
     ]);
 
     expect(logged.eventLog.map((entry) => entry.id)).toEqual(['log-1', 'log-2']);
-    expect(opened.messages.map((message) => message.id)).toEqual([
-      'msg-1',
-      'msg-2',
-      'msg-3',
-      'msg-4',
-      'msg-5',
-    ]);
   });
 });

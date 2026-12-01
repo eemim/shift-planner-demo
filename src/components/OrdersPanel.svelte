@@ -1,6 +1,6 @@
 <script lang="ts">
   import { canOfferExtraWork } from '../lib/domain/extraWork';
-  import { orderStatuses } from '../lib/domain/orderStatus';
+  import { orderStatuses, type OrderWithStatus } from '../lib/domain/orderStatus';
   import { displayNamesOf } from '../lib/displayNames';
   import { appStore } from '../lib/state/appStore.svelte';
   import { formatDate, formatShortDate, strings } from '../lib/uiText';
@@ -10,87 +10,85 @@
   const appState = $derived(appStore.state);
   const orders = $derived(orderStatuses(appState));
   const names = $derived(displayNamesOf(appState));
+
+  /** An extra-work order whose offer is out (it can't be offered again while it runs). */
+  function isOffered({ order, status }: OrderWithStatus): boolean {
+    return status.kind === 'extra_work' && !canOfferExtraWork(appState, order.id);
+  }
+
+  /** The chip's tone: green when settled, amber when the office still has to act. */
+  function toneOf(entry: OrderWithStatus): string {
+    if (isOffered(entry)) return 'chip-accent';
+    switch (entry.status.kind) {
+      case 'pending':
+        return '';
+      case 'planned':
+        return entry.status.planStatus === 'approved' ? 'chip-success' : 'chip-accent';
+      case 'missing_from_draft':
+      case 'extra_work':
+        return 'chip-warning';
+    }
+  }
 </script>
 
-<section class="orders-panel" aria-labelledby="orders-heading">
-  <h2 id="orders-heading">{text.heading}</h2>
+<section aria-labelledby="orders-heading">
+  <h2 id="orders-heading" class="view-heading">{text.heading}</h2>
+  <p class="view-description">{text.description}</p>
+
   {#if orders.length === 0}
-    <p class="empty">{text.empty}</p>
+    <p class="empty-state">{text.empty}</p>
   {:else}
-    <table class="data-table">
-      <thead>
-        <tr>
-          <th scope="col">{text.customer}</th>
-          <th scope="col">{text.cleaning}</th>
-          <th scope="col">{text.received}</th>
-          <th scope="col">{text.status}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {#each orders as { order, status } (order.id)}
-          <tr class="status-{status.kind}">
-            <th scope="row">
-              {names.customer(order.customerId)}
-              {#if order.orderedAt === appState.today}
-                <span class="new">{text.new}</span>
-              {/if}
-            </th>
-            <td>{text.cleaningTime(formatDate(order.date), order.slot)}</td>
-            <td>{formatShortDate(order.orderedAt)}</td>
-            <td class="status">
-              {#if canOfferExtraWork(appState, order.id)}
-                {text.statusLabel(status)}
-                <button
-                  onclick={() => {
-                    appStore.offerExtraWork(order.id);
-                  }}
-                >
-                  {text.offerExtraWork}
-                </button>
-              {:else if status.kind === 'extra_work'}
-                {text.extraWorkOffered}
-              {:else}
-                {text.statusLabel(status)}
-              {/if}
-            </td>
+    <div class="table-card">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th scope="col">{text.customer}</th>
+            <th scope="col">{text.cleaning}</th>
+            <th scope="col">{text.received}</th>
+            <th scope="col">{text.status}</th>
           </tr>
-        {/each}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {#each orders as entry (entry.order.id)}
+            {@const { order, status } = entry}
+            <tr>
+              <th scope="row">
+                {names.customer(order.customerId)}
+                {#if order.orderedAt === appState.today}
+                  <span class="chip chip-accent">{text.new}</span>
+                {/if}
+              </th>
+              <td>{text.cleaningTime(formatDate(order.date), order.slot)}</td>
+              <td>{formatShortDate(order.orderedAt)}</td>
+              <td>
+                <span class="chip {toneOf(entry)}">
+                  {isOffered(entry) ? text.offered.chip : text.statusChip(status)}
+                </span>
+                <span class="help">
+                  {isOffered(entry) ? text.offered.help : text.statusHelp(status)}
+                </span>
+              </td>
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+    </div>
   {/if}
 </section>
 
 <style>
-  .orders-panel {
-    margin-top: 1.5rem;
+  table {
+    width: 100%;
   }
 
-  .empty {
-    color: #59636e;
+  th .chip {
+    margin-left: var(--space-2);
   }
 
-  th {
-    text-align: left;
-  }
-
-  .status button {
-    margin-left: 0.5rem;
-  }
-
-  .new {
-    margin-left: 0.4rem;
-    padding: 0 0.4rem;
-    border-radius: 999px;
-    background: #0969da;
-    color: #ffffff;
-    font-size: 0.75rem;
-    font-weight: 600;
-  }
-
-  /* Statuses the office has to act on stand out. */
-  .status-missing_from_draft .status,
-  .status-extra_work .status {
-    background: #fff8c5;
-    font-weight: 600;
+  .help {
+    display: block;
+    margin-top: var(--space-1);
+    font-size: var(--font-size-xs);
+    color: var(--color-text-muted);
   }
 </style>

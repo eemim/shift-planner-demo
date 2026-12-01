@@ -20,13 +20,7 @@ import {
   storeDraftPlan,
 } from '../domain/plans';
 import { createSeedState } from '../domain/seed';
-import type {
-  AppState,
-  EmployeeId,
-  MessageRecipient,
-  OfferRequestId,
-  OrderId,
-} from '../domain/types';
+import type { AppState, EmployeeId, OfferRequestId, OrderId } from '../domain/types';
 import { solve } from '../solver/solverClient';
 import type { PlanResult } from '../solver/solvePlan';
 import { loadState, saveState, type KeyValueStorage } from './persistence';
@@ -35,7 +29,7 @@ import { loadState, saveState, type KeyValueStorage } from './persistence';
 export type PlanSolver = (input: PlanInput) => Promise<PlanResult>;
 
 /**
- * What the last "Generate schedule" led to, shown next to the plan actions. Not part of
+ * What the last "Generate schedule" led to, shown on the schedule card. Not part of
  * `AppState`: it describes this session's last button press, not the company's data.
  */
 export type GenerateOutcome =
@@ -62,8 +56,6 @@ export class AppStore {
   storageAvailable = $state(this.#loaded.storageAvailable);
   solving = $state(false);
   generateOutcome = $state.raw<GenerateOutcome | null>(null);
-  /** Whose inbox the demo shows: "view as" stands in for each person's own device. */
-  viewer = $state.raw<MessageRecipient>({ kind: 'office' });
 
   constructor(solvePlan: PlanSolver) {
     this.#solvePlan = solvePlan;
@@ -79,7 +71,6 @@ export class AppStore {
 
   resetDemo = () => {
     this.generateOutcome = null;
-    this.viewer = { kind: 'office' };
     this.#update(createSeedState());
   };
 
@@ -127,7 +118,7 @@ export class AppStore {
     this.#update(offerExtraWork(this.state, orderId));
   };
 
-  /** A worker answers an offer in their inbox ("view as" in the demo). */
+  /** A worker answers an offer; in the demo the office clicks the reply on the offer card. */
   respondToOffer = (requestId: OfferRequestId, employeeId: EmployeeId, response: OfferResponse) => {
     this.#update(respondToOfferRequest(this.state, requestId, employeeId, response));
   };
@@ -139,10 +130,6 @@ export class AppStore {
 
   rejectOffer = (requestId: OfferRequestId) => {
     this.#update(rejectOfferRequest(this.state, requestId));
-  };
-
-  viewAs = (recipient: MessageRecipient) => {
-    this.viewer = recipient;
   };
 
   #update(nextState: AppState): void {

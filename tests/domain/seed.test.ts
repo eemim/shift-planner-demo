@@ -31,12 +31,11 @@ describe('The demo starts on Monday of week 1 with an empty schedule', () => {
     expect(seed.eventLog).toEqual([]);
   });
 
-  it('has no plans, assignments, absences, offers or messages', () => {
+  it('has no plans, assignments, absences or offers', () => {
     expect(seed.plans).toEqual([]);
     expect(seed.assignments).toEqual([]);
     expect(seed.absences).toEqual([]);
     expect(seed.offerRequests).toEqual([]);
-    expect(seed.messages).toEqual([]);
   });
 });
 

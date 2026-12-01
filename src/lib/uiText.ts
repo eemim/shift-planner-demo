@@ -136,32 +136,53 @@ function describeCascadeEvent(event: CascadeEvent, names: EventLogNames): string
 export const strings = {
   appTitle: 'Cleaning shift planner',
   cancel: 'Cancel',
+  close: 'Close',
   appSubtitle: 'Demo – schedule planning for a house-cleaning team',
   storageUnavailable:
     'Your browser is blocking local storage, so changes are kept only until you reload the page.',
+  sidebarLabel: 'To do',
   clock: {
     label: 'Simulated today',
-    week: (demoWeek: number, isoWeek: number) =>
-      `Week ${String(demoWeek)} (ISO week ${String(isoWeek)})`,
+    isoWeek: (isoWeek: number) => `ISO week ${String(isoWeek)}`,
     plusOneDay: '+1 day',
     plusOneWeek: '+1 week',
     resetDemo: 'Reset demo',
   },
-  planActions: {
-    heading: 'Schedule',
-    nextBlock: (weeks: string, from: string, to: string) =>
-      `Next to plan: ${weeks} (${from} – ${to}).`,
-    draft: (weeks: string, version: number, createdAt: string) =>
-      `Draft for ${weeks} (version ${String(version)}, generated ${createdAt}), waiting for approval.`,
-    approved: (weeks: string, approvedAt: string) => `${weeks} approved on ${approvedAt}.`,
-    reminder: (firstWeek: number, lastWeek: number) =>
-      `New schedule due: generate the schedule for weeks ${String(firstWeek)} to ${String(lastWeek)}, so workers see their shifts well ahead.`,
-    reminderDraftWaiting: (firstWeek: number, lastWeek: number) =>
-      `New schedule due: the draft for weeks ${String(firstWeek)} to ${String(lastWeek)} is waiting for approval.`,
-    periodPlanned:
-      'Every week of the 6-week leveling period is planned. The demo covers one period, so there is nothing more to generate.',
-    generate: 'Generate schedule',
-    solving: 'Generating…',
+  todo: {
+    heading: 'To do',
+    empty: 'All caught up. Move the clock forward to see what happens next.',
+    label: {
+      schedule: 'Schedule',
+      sickCall: 'Sick call',
+      order: 'One-time order',
+      approval: 'Needs your approval',
+      unfilled: 'Not covered',
+      offering: 'Waiting for workers',
+    },
+    sickCallTitle: (employee: string) => `${employee} called in sick`,
+    sickCallBody: (dates: string, coverRequests: number) =>
+      coverRequests === 0
+        ? `Off on ${dates}. No published work falls on those days, so no cover is needed.`
+        : `Off on ${dates}. Cover offers for ${String(coverRequests)} ${coverRequests === 1 ? 'day' : 'days'} went out to the free workers.`,
+    extraWorkTitle: (customer: string) => `Extra work: ${customer}`,
+    extraWorkBody: (cleaning: string) =>
+      `${cleaning} falls in a published week, so it is offered to the free workers. Two volunteers work it as a pair.`,
+    offerExtraWork: 'Offer as extra work',
+    newOrderTitle: (customer: string) => `New order: ${customer}`,
+    newOrderBody: (cleaning: string) =>
+      `${cleaning}. That week is not planned yet, so the next schedule includes it.`,
+  },
+  planCard: {
+    firstBlockTitle: (weeks: string) => `Plan the first schedule: ${weeks}`,
+    firstBlockBody: (from: string, to: string) =>
+      `Nothing is planned yet. The solver plans ${from} – ${to} for every employee.`,
+    nextBlockTitle: (weeks: string) => `New schedule due: ${weeks}`,
+    nextBlockBody: (from: string, to: string) =>
+      `Generate ${from} – ${to} now, so workers see their shifts well ahead.`,
+    draftTitle: (weeks: string) => `Approve the draft for ${weeks}`,
+    draftBody: (version: number, createdAt: string) =>
+      `Version ${String(version)}, generated ${createdAt}. Click a day in the schedule to edit it.`,
+    generateAgain: 'Generate again',
     approve: 'Approve',
     draftViolations: (count: number) =>
       count === 1
@@ -172,8 +193,12 @@ export const strings = {
     confirmRegenerate:
       'The draft has manual edits. Generating again replaces the draft and discards them.',
     regenerateAnyway: 'Replace the draft',
-    orderMissingFromDraft: (weeks: string) =>
-      `A new order arrived for ${weeks} after this draft was generated. Generate again to include it.`,
+    ordersMissingFromDraft: (orders: string) =>
+      `Arrived after this draft was generated: ${orders}. Generate again to include them.`,
+  },
+  generating: {
+    button: 'Generate schedule',
+    solving: 'Generating…',
     outcome: {
       planned: 'A new draft was generated.',
       plannedNotProven:
@@ -195,39 +220,74 @@ export const strings = {
       }
     },
   },
-  scheduleGrid: {
-    empty: 'No schedule yet. Press “Generate schedule” to plan the first three weeks.',
-    caption: (weeks: string) => `Schedule for ${weeks}`,
-    status: { draft: 'Draft – not approved yet', approved: 'Approved' },
+  views: {
+    label: 'Views',
+    schedule: 'Schedule',
+    balances: 'Balances',
+    orders: 'Orders',
+  },
+  scheduleView: {
+    empty: 'No schedule yet. Generate the first three weeks from the To-do column.',
+    status: { draft: 'Draft', approved: 'Approved' } satisfies Record<PlanStatus, string>,
+    approvedInfo: (approvedAt: string) =>
+      `Published on ${approvedAt}. Only an approved cover or extra work changes it now.`,
+    draftInfo: (version: number, createdAt: string) =>
+      `Version ${String(version)}, generated ${createdAt}. Click a day to swap a worker or move a job.`,
+    generateEarly: (weeks: string) => `Generate ${weeks} now`,
+    periodPlanned:
+      'All 6 weeks of the leveling period are planned. The demo covers one period, so there is nothing more to generate.',
     tabsLabel: 'Plan blocks',
     tab: (weeks: string, status: PlanStatus) => `${weeks} · ${tabStatus[status]}`,
+    weekNavLabel: 'Week',
+    previousWeek: 'Previous week',
+    nextWeek: 'Next week',
+    week: (demoWeek: string, from: string, to: string) => `${demoWeek} · ${from} – ${to}`,
+    today: 'Today',
     employee: 'Employee',
-    job: (slot: Slot, customerName: string) => `${slot} ${customerName}`,
+    hoursThisWeek: (hours: string) => `${hours} h this week`,
+    slotTime: (start: string, end: string) => `${start}–${end}`,
     partner: (partnerName: string) => `with ${partnerName}`,
     partnerSick: (partnerName: string) => `with ${partnerName} (sick, cover needed)`,
+    off: 'Off',
     dayOff: {
-      weekend: 'Weekend',
-      contract: 'Off (contract)',
-      leveling: 'Off (leveling)',
+      weekend: 'weekend',
+      contract: 'contract',
+      leveling: 'leveling',
       sick: 'Sick',
     } satisfies Record<DayOffReason, string>,
+    legend: {
+      contracts: 'Contracts:',
+      slots: (am: string, pm: string) => `Slots: AM ${am} · PM ${pm}`,
+      offDays:
+        'Off (contract): the contract’s days off. Off (leveling): extra days off so the 6-week total meets the target.',
+    },
   },
+
   editDialog: {
+    kicker: 'Edit the draft',
     title: (employeeName: string, date: string) => `${employeeName} on ${date}`,
-    hint: 'Click a day in the draft to change it.',
+    current: 'Now',
     swapHeading: 'Swap with another worker',
     swapHelp:
       'The two workers trade places for the whole day. If the other worker is off, they take over this day.',
     swapWith: 'Swap with',
+    swapOption: (name: string, partnerName: string | null) =>
+      partnerName === null ? `${name} – off this day` : `${name} – works with ${partnerName}`,
     moveHeading: 'Move a job to another pair',
+    moveHelp: 'The job goes to a pair already working that day.',
     moveJob: (jobLabel: string) => `Move ${jobLabel} to`,
     choose: 'Choose…',
     pair: (firstName: string, secondName: string) => `${firstName} & ${secondName}`,
+    result: 'Result',
+    swapSummary: (employeeName: string, otherName: string, date: string) =>
+      `${employeeName} and ${otherName} trade places on ${date}.`,
+    moveSummary: (jobLabel: string, pairLabel: string) => `${jobLabel} moves to ${pairLabel}.`,
     noRuleBroken: 'This change breaks no hard rule.',
     rulesBroken: 'After this change, the draft breaks these hard rules:',
     apply: 'Apply',
     applyAnyway: 'Apply anyway',
   },
+
   jobLabel: (customerName: string, date: string, slot: Slot) => `${customerName} ${date} ${slot}`,
   offerRequestTitle: {
     sickCover: (absentWorker: string, date: string) => `Cover for ${absentWorker}, ${date}`,
@@ -263,6 +323,8 @@ export const strings = {
   },
   ordersPanel: {
     heading: 'One-time orders',
+    description:
+      'Orders must come at least 7 days ahead. An order for a week not planned yet joins the next schedule; one for a published week is offered to free workers as extra work.',
     empty: 'No one-time orders yet. They arrive as the simulated days pass.',
     customer: 'Customer',
     cleaning: 'Cleaning',
@@ -270,31 +332,39 @@ export const strings = {
     status: 'Status',
     cleaningTime: (date: string, slot: Slot) => `${date} ${slot}`,
     new: 'New',
-    offerExtraWork: 'Offer as extra work',
-    extraWorkOffered: 'Offered as extra work – see “Replacements and extra work”',
-    statusLabel: (status: OrderStatus): string => {
+    offered: {
+      chip: 'Offered as extra work',
+      help: 'Waiting for volunteers – see To do.',
+    },
+    statusChip: (status: OrderStatus): string => {
       switch (status.kind) {
         case 'pending':
-          return 'Pending – included in the next schedule';
+          return 'Pending';
         case 'planned':
-          return status.planStatus === 'draft' ? 'Planned in the draft' : 'Planned and published';
+          return status.planStatus === 'draft' ? 'Planned in the draft' : 'Published';
         case 'missing_from_draft':
-          return 'Not in the draft yet – generate again to include it';
+          return 'Missing from the draft';
         case 'extra_work':
-          return 'Falls in a published week – to be offered as extra work';
+          return 'Extra work';
+      }
+    },
+    statusHelp: (status: OrderStatus): string => {
+      switch (status.kind) {
+        case 'pending':
+          return 'The next schedule includes it.';
+        case 'planned':
+          return status.planStatus === 'draft'
+            ? 'Assigned in the draft, waiting for approval.'
+            : 'Assigned in the published schedule.';
+        case 'missing_from_draft':
+          return 'Arrived after the draft was generated – generate again to include it.';
+        case 'extra_work':
+          return 'Falls in a published week – offer it as extra work from To do.';
       }
     },
   },
-  sickCallNotice: {
-    reported: (employee: string, dates: string, coverRequests: number) =>
-      coverRequests === 0
-        ? `${employee} called in sick today for ${dates}. No published work falls on those days, so no cover is needed.`
-        : `${employee} called in sick today for ${dates}. Cover offers for ${String(coverRequests)} ${coverRequests === 1 ? 'day' : 'days'} went out to the free workers – see “Replacements and extra work”.`,
-  },
-  offerPanel: {
-    heading: 'Replacements and extra work',
-    empty:
-      'Sick-cover requests and extra-work offers appear here, with each priority group and how its workers answered.',
+
+  offerCard: {
     status: (status: CascadeStatus, groupNumber: number, volunteers: string): string => {
       switch (status) {
         case 'offering':
@@ -319,6 +389,12 @@ export const strings = {
       rejected: 'rejected by the office',
     } satisfies Record<OfferStatus, string>,
     notOffered: 'not offered yet',
+    simulated: 'Worker replies are simulated here: answer for each worker as if from their phone.',
+    accepts: 'Accepts',
+    declines: 'Declines',
+    acceptsLabel: (employee: string) => `${employee} accepts`,
+    declinesLabel: (employee: string) => `${employee} declines`,
+    closedHeading: (count: number) => `Closed offers (${String(count)})`,
     noWarnings: 'Approving breaks no hard rule.',
     warnings: 'Approving would break these hard rules:',
     approve: 'Approve',
@@ -326,7 +402,9 @@ export const strings = {
     reject: 'Reject',
   },
   eventLog: {
-    heading: (count: number) => `Event log (${String(count)})`,
+    heading: 'Event log',
+    open: (count: number) => `Event log (${String(count)})`,
+    order: 'Newest day first; within a day, in the order it happened.',
     empty: 'Nothing has happened yet. Orders, sick calls and offers are logged here.',
     describe: (entry: EventLogEntry, names: EventLogNames): string => {
       switch (entry.kind) {
@@ -341,32 +419,21 @@ export const strings = {
       }
     },
   },
-  inbox: {
-    heading: 'Inbox',
-    viewAs: 'View as',
-    viewAsHelp:
-      'The demo stands in for everyone’s phone: switch to a worker to read their messages and answer offers.',
-    office: 'Office',
-    option: (name: string, openOffers: number) =>
-      openOffers === 0
-        ? name
-        : `${name} (${String(openOffers)} open ${openOffers === 1 ? 'offer' : 'offers'})`,
-    openOffers: 'Open offers',
-    accept: 'Accept',
-    decline: 'Decline',
-    messages: 'Messages',
-    empty: 'No messages yet.',
-  },
+
   balancePanel: {
     heading: 'Work-time balance',
     description:
-      'Planned hours against the contract target, per week and for the 6-week leveling period. Negative means behind target.',
+      'Planned hours against the contract target, per week and for the 6-week leveling period. Days are 8 hours, so single weeks can’t match the target; the solver levels the hours over the period.',
     employee: 'Employee',
-    contract: 'Contract',
     thisWeek: 'this week',
     period: '6 weeks',
-    plannedOfTarget: (hours: string, target: string) => `${hours} / ${target}`,
+    ofTarget: (target: string) => `/ ${target}`,
     balanceToDate: 'Balance to date',
     projectedBalance: 'Projected at period end',
+    legend: {
+      toDate: 'Balance to date: hours worked before today minus the target so far.',
+      projected:
+        'Projected: hours worked plus the approved and draft schedule, minus the 6-week target. Red is behind target.',
+    },
   },
 } as const;

@@ -10,7 +10,6 @@ import type {
   Employee,
   EmployeeId,
   Job,
-  MessageRecipient,
   Slot,
   Weekday,
 } from '../../src/lib/domain/types';
@@ -104,8 +103,4 @@ export const BLOCK_1 = { startDate: '2026-10-05', endDate: '2026-10-25' };
 export function withPublishedBlock(state: AppState, assignments: readonly Assignment[]): AppState {
   const drafted = storeDraftPlan(state, BLOCK_1, assignments);
   return approvePlan(drafted, draftPlan(drafted)?.id ?? '');
-}
-
-export function employeeRecipient(employeeId: EmployeeId): MessageRecipient {
-  return { kind: 'employee', employeeId };
 }

@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { canOfferExtraWork, offerExtraWork } from '../../src/lib/domain/extraWork';
-import { inboxOf } from '../../src/lib/domain/messages';
 import {
   approvalWarnings,
   approveOfferRequest,
   rejectOfferRequest,
 } from '../../src/lib/domain/offerDecisions';
+import type { OfferStatus } from '../../src/lib/domain/offerCascade';
 import { offerRequestById, respondToOfferRequest } from '../../src/lib/domain/offerRequests';
 import { orderStatuses } from '../../src/lib/domain/orderStatus';
 import { assignmentsWithStatus, currentBalances } from '../../src/lib/domain/plans';
@@ -15,7 +15,6 @@ import type { AppState, EmployeeId, Order } from '../../src/lib/domain/types';
 import {
   ANNA,
   EMPLOYEES,
-  employeeRecipient,
   JAKE,
   LEENA,
   PETRI,
@@ -28,6 +27,12 @@ import {
 
 const WEDNESDAY = '2026-10-07';
 const REQUEST = 'offer-1';
+
+function offerStatusOf(state: AppState, employeeId: EmployeeId): OfferStatus | undefined {
+  return offerRequestById(state, REQUEST).cascade.offers.find(
+    (offer) => offer.employeeId === employeeId,
+  )?.status;
+}
 
 const base: AppState = {
   ...createSeedState(),
@@ -64,11 +69,8 @@ describe('Approving a sick cover puts the replacement in the sick worker’s pla
     expect(hoursOf(approved, TOMMI)).toBe(hoursOf(leenaAccepted, TOMMI));
   });
 
-  it('closes the request and confirms to the replacement', () => {
+  it('closes the request', () => {
     expect(offerRequestById(approved, REQUEST).cascade.status).toBe('approved');
-    expect(inboxOf(approved, employeeRecipient(LEENA))[0]).toEqual(
-      expect.objectContaining({ kind: 'acceptance_approved' }),
-    );
   });
 
   it('can only approve volunteers waiting for approval', () => {
@@ -83,13 +85,9 @@ describe('Rejecting the volunteers continues the cascade and keeps the plan', ()
     expect(rejected.assignments).toEqual(leenaAccepted.assignments);
   });
 
-  it('tells the volunteer and reopens the shift for the rest of the group', () => {
-    expect(inboxOf(rejected, employeeRecipient(LEENA))[0]).toEqual(
-      expect.objectContaining({ kind: 'acceptance_rejected' }),
-    );
-    expect(inboxOf(rejected, employeeRecipient(ANNA))[0]).toEqual(
-      expect.objectContaining({ kind: 'shift_reopened' }),
-    );
+  it('rejects the volunteer and reopens the shift for the rest of the group', () => {
+    expect(offerStatusOf(rejected, LEENA)).toBe('rejected');
+    expect(offerStatusOf(rejected, ANNA)).toBe('pending');
     expect(offerRequestById(rejected, REQUEST).cascade.status).toBe('offering');
   });
 });
@@ -190,9 +188,7 @@ describe('An order in a published week is offered as extra work', () => {
 
     expect(rejected.assignments).toEqual(withOrder.assignments);
     for (const volunteer of [ANNA, JAKE]) {
-      expect(inboxOf(rejected, employeeRecipient(volunteer))[0]).toEqual(
-        expect.objectContaining({ kind: 'acceptance_rejected' }),
-      );
+      expect(offerStatusOf(rejected, volunteer)).toBe('rejected');
     }
   });
 });
