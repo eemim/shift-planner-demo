@@ -3,8 +3,8 @@
 // list rather than generated data.
 //
 // Weekly load: 30 weekly customers (3 per slot) plus 9 biweekly customers per week give
-// 39 cleanings. With the two scripted orders that is about 99% of the team's contract
-// hours, so balances end close to 0. Each parity leaves one slot with only 3 cleanings;
+// 39 cleanings, 312 of the team's 315 contract hours a week (about 99%), so balances end
+// close to 0. Each parity leaves one slot with only 3 cleanings;
 // the scripted one-time orders are booked into those slots.
 import { dayInWeek, type IsoDate } from './dates';
 import type {
@@ -20,7 +20,7 @@ import type {
   Weekday,
 } from './types';
 
-export const SCHEMA_VERSION = 6;
+export const SCHEMA_VERSION = 7;
 
 /** Monday of ISO week 41. The demo stays inside one year, so week parity never breaks. */
 export const DEMO_START_DATE: IsoDate = '2026-10-05';

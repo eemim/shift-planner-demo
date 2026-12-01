@@ -11,6 +11,7 @@ import {
   JAKE,
   job,
   LEENA,
+  MON,
   PETRI,
   TOMMI,
   VEIKKO,
@@ -18,23 +19,21 @@ import {
 } from '../domain/scheduleFixtures';
 import { solveWorkdays } from './planFixtures';
 
-const MONDAY = '2026-10-05';
-
 describe('Workers who clean the same slots are paired for the whole day', () => {
   it('pairs full-day workers together and single-slot workers by slot', () => {
     const workdays: PlannedWorkday[] = [
-      { employeeId: PETRI, date: MONDAY, slots: ['AM', 'PM'] },
-      { employeeId: TOMMI, date: MONDAY, slots: ['AM'] },
-      { employeeId: LEENA, date: MONDAY, slots: ['PM'] },
-      { employeeId: JAKE, date: MONDAY, slots: ['AM', 'PM'] },
-      { employeeId: VEIKKO, date: MONDAY, slots: ['AM'] },
-      { employeeId: ANNA, date: MONDAY, slots: ['PM'] },
+      { employeeId: PETRI, date: MON, slots: ['AM', 'PM'] },
+      { employeeId: TOMMI, date: MON, slots: ['AM'] },
+      { employeeId: LEENA, date: MON, slots: ['PM'] },
+      { employeeId: JAKE, date: MON, slots: ['AM', 'PM'] },
+      { employeeId: VEIKKO, date: MON, slots: ['AM'] },
+      { employeeId: ANNA, date: MON, slots: ['PM'] },
     ];
     const jobs = [
-      job(MONDAY, 'AM', 'cust-01'),
-      job(MONDAY, 'AM', 'cust-02'),
-      job(MONDAY, 'PM', 'cust-03'),
-      job(MONDAY, 'PM', 'cust-04'),
+      job(MON, 'AM', 'cust-01'),
+      job(MON, 'AM', 'cust-02'),
+      job(MON, 'PM', 'cust-03'),
+      job(MON, 'PM', 'cust-04'),
     ];
 
     expect(pairPlannedWorkers(workdays, jobs)).toEqual([
@@ -56,14 +55,14 @@ describe('The paired solver plan passes the validator', () => {
     }));
     const input = buildPlanInput(
       {
-        periodStart: MONDAY,
+        periodStart: MON,
         employees: EMPLOYEES,
         customers: weeklyCustomersInEverySlot(2),
         orders: [],
         approvedAssignments: [],
         absences,
       },
-      MONDAY,
+      MON,
     );
     const workdays = solveWorkdays(await createMilpSolver(), input);
     const assignments = pairPlannedWorkers(workdays, input.jobs);

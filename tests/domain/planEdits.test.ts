@@ -15,10 +15,18 @@ import {
 } from '../../src/lib/domain/plans';
 import { createSeedState } from '../../src/lib/domain/seed';
 import type { AppState, Customer, Slot } from '../../src/lib/domain/types';
-import { ANNA, assign, BLOCK_1, JAKE, job, LEENA, PETRI, TOMMI } from './scheduleFixtures';
-
-const MON = '2026-10-05';
-const TUE = '2026-10-06';
+import {
+  ANNA,
+  assign,
+  BLOCK_1,
+  JAKE,
+  job,
+  LEENA,
+  MON,
+  PETRI,
+  TOMMI,
+  TUE,
+} from './scheduleFixtures';
 
 function mondayCustomer(id: string, slot: Slot): Customer {
   return {

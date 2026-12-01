@@ -20,12 +20,12 @@ import {
   PETRI,
   TOMMI,
   VEIKKO,
+  WED,
   weeklyCustomersInEverySlot,
   weeklyFullDay,
   withPublishedBlock,
 } from './scheduleFixtures';
 
-const WEDNESDAY = '2026-10-07';
 const REQUEST = 'offer-1';
 
 function offerStatusOf(state: AppState, employeeId: EmployeeId): OfferStatus | undefined {
@@ -39,15 +39,12 @@ const base: AppState = {
   employees: EMPLOYEES,
   customers: weeklyCustomersInEverySlot(2),
   scheduledEvents: [],
-  today: WEDNESDAY,
+  today: WED,
 };
 
 // On Wednesday Petri and Tommi clean customers -1, Jake and Veikko customers -2.
 // Tommi calls in sick; Leena and Anna are free.
-const wednesday = [
-  ...weeklyFullDay(WEDNESDAY, PETRI, TOMMI),
-  ...weeklyFullDay(WEDNESDAY, JAKE, VEIKKO, 2),
-];
+const wednesday = [...weeklyFullDay(WED, PETRI, TOMMI), ...weeklyFullDay(WED, JAKE, VEIKKO, 2)];
 const sick = reportSick(withPublishedBlock(base, wednesday), TOMMI);
 const leenaAccepted = respondToOfferRequest(sick, REQUEST, LEENA, 'accept');
 
@@ -56,8 +53,8 @@ describe('Approving a sick cover puts the replacement in the sick worker’s pla
 
   it('gives the sick worker’s jobs to the replacement; the partner keeps theirs', () => {
     expect(assignmentsWithStatus(approved, 'approved')).toEqual([
-      ...weeklyFullDay(WEDNESDAY, PETRI, LEENA),
-      ...weeklyFullDay(WEDNESDAY, JAKE, VEIKKO, 2),
+      ...weeklyFullDay(WED, PETRI, LEENA),
+      ...weeklyFullDay(WED, JAKE, VEIKKO, 2),
     ]);
   });
 

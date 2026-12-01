@@ -23,6 +23,9 @@ export interface ContractTerms {
   maxWorkdaysPerWeek: number;
 }
 
+/** Every contract, largest first: the order the UI lists them in. */
+export const CONTRACT_PCTS: readonly ContractPct[] = [100, 80, 60];
+
 export const CONTRACTS: Readonly<Record<ContractPct, ContractTerms>> = {
   100: { weeklyTargetHours: 37.5, maxWorkdaysPerWeek: 5 },
   80: { weeklyTargetHours: 30, maxWorkdaysPerWeek: 4 },

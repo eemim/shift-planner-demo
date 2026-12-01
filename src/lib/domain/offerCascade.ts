@@ -25,8 +25,6 @@ export type OfferStatus =
 
 export interface Offer {
   employeeId: EmployeeId;
-  /** Index into `OfferCascade.groups`. */
-  groupIndex: number;
   status: OfferStatus;
 }
 
@@ -106,11 +104,7 @@ function offerNextGroup(cascade: OfferCascade): CascadeStep {
       currentGroupIndex: groupIndex,
       offers: [
         ...cascade.offers,
-        ...group.employeeIds.map((employeeId) => ({
-          employeeId,
-          groupIndex,
-          status: 'pending' as const,
-        })),
+        ...group.employeeIds.map((employeeId) => ({ employeeId, status: 'pending' as const })),
       ],
     },
     events: [{ kind: 'group_offered', groupIndex, group }],

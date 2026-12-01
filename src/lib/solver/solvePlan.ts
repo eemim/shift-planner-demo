@@ -3,7 +3,6 @@
 // a plan that breaks a hard rule is never returned as planned. The browser runs this
 // inside a Web Worker; tests run it directly in Node.
 import type { PlanInput } from '../domain/planInput';
-import { summarizePlan, type EmployeePlanSummary } from '../domain/planSummary';
 import type { Assignment } from '../domain/types';
 import { validateSchedule, type ScheduleViolation } from '../domain/validator';
 import type { MilpSolveOptions, MilpSolver } from './highsSolver';
@@ -31,7 +30,6 @@ export type PlanResult =
       /** False when the time limit stopped the search before the plan was proven near-best. */
       provenOptimal: boolean;
       assignments: Assignment[];
-      summary: EmployeePlanSummary[];
     }
   | { kind: 'infeasible'; reasons: InfeasibilityReason[] }
   /** The solver's plan broke a hard rule; this would be a bug in the model. */
@@ -50,13 +48,7 @@ export function solvePlan(milpSolver: MilpSolver, input: PlanInput): PlanResult 
     decodeWorkdays(planModel, result.variableValues),
     input.jobs,
   );
-  const plan = { ...input, assignments };
-  const violations = validateSchedule(plan);
+  const violations = validateSchedule({ ...input, assignments });
   if (violations.length > 0) return { kind: 'invalid', violations };
-  return {
-    kind: 'planned',
-    provenOptimal: result.provenOptimal,
-    assignments,
-    summary: summarizePlan(plan),
-  };
+  return { kind: 'planned', provenOptimal: result.provenOptimal, assignments };
 }

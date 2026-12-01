@@ -17,7 +17,6 @@
   --color-accent: #0969da;
   --color-accent-hover: #0757b8;
   --color-accent-subtle: #ddf4ff;
-  --color-accent-border: #54aeff;
   --color-success: #1a7f37;
   --color-success-subtle: #dafbe1;
   --color-success-border: #4ac26b;
@@ -127,11 +126,6 @@ select {
   border: 1px solid;
   border-left-width: 4px;
   border-radius: var(--radius);
-}
-
-.callout-info {
-  border-color: var(--color-accent-border);
-  background: var(--color-accent-subtle);
 }
 
 .callout-success {

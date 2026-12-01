@@ -14,6 +14,7 @@ import {
   isAvailable,
   modelDays,
   slotVariable,
+  workerDayName,
   worksOn,
   type IndexedEmployee,
   type ModelDay,
@@ -65,7 +66,7 @@ function dayConstraints(day: ModelDay, employees: readonly IndexedEmployee[]): L
 /** 3. f[e,d] = x[e,d,AM] AND x[e,d,PM]. */
 function fullDayDefinition(employee: IndexedEmployee, day: ModelDay): LinearConstraint[] {
   const fullDay = term(fullDayVariable(employee, day));
-  const workerDay = `${String(employee.index)}_${String(day.index)}`;
+  const workerDay = workerDayName(employee, day);
   const morning = term(slotVariable(employee, day, 'AM'), -1);
   const afternoon = term(slotVariable(employee, day, 'PM'), -1);
   return [

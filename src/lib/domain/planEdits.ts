@@ -1,11 +1,11 @@
-// Manual edits: the office's changes to a generated draft. Only the draft can be edited,
-// because published plans don't change.
+// Manual edits: the office's changes to a generated draft. Only the draft can be edited:
+// once published, a plan changes only through an approved offer (offerDecisions.ts).
 //
 // Edits never refuse a change that breaks a hard rule: the office may know something the
 // rules don't. Instead the draft is checked with the shared validator, so the office sees
 // what an edit breaks before and after applying it.
 import type { IsoDate } from './dates';
-import { assignmentsWithStatus, draftPlan, jobsOfPlan, planViolations } from './plans';
+import { assignmentsWithStatus, draftPlan, jobsOn, planViolations } from './plans';
 import type { AppState, Assignment, EmployeeId, Job, JobId, Pair } from './types';
 import type { ScheduleViolation } from './validator';
 
@@ -24,10 +24,6 @@ function swapped(employeeId: EmployeeId, first: EmployeeId, second: EmployeeId):
   return employeeId;
 }
 
-function jobIdsOn(jobs: readonly Job[], date: IsoDate): Set<JobId> {
-  return new Set(jobs.filter((job) => job.date === date).map((job) => job.id));
-}
-
 /** Swaps two workers in every assignment on `date`; other days are untouched. */
 export function swapWorkers<A extends Assignment>(
   assignments: readonly A[],
@@ -36,7 +32,7 @@ export function swapWorkers<A extends Assignment>(
   first: EmployeeId,
   second: EmployeeId,
 ): A[] {
-  const jobIdsOnDate = jobIdsOn(jobs, date);
+  const jobIdsOnDate = new Set(jobs.filter((job) => job.date === date).map((job) => job.id));
   return assignments.map((assignment) =>
     jobIdsOnDate.has(assignment.jobId)
       ? {
@@ -71,7 +67,7 @@ export function editDraft(state: AppState, edit: DraftEdit): AppState {
     edit.kind === 'swap_workers'
       ? swapWorkers(
           draftAssignments,
-          jobsOfPlan(state, draft),
+          jobsOn(state, edit.date),
           edit.date,
           edit.employeeId,
           edit.otherEmployeeId,
@@ -88,9 +84,7 @@ export function editDraft(state: AppState, edit: DraftEdit): AppState {
 
 /** The pairs that work in the draft on `date`, each listed once: the targets for a job move. */
 export function draftPairsOn(state: AppState, date: IsoDate): Pair[] {
-  const draft = draftPlan(state);
-  if (!draft) return [];
-  const jobIdsOnDate = jobIdsOn(jobsOfPlan(state, draft), date);
+  const jobIdsOnDate = new Set(jobsOn(state, date).map((job) => job.id));
   const pairsByKey = new Map(
     assignmentsWithStatus(state, 'draft')
       .filter((assignment) => jobIdsOnDate.has(assignment.jobId))

@@ -73,7 +73,6 @@ export interface Job {
   customerId: CustomerId;
   date: IsoDate;
   slot: Slot;
-  source: 'subscription' | 'one_time';
 }
 
 export type EmployeeId = string;
@@ -97,7 +96,10 @@ export interface Assignment extends Pair {
 
 export type PlanId = string;
 
-/** A draft is the office's proposal; an approved plan is published and never changes. */
+/**
+ * A draft is the office's proposal; an approved plan is published. A published plan is
+ * never planned again: only an approved sick cover or extra-work offer changes it.
+ */
 export type PlanStatus = 'draft' | 'approved';
 
 interface PlanBase {
@@ -165,13 +167,7 @@ export type OfferRequestId = string;
 /** What an offer request hands out: one day's jobs to cover. */
 export type OfferSubject =
   /** The partner keeps the jobs, so one replacement takes the absent worker's place. */
-  | {
-      kind: 'sick_cover';
-      date: IsoDate;
-      jobIds: JobId[];
-      absentEmployeeId: EmployeeId;
-      partnerId: EmployeeId;
-    }
+  | { kind: 'sick_cover'; date: IsoDate; jobIds: JobId[]; absentEmployeeId: EmployeeId }
   /** A one-time order in a published week, worked by two volunteers as a pair. */
   | { kind: 'extra_work'; date: IsoDate; jobIds: JobId[]; orderId: OrderId };
 

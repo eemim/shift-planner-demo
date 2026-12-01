@@ -42,7 +42,7 @@
       {/if}
     </div>
   </main>
-  <aside aria-label={strings.sidebarLabel}>
+  <aside aria-label={strings.todo.heading}>
     <TodoPanel />
   </aside>
 </div>

@@ -1,15 +1,15 @@
 // Offer candidates: who may be offered a shift on a given day, and in which priority
 // group. Sick cover and extra work share these groups.
 //
-// A candidate is not absent and, outside group 0, has no work that day (approved or
-// draft). The groups, in order of priority:
-//   0. extra work only: workers who work only the other slot that day. The job fills
-//      their single-cleaning day and adds no workday. They usually come as a pair; if
-//      only one of them accepts, the validator warns of the split pair at approval.
-//   1. behind target: projected period-end balance below 0, most negative first
-//   2. part-time workers (80% / 60%) with the day off
-//   3. full-time workers with the day off; a full-time worker has no contract days off,
-//      so any day off is a leveling day
+// A candidate is not absent and, except in the same-day group, has no work that day
+// (approved or draft). The groups, in order of priority (empty groups are left out):
+//   - same day (extra work only): workers who work only the other slot that day. The job
+//     fills their single-cleaning day and adds no workday. They usually come as a pair;
+//     if only one of them accepts, the validator warns of the split pair at approval.
+//   - behind target: projected period-end balance below 0, most negative first
+//   - part-time: 80% / 60% workers with the day off
+//   - full-time: full-time workers with the day off; a full-time worker has no contract
+//     days off, so any day off is a leveling day
 // Each worker sits only in the highest group they qualify for.
 import type { IsoDate } from './dates';
 import { assignmentsWithStatus, currentBalances, jobsOn } from './plans';

@@ -18,13 +18,12 @@ import {
   PETRI,
   TOMMI,
   VEIKKO,
+  WED,
   weeklyCustomersInEverySlot,
   weeklyFullDay,
   weeklyJob,
   withPublishedBlock,
 } from './scheduleFixtures';
-
-const WEDNESDAY = '2026-10-07';
 
 const base: AppState = {
   ...createSeedState(),
@@ -36,30 +35,30 @@ const ids = (employees: readonly { id: EmployeeId }[]) => employees.map((employe
 
 describe('A candidate has no work and no absence that day', () => {
   it('leaves out workers with approved work that day', () => {
-    const state = withPublishedBlock(base, weeklyFullDay(WEDNESDAY, PETRI, JAKE));
+    const state = withPublishedBlock(base, weeklyFullDay(WED, PETRI, JAKE));
 
-    expect(ids(freeWorkersOn(state, WEDNESDAY))).toEqual([TOMMI, VEIKKO, LEENA, ANNA]);
+    expect(ids(freeWorkersOn(state, WED))).toEqual([TOMMI, VEIKKO, LEENA, ANNA]);
   });
 
   it('leaves out workers with draft work that day', () => {
-    const state = storeDraftPlan(base, BLOCK_1, weeklyFullDay(WEDNESDAY, PETRI, JAKE));
+    const state = storeDraftPlan(base, BLOCK_1, weeklyFullDay(WED, PETRI, JAKE));
 
-    expect(ids(freeWorkersOn(state, WEDNESDAY))).toEqual([TOMMI, VEIKKO, LEENA, ANNA]);
+    expect(ids(freeWorkersOn(state, WED))).toEqual([TOMMI, VEIKKO, LEENA, ANNA]);
   });
 
   it('leaves out absent workers', () => {
     const state: AppState = {
       ...base,
-      absences: [{ employeeId: TOMMI, date: WEDNESDAY, type: 'sick', creditedHours: 8 }],
+      absences: [{ employeeId: TOMMI, date: WED, type: 'sick', creditedHours: 8 }],
     };
 
-    expect(ids(freeWorkersOn(state, WEDNESDAY))).not.toContain(TOMMI);
+    expect(ids(freeWorkersOn(state, WED))).not.toContain(TOMMI);
   });
 
   it('counts only work and absences on that day', () => {
     const state: AppState = {
-      ...withPublishedBlock(base, weeklyFullDay(WEDNESDAY, PETRI, JAKE)),
-      absences: [{ employeeId: TOMMI, date: WEDNESDAY, type: 'sick', creditedHours: 8 }],
+      ...withPublishedBlock(base, weeklyFullDay(WED, PETRI, JAKE)),
+      absences: [{ employeeId: TOMMI, date: WED, type: 'sick', creditedHours: 8 }],
     };
 
     expect(ids(freeWorkersOn(state, '2026-10-08'))).toEqual(ids(EMPLOYEES));
@@ -117,9 +116,9 @@ describe('Groups use the projected balance seen from the simulated today', () =>
   it('ranks free workers by how far they are behind their period target', () => {
     // Petri and Jake work on Wednesday; nobody else has work in the period, so every
     // projected balance is negative and the largest targets are furthest behind.
-    const state = withPublishedBlock(base, weeklyFullDay(WEDNESDAY, PETRI, JAKE));
+    const state = withPublishedBlock(base, weeklyFullDay(WED, PETRI, JAKE));
 
-    expect(priorityGroups(state, WEDNESDAY)).toEqual([
+    expect(priorityGroups(state, WED)).toEqual([
       { priority: 'behind_target', employeeIds: [TOMMI, VEIKKO, LEENA, ANNA] },
     ]);
   });
@@ -129,37 +128,35 @@ describe('For extra work, workers free only in its slot come first', () => {
   // Petri and Jake clean only in the morning, Tommi and Veikko only in the afternoon;
   // Leena and Anna have the day off.
   const halfDays = withPublishedBlock(base, [
-    assign(weeklyJob(WEDNESDAY, 'AM'), PETRI, JAKE),
-    assign(weeklyJob(WEDNESDAY, 'PM'), TOMMI, VEIKKO),
+    assign(weeklyJob(WED, 'AM'), PETRI, JAKE),
+    assign(weeklyJob(WED, 'PM'), TOMMI, VEIKKO),
   ]);
 
   it('finds the workers whose only work that day is in the other slot', () => {
-    expect(ids(workersFreeOnlyIn(halfDays, WEDNESDAY, 'PM'))).toEqual([PETRI, JAKE]);
-    expect(ids(workersFreeOnlyIn(halfDays, WEDNESDAY, 'AM'))).toEqual([TOMMI, VEIKKO]);
+    expect(ids(workersFreeOnlyIn(halfDays, WED, 'PM'))).toEqual([PETRI, JAKE]);
+    expect(ids(workersFreeOnlyIn(halfDays, WED, 'AM'))).toEqual([TOMMI, VEIKKO]);
   });
 
   it('leaves out workers with a full day and absent workers', () => {
     const state: AppState = {
       ...withPublishedBlock({ ...base, customers: weeklyCustomersInEverySlot(2) }, [
-        ...weeklyFullDay(WEDNESDAY, PETRI, JAKE),
-        assign(weeklyJob(WEDNESDAY, 'AM', 2), TOMMI, VEIKKO),
+        ...weeklyFullDay(WED, PETRI, JAKE),
+        assign(weeklyJob(WED, 'AM', 2), TOMMI, VEIKKO),
       ]),
-      absences: [{ employeeId: TOMMI, date: WEDNESDAY, type: 'sick', creditedHours: 4 }],
+      absences: [{ employeeId: TOMMI, date: WED, type: 'sick', creditedHours: 4 }],
     };
 
-    expect(ids(workersFreeOnlyIn(state, WEDNESDAY, 'PM'))).toEqual([VEIKKO]);
+    expect(ids(workersFreeOnlyIn(state, WED, 'PM'))).toEqual([VEIKKO]);
   });
 
   it('puts them in a group before the workers with the day off', () => {
-    expect(priorityGroups(halfDays, WEDNESDAY, 'PM')).toEqual([
+    expect(priorityGroups(halfDays, WED, 'PM')).toEqual([
       { priority: 'same_day', employeeIds: [PETRI, JAKE] },
       { priority: 'behind_target', employeeIds: [LEENA, ANNA] },
     ]);
   });
 
   it('has no such group without a slot, as for a sick cover', () => {
-    expect(priorityGroups(halfDays, WEDNESDAY).map((group) => group.priority)).toEqual([
-      'behind_target',
-    ]);
+    expect(priorityGroups(halfDays, WED).map((group) => group.priority)).toEqual(['behind_target']);
   });
 });

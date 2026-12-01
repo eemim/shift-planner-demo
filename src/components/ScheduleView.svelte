@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { SLOT_TIMES } from '../lib/domain/constants';
+  import { CONTRACT_PCTS, SLOT_TIMES } from '../lib/domain/constants';
   import { mondayOf, workdaysInRange, type IsoDate } from '../lib/domain/dates';
   import { officeTasks } from '../lib/domain/officeTasks';
   import { planBlockEnd } from '../lib/domain/planInput';
@@ -28,7 +28,6 @@
   import GenerateOutcome from './GenerateOutcome.svelte';
 
   const text = strings.scheduleView;
-  const CONTRACTS = [100, 80, 60] as const;
 
   const appState = $derived(appStore.state);
   const plans = $derived(storedPlans(appState));
@@ -276,7 +275,7 @@
   <footer class="legend">
     <span>
       {text.legend.contracts}
-      {#each CONTRACTS as contract (contract)}
+      {#each CONTRACT_PCTS as contract (contract)}
         <span class="contract-key contract-{contract}">{formatContract(contract)}</span>
       {/each}
     </span>

@@ -123,7 +123,7 @@ describe('A schedule that cannot be stored is reported instead', () => {
 
     const press = store.generateSchedule();
     store.advanceOneDay();
-    solver.answer({ kind: 'planned', provenOptimal: true, assignments: [], summary: [] });
+    solver.answer({ kind: 'planned', provenOptimal: true, assignments: [] });
     await press;
 
     expect(store.generateOutcome).toEqual({ kind: 'outdated' });
@@ -134,7 +134,7 @@ describe('A schedule that cannot be stored is reported instead', () => {
 describe('Approve publishes the draft', () => {
   it('turns the draft into an approved plan', async () => {
     const store = new AppStore(() =>
-      Promise.resolve({ kind: 'planned', provenOptimal: true, assignments: [], summary: [] }),
+      Promise.resolve({ kind: 'planned', provenOptimal: true, assignments: [] }),
     );
     await store.generateSchedule();
 
@@ -149,7 +149,7 @@ describe('The office can undo offer steps to try another reply', () => {
   /** Block 1 approved with no work in it, on Tuesday of week 1 when order-1 has arrived. */
   async function storeWithExtraWorkOrder(): Promise<AppStore> {
     const store = new AppStore(() =>
-      Promise.resolve({ kind: 'planned', provenOptimal: true, assignments: [], summary: [] }),
+      Promise.resolve({ kind: 'planned', provenOptimal: true, assignments: [] }),
     );
     await store.generateSchedule();
     store.approveDraft();
@@ -274,7 +274,6 @@ describe('Generate does nothing once the leveling period is planned', () => {
         kind: 'planned',
         provenOptimal: true,
         assignments: [],
-        summary: [],
       });
     });
     // Weeks 1–3, then weeks 4–6.
@@ -298,7 +297,6 @@ describe('The office edits the draft by hand', () => {
         kind: 'planned',
         provenOptimal: true,
         assignments: [{ jobId: mondayAm, employeeA: 'emp-01', employeeB: 'emp-02' }],
-        summary: [],
       }),
     );
     await store.generateSchedule();

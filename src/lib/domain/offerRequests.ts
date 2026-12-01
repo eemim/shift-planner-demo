@@ -23,11 +23,9 @@ export function offerRequestById(state: AppState, requestId: OfferRequestId): Of
   return request;
 }
 
-/** The jobs the request hands out, in slot order. */
-export function jobsOfRequest(state: AppState, request: OfferRequest): Job[] {
-  return jobsOn(state, request.subject.date).filter((job) =>
-    request.subject.jobIds.includes(job.id),
-  );
+/** The jobs an offer hands out, in slot order. */
+export function jobsOfSubject(state: AppState, subject: OfferSubject): Job[] {
+  return jobsOn(state, subject.date).filter((job) => subject.jobIds.includes(job.id));
 }
 
 /** Stores the step's cascade in the request and logs its events. */
@@ -56,7 +54,7 @@ export function applyCascadeStep(
 /** Extra work fills one slot; a sick cover takes over the absent worker's whole day. */
 function slotToFill(state: AppState, subject: OfferSubject): Slot | undefined {
   if (subject.kind === 'sick_cover') return undefined;
-  return jobsOn(state, subject.date).find((job) => subject.jobIds.includes(job.id))?.slot;
+  return jobsOfSubject(state, subject)[0]?.slot;
 }
 
 /**

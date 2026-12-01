@@ -1,7 +1,7 @@
 // Extra work: a one-time order that falls in an already published week. The solver never
-// sees it, because published plans don't change; instead the office offers it to free
-// workers, and two volunteers work it as a pair. If nobody takes it, the office handles
-// it by hand.
+// sees it, because published weeks are not planned again; instead the office offers it
+// to free workers, and two volunteers work it as a pair. If nobody takes it, the office
+// handles it by hand.
 import { jobId } from './jobs';
 import { openOfferRequest } from './offerRequests';
 import { orderStatuses } from './orderStatus';

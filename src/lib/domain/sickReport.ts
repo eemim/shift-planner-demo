@@ -45,7 +45,6 @@ function coverRequestFor(workerDay: WorkerDay): OfferSubject {
     date: workerDay.date,
     jobIds: workerDay.shifts.map((shift) => shift.job.id),
     absentEmployeeId: workerDay.employeeId,
-    partnerId: workerDay.shifts[0].partnerId,
   };
 }
 

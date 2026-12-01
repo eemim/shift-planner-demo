@@ -8,20 +8,19 @@ import {
   assign,
   BLOCK_1,
   EMPLOYEES,
+  FRI,
   JAKE,
   LEENA,
   PETRI,
+  THU,
   TOMMI,
   VEIKKO,
+  WED,
   weeklyCustomersInEverySlot,
   weeklyFullDay,
   weeklyJob,
   withPublishedBlock,
 } from './scheduleFixtures';
-
-const WEDNESDAY = '2026-10-07';
-const THURSDAY = '2026-10-08';
-const FRIDAY = '2026-10-09';
 
 const base: AppState = {
   ...createSeedState(),
@@ -30,26 +29,26 @@ const base: AppState = {
 };
 
 function withApprovedBlock(assignments: readonly Assignment[]): AppState {
-  return { ...withPublishedBlock(base, assignments), today: WEDNESDAY };
+  return { ...withPublishedBlock(base, assignments), today: WED };
 }
 
 // Tommi works with Petri on Wednesday and Thursday; Friday is his day off.
 const published = withApprovedBlock([
-  ...weeklyFullDay(WEDNESDAY, PETRI, TOMMI),
-  ...weeklyFullDay(THURSDAY, PETRI, TOMMI),
+  ...weeklyFullDay(WED, PETRI, TOMMI),
+  ...weeklyFullDay(THU, PETRI, TOMMI),
 ]);
 const reported = reportSick(published, TOMMI);
 
 describe('A sick report covers the next three workdays from today', () => {
   it('records an absence on each of the three days', () => {
-    expect(reported.absences.map((absence) => absence.date)).toEqual([WEDNESDAY, THURSDAY, FRIDAY]);
+    expect(reported.absences.map((absence) => absence.date)).toEqual([WED, THU, FRI]);
   });
 
   it('skips the weekend', () => {
-    const fridayReport = reportSick({ ...published, today: FRIDAY }, TOMMI);
+    const fridayReport = reportSick({ ...published, today: FRI }, TOMMI);
 
     expect(fridayReport.absences.map((absence) => absence.date)).toEqual([
-      FRIDAY,
+      FRI,
       '2026-10-12',
       '2026-10-13',
     ]);
@@ -58,10 +57,10 @@ describe('A sick report covers the next three workdays from today', () => {
   it('logs the report before the offers it causes', () => {
     expect(reported.eventLog[0]).toEqual({
       id: 'log-1',
-      at: WEDNESDAY,
+      at: WED,
       kind: 'sick_reported',
       employeeId: TOMMI,
-      dates: [WEDNESDAY, THURSDAY, FRIDAY],
+      dates: [WED, THU, FRI],
     });
     expect(reported.eventLog.slice(1).every((entry) => entry.kind === 'offer_progress')).toBe(true);
   });
@@ -77,16 +76,16 @@ describe('A sick day is credited with the published hours', () => {
   });
 
   it('credits a single-cleaning day with 4 h', () => {
-    const singleCleaning = withApprovedBlock([assign(weeklyJob(WEDNESDAY, 'AM'), PETRI, TOMMI)]);
+    const singleCleaning = withApprovedBlock([assign(weeklyJob(WED, 'AM'), PETRI, TOMMI)]);
 
     expect(reportSick(singleCleaning, TOMMI).absences[0]?.creditedHours).toBe(4);
   });
 
   it('credits nothing for work that is only in a draft', () => {
     const drafted = storeDraftPlan(
-      { ...base, today: WEDNESDAY },
+      { ...base, today: WED },
       BLOCK_1,
-      weeklyFullDay(WEDNESDAY, PETRI, TOMMI),
+      weeklyFullDay(WED, PETRI, TOMMI),
     );
     const state = reportSick(drafted, TOMMI);
 
@@ -100,17 +99,15 @@ describe('Each day with published work opens one cover request', () => {
     expect(reported.offerRequests.map((request) => request.subject)).toEqual([
       {
         kind: 'sick_cover',
-        date: WEDNESDAY,
-        jobIds: weeklyFullDay(WEDNESDAY, PETRI, TOMMI).map((assignment) => assignment.jobId),
+        date: WED,
+        jobIds: weeklyFullDay(WED, PETRI, TOMMI).map((assignment) => assignment.jobId),
         absentEmployeeId: TOMMI,
-        partnerId: PETRI,
       },
       {
         kind: 'sick_cover',
-        date: THURSDAY,
-        jobIds: weeklyFullDay(THURSDAY, PETRI, TOMMI).map((assignment) => assignment.jobId),
+        date: THU,
+        jobIds: weeklyFullDay(THU, PETRI, TOMMI).map((assignment) => assignment.jobId),
         absentEmployeeId: TOMMI,
-        partnerId: PETRI,
       },
     ]);
   });
@@ -134,14 +131,14 @@ describe('Each day with published work opens one cover request', () => {
 
 describe('The office is told about a sick call on the day it is made', () => {
   it('finds the day’s sick calls and the cover requests each one opened', () => {
-    const [report] = sickReportsOn(reported, WEDNESDAY);
+    const [report] = sickReportsOn(reported, WED);
     if (!report) throw new Error('No sick call on Wednesday');
 
     expect(report.employeeId).toBe(TOMMI);
     expect(coverRequestsOf(reported, report).map((request) => request.subject.date)).toEqual([
-      WEDNESDAY,
-      THURSDAY,
+      WED,
+      THU,
     ]);
-    expect(sickReportsOn(reported, THURSDAY)).toEqual([]);
+    expect(sickReportsOn(reported, THU)).toEqual([]);
   });
 });

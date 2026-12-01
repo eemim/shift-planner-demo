@@ -8,22 +8,22 @@ import type { Absence } from '../../src/lib/domain/types';
 import {
   ANNA,
   EMPLOYEES,
+  FRI,
   fullDays,
   JAKE,
   job,
   LEENA,
+  MON,
   PETRI,
+  THU,
   TOMMI,
-  VEIKKO,
+  TUE,
   type Schedule,
+  VEIKKO,
+  WED,
 } from './scheduleFixtures';
 
 // A one-week plan: Mon 2026-10-05 to Sun 2026-10-11.
-const MON = '2026-10-05';
-const TUE = '2026-10-06';
-const WED = '2026-10-07';
-const THU = '2026-10-08';
-const FRI = '2026-10-09';
 
 function summaryOf(employeeId: string, schedule: Schedule, absences: Absence[] = []) {
   const summary = summarizePlan({
@@ -43,11 +43,11 @@ function reasonsOf(summary: EmployeePlanSummary): Record<string, DayOffReason> {
   );
 }
 
-describe('Planned hours and workdays per week', () => {
+describe('Planned hours per week', () => {
   it('counts 8 h for each full day', () => {
     const summary = summaryOf(PETRI, fullDays([MON, TUE, WED, THU], PETRI, JAKE));
 
-    expect(summary.weeks).toEqual([{ weekStart: MON, hours: 32, workdays: 4 }]);
+    expect(summary.weeks).toEqual([{ weekStart: MON, hours: 32 }]);
   });
 
   it('shows each workday with its jobs in slot order and the partner', () => {
@@ -122,7 +122,6 @@ describe('Sick days are shown as sick', () => {
     expect(summaryOf(TOMMI, { jobs: [], assignments: [] }, [sickTommi]).weeks[0]).toEqual({
       weekStart: MON,
       hours: 0,
-      workdays: 0,
     });
   });
 

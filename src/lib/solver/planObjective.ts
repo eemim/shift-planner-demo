@@ -7,13 +7,14 @@ import {
   cleaningsOn,
   fullDayVariable,
   negated,
+  workerDayName,
   worksOn,
   type IndexedEmployee,
   type ModelDay,
 } from './planVariables';
 
 /** Penalty per unit. The spec ranks balance high and the other two medium. */
-export const OBJECTIVE_WEIGHTS = {
+const OBJECTIVE_WEIGHTS = {
   /** Per hour between an employee's planned hours and their target for the block. */
   balanceDeviationPerHour: 10,
   /**
@@ -108,7 +109,7 @@ function isolatedDaysOff(employee: IndexedEmployee, days: readonly ModelDay[]): 
       ) {
         return NO_PARTS;
       }
-      const workerDay = `${String(employee.index)}_${String(day.index)}`;
+      const workerDay = workerDayName(employee, day);
       const isolated = `iso_${workerDay}`;
       return {
         objective: [term(isolated, OBJECTIVE_WEIGHTS.isolatedDayOff)],

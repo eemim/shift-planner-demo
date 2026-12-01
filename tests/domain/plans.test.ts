@@ -8,19 +8,18 @@ import {
   canPlanNextBlock,
   currentBalances,
   draftPlan,
+  isNextBlockDue,
   nextBlockStart,
   planningStateOf,
   planOnDisplay,
-  scheduleReminder,
   storeDraftPlan,
   storedPlans,
   summarizeStoredPlan,
 } from '../../src/lib/domain/plans';
 import { createSeedState } from '../../src/lib/domain/seed';
 import type { AppState, Assignment } from '../../src/lib/domain/types';
-import { assign, BLOCK_1, JAKE, job, LEENA, PETRI, TOMMI } from './scheduleFixtures';
+import { assign, BLOCK_1, BLOCK_2, JAKE, job, LEENA, PETRI, TOMMI } from './scheduleFixtures';
 
-const BLOCK_2 = { startDate: '2026-10-26', endDate: '2026-11-15' };
 const BLOCK_3 = { startDate: '2026-11-16', endDate: '2026-12-06' };
 
 const block1Assignments: Assignment[] = [assign(job('2026-10-05', 'AM'), PETRI, JAKE)];
@@ -203,36 +202,31 @@ describe('Balances count approved work as done and the draft as projected', () =
   });
 });
 
-describe('The office is reminded to plan the next block from Thursday of week 2', () => {
-  const block2Reminder = { ...BLOCK_2, draftWaiting: false };
-
-  it('does not remind before the first plan', () => {
-    expect(scheduleReminder({ ...seed, today: '2026-10-15' })).toBeNull();
+describe('The next block is due from Thursday of week 2', () => {
+  it('is not due before the first plan', () => {
+    expect(isNextBlockDue({ ...seed, today: '2026-10-15' })).toBe(false);
   });
 
-  it('does not remind on Wednesday of the block’s 2nd week', () => {
-    expect(scheduleReminder({ ...approvedBlock1(), today: '2026-10-14' })).toBeNull();
+  it('is not due on Wednesday of the block’s 2nd week', () => {
+    expect(isNextBlockDue({ ...approvedBlock1(), today: '2026-10-14' })).toBe(false);
   });
 
-  it('reminds to plan the next block on Thursday and Friday of the 2nd week', () => {
-    expect(scheduleReminder({ ...approvedBlock1(), today: '2026-10-15' })).toEqual(block2Reminder);
-    expect(scheduleReminder({ ...approvedBlock1(), today: '2026-10-16' })).toEqual(block2Reminder);
+  it('is due on Thursday and Friday of the 2nd week', () => {
+    expect(isNextBlockDue({ ...approvedBlock1(), today: '2026-10-15' })).toBe(true);
+    expect(isNextBlockDue({ ...approvedBlock1(), today: '2026-10-16' })).toBe(true);
   });
 
-  it('keeps reminding after Friday while the next block is not approved', () => {
-    expect(scheduleReminder({ ...approvedBlock1(), today: '2026-10-19' })).toEqual(block2Reminder);
+  it('stays due after Friday while the next block is not approved', () => {
+    expect(isNextBlockDue({ ...approvedBlock1(), today: '2026-10-19' })).toBe(true);
   });
 
-  it('says when the next block is drafted and only waits for approval', () => {
+  it('stays due while the next block is only drafted', () => {
     const drafted = storeDraftPlan(approvedBlock1(), BLOCK_2, block2Assignments);
-    expect(scheduleReminder({ ...drafted, today: '2026-10-15' })).toEqual({
-      ...BLOCK_2,
-      draftWaiting: true,
-    });
+    expect(isNextBlockDue({ ...drafted, today: '2026-10-15' })).toBe(true);
   });
 
-  it('stops reminding once the next block is approved', () => {
-    expect(scheduleReminder({ ...approvedBlock2(), today: '2026-10-16' })).toBeNull();
+  it('is no longer due once the next block is approved', () => {
+    expect(isNextBlockDue({ ...approvedBlock2(), today: '2026-10-16' })).toBe(false);
   });
 });
 
@@ -250,8 +244,8 @@ describe('Only blocks inside the leveling period can be planned', () => {
     expect(() => storeDraftPlan(approvedBlock2(), BLOCK_3, [])).toThrow();
   });
 
-  it('gives no reminder in week 5, since nothing more can be planned', () => {
-    expect(scheduleReminder({ ...approvedBlock2(), today: '2026-11-05' })).toBeNull();
+  it('has no block due in week 5, since nothing more can be planned', () => {
+    expect(isNextBlockDue({ ...approvedBlock2(), today: '2026-11-05' })).toBe(false);
   });
 });
 

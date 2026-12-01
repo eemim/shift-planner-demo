@@ -1,6 +1,6 @@
 // Office tasks: what the office has to act on, or should notice, on the simulated today,
 // most urgent first. This is the office's to-do list. It adds no rules of its own: each
-// task comes from an existing function (reminder, draft, order status, sick report, offer
+// task comes from an existing function (next block due, draft, order status, sick report, offer
 // cascade), so the list always agrees with the rest of the app.
 import type { IsoDate } from './dates';
 import { canOfferExtraWork } from './extraWork';
@@ -11,8 +11,8 @@ import {
   approvedPlans,
   canPlanNextBlock,
   draftPlan,
+  isNextBlockDue,
   nextBlockStart,
-  scheduleReminder,
 } from './plans';
 import { sickReportsOn, type SickReport } from './sickReport';
 import type { AppState, DraftPlan, EmployeeId, OfferRequest, Order, OrderId } from './types';
@@ -24,8 +24,8 @@ export type OfficeTask =
   | { kind: 'offer_awaiting_approval'; request: OfferRequest }
   /** Every group declined a sick cover; the office finds someone by hand. */
   | { kind: 'cover_unfilled'; request: OfferRequest }
-  /** The first block, or the next one once the reminder is due. */
-  | { kind: 'plan_next_block'; startDate: IsoDate; endDate: IsoDate }
+  /** The first block, or the next one once it is due. */
+  | { kind: 'plan_next_block'; startDate: IsoDate; endDate: IsoDate; firstBlock: boolean }
   /** A draft waits for approval; orders that arrived after it was generated are missing. */
   | { kind: 'approve_draft'; plan: DraftPlan; ordersMissing: Order[] }
   /**
@@ -47,9 +47,9 @@ function planTasks(state: AppState): OfficeTask[] {
     return [{ kind: 'approve_draft', plan: draft, ordersMissing }];
   }
   const firstBlock = approvedPlans(state).length === 0;
-  if (!canPlanNextBlock(state) || (!firstBlock && !scheduleReminder(state))) return [];
+  if (!canPlanNextBlock(state) || (!firstBlock && !isNextBlockDue(state))) return [];
   const startDate = nextBlockStart(state);
-  return [{ kind: 'plan_next_block', startDate, endDate: planBlockEnd(startDate) }];
+  return [{ kind: 'plan_next_block', startDate, endDate: planBlockEnd(startDate), firstBlock }];
 }
 
 /** Who accepted the order's last extra-work offer; none if it was never offered. */

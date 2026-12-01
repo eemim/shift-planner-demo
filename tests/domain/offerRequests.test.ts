@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { appendToEventLog } from '../../src/lib/domain/eventLog';
 import {
-  jobsOfRequest,
+  jobsOfSubject,
   offerRequestById,
   openOfferRequest,
   respondToOfferRequest,
@@ -17,28 +17,27 @@ import {
   PETRI,
   TOMMI,
   VEIKKO,
+  WED,
   weeklyCustomersInEverySlot,
   weeklyJob,
   withPublishedBlock,
 } from './scheduleFixtures';
 
-const WEDNESDAY = '2026-10-07';
-const WEDNESDAY_JOBS = [weeklyJob(WEDNESDAY, 'AM'), weeklyJob(WEDNESDAY, 'PM')];
+const WED_JOBS = [weeklyJob(WED, 'AM'), weeklyJob(WED, 'PM')];
 
 /** Six workers and no plan: everyone is free, and every balance is behind target. */
 const base: AppState = {
   ...createSeedState(),
   employees: EMPLOYEES,
   customers: weeklyCustomersInEverySlot(1),
-  absences: [{ employeeId: TOMMI, date: WEDNESDAY, type: 'sick', creditedHours: 8 }],
+  absences: [{ employeeId: TOMMI, date: WED, type: 'sick', creditedHours: 8 }],
 };
 
 const sickCover: OfferSubject = {
   kind: 'sick_cover',
-  date: WEDNESDAY,
-  jobIds: WEDNESDAY_JOBS.map((wednesdayJob) => wednesdayJob.id),
+  date: WED,
+  jobIds: WED_JOBS.map((wednesdayJob) => wednesdayJob.id),
   absentEmployeeId: TOMMI,
-  partnerId: PETRI,
 };
 
 const opened = openOfferRequest(base, sickCover);
@@ -59,11 +58,7 @@ describe('Opening a request offers the shift to the first priority group', () =>
 
   it('offers the shift to every member of the group at once', () => {
     expect(offerRequestById(opened, REQUEST).cascade.offers).toEqual(
-      [PETRI, JAKE, VEIKKO, LEENA, ANNA].map((employeeId) => ({
-        employeeId,
-        groupIndex: 0,
-        status: 'pending',
-      })),
+      [PETRI, JAKE, VEIKKO, LEENA, ANNA].map((employeeId) => ({ employeeId, status: 'pending' })),
     );
   });
 
@@ -93,8 +88,8 @@ describe('Opening a request offers the shift to the first priority group', () =>
   it('needs two volunteers for extra work', () => {
     const extraWork: OfferSubject = {
       kind: 'extra_work',
-      date: WEDNESDAY,
-      jobIds: [WEDNESDAY_JOBS[0]?.id ?? ''],
+      date: WED,
+      jobIds: [WED_JOBS[0]?.id ?? ''],
       orderId: 'order-1',
     };
 
@@ -102,13 +97,11 @@ describe('Opening a request offers the shift to the first priority group', () =>
   });
 
   it('offers extra work first to workers who are free only in its slot', () => {
-    const morningJob = weeklyJob(WEDNESDAY, 'AM');
-    const withAfternoonPair = withPublishedBlock(base, [
-      assign(weeklyJob(WEDNESDAY, 'PM'), PETRI, JAKE),
-    ]);
+    const morningJob = weeklyJob(WED, 'AM');
+    const withAfternoonPair = withPublishedBlock(base, [assign(weeklyJob(WED, 'PM'), PETRI, JAKE)]);
     const extraWork: OfferSubject = {
       kind: 'extra_work',
-      date: WEDNESDAY,
+      date: WED,
       jobIds: [morningJob.id],
       orderId: 'order-1',
     };
@@ -152,7 +145,7 @@ describe('Answers move the cascade on', () => {
 
 describe('A request knows its jobs', () => {
   it('finds the jobs of the request', () => {
-    expect(jobsOfRequest(opened, offerRequestById(opened, REQUEST))).toEqual(WEDNESDAY_JOBS);
+    expect(jobsOfSubject(opened, offerRequestById(opened, REQUEST).subject)).toEqual(WED_JOBS);
   });
 });
 
@@ -160,12 +153,12 @@ describe('Log entries are numbered in arrival order', () => {
   it('continues the log numbering after earlier entries', () => {
     const logged = appendToEventLog(opened, [
       {
-        at: WEDNESDAY,
+        at: WED,
         kind: 'order_received',
         order: {
           id: 'order-1',
           customerId: 'cust-1AM-1',
-          date: WEDNESDAY,
+          date: WED,
           slot: 'AM',
           orderedAt: base.today,
         },
