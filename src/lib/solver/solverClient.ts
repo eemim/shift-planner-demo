@@ -20,8 +20,24 @@ function getWorker(): Worker {
     worker.addEventListener('message', (event: MessageEvent<SolveResponse>) => {
       settleRequest(event.data);
     });
+    worker.addEventListener('error', (event) => {
+      failWorker(event.message || 'The solver could not be started.');
+    });
   }
   return worker;
+}
+
+/**
+ * The worker itself failed (e.g. its script or the solver did not load), so no reply will
+ * come: every waiting request fails, and the next request starts a fresh worker.
+ */
+function failWorker(reason: string): void {
+  worker?.terminate();
+  worker = undefined;
+  for (const pending of pendingRequests.values()) {
+    pending.reject(new Error(reason));
+  }
+  pendingRequests.clear();
 }
 
 function settleRequest(response: SolveResponse): void {
