@@ -35,7 +35,6 @@ describe('The event log tells what happened, one sentence per step', () => {
         date: MONDAY,
         jobIds: ['cust-01:2026-10-05:AM'],
         absentEmployeeId: 'emp-04',
-        partnerId: 'emp-01',
       },
     );
     const declined = respondToOfferRequest(opened, 'offer-1', 'emp-09', 'decline');

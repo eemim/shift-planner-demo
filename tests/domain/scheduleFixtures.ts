@@ -32,7 +32,7 @@ export const EMPLOYEES: Employee[] = [
 ];
 
 export function job(date: IsoDate, slot: Slot, customerId = 'cust-01'): Job {
-  return { id: jobId(customerId, date, slot), customerId, date, slot, source: 'subscription' };
+  return { id: jobId(customerId, date, slot), customerId, date, slot };
 }
 
 export function assign(assignedJob: Job, employeeA: EmployeeId, employeeB: EmployeeId): Assignment {

@@ -68,7 +68,7 @@ describe('One-time orders received so far are planned in their block', () => {
 
   it('includes an order in the block it falls in', () => {
     expect(buildPlanInput(state, BLOCK_2).jobs).toContainEqual(
-      expect.objectContaining({ customerId: 'cust-48', source: 'one_time' }),
+      expect.objectContaining({ customerId: 'cust-48', date: week4Order.date }),
     );
   });
 

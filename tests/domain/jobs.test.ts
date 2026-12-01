@@ -55,7 +55,6 @@ describe('Weekly subscriptions', () => {
         customerId: 'cust-01',
         date: '2026-10-07',
         slot: 'AM',
-        source: 'subscription',
       },
       expect.objectContaining({ date: '2026-10-14', slot: 'AM' }),
       expect.objectContaining({ date: '2026-10-21', slot: 'AM' }),
@@ -96,7 +95,6 @@ describe('One-time orders', () => {
         customerId: 'cust-04',
         date: '2026-10-15',
         slot: 'PM',
-        source: 'one_time',
       },
     ]);
   });

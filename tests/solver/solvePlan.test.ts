@@ -1,5 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import { generateJobs } from '../../src/lib/domain/jobs';
 import { buildPlanInput, type PlanningState } from '../../src/lib/domain/planInput';
+import { summarizePlan } from '../../src/lib/domain/planSummary';
 import { createSeedState } from '../../src/lib/domain/seed';
 import type { Absence } from '../../src/lib/domain/types';
 import { createMilpSolver, type MilpSolver } from '../../src/lib/solver/highsSolver';
@@ -41,8 +43,9 @@ describe('The full demo seed is planned within the time limit', () => {
     expect(result.assignments).toHaveLength(input.jobs.length);
     // 8 h days can't hit every block target exactly; leveling keeps every employee within
     // two workdays of their target.
+    const summaries = summarizePlan({ ...input, assignments: result.assignments });
     const deviations = input.employees.map((employee) => {
-      const summary = result.summary.find((candidate) => candidate.employeeId === employee.id);
+      const summary = summaries.find((candidate) => candidate.employeeId === employee.id);
       const hours = summary?.weeks.reduce((sum, week) => sum + week.hours, 0) ?? 0;
       return Math.abs(hours - employee.targetHours);
     });
@@ -51,7 +54,7 @@ describe('The full demo seed is planned within the time limit', () => {
 });
 
 describe('A plan is returned only when it passes the validator', () => {
-  it('returns assignments and a summary for a block with a sick worker', () => {
+  it('returns assignments that leave a sick worker off', () => {
     const sickTommi: Absence = {
       employeeId: TOMMI,
       date: '2026-10-12',
@@ -61,12 +64,20 @@ describe('A plan is returned only when it passes the validator', () => {
     const result = solvePlan(solver, buildPlanInput(sixEmployeeState(2, [sickTommi]), BLOCK_1));
     if (result.kind !== 'planned') throw new Error(`Expected a plan, got ${result.kind}`);
 
-    const tommi = result.summary.find((summary) => summary.employeeId === TOMMI);
-    expect(tommi?.days.find((day) => day.date === '2026-10-12')).toEqual({
-      date: '2026-10-12',
-      kind: 'off',
-      reason: 'sick',
-    });
+    const sickDayJobs = new Set(
+      generateJobs(weeklyCustomersInEverySlot(2), [], '2026-10-12', '2026-10-12').map(
+        (job) => job.id,
+      ),
+    );
+    const sickDayAssignments = result.assignments.filter((assignment) =>
+      sickDayJobs.has(assignment.jobId),
+    );
+    expect(sickDayAssignments).toHaveLength(sickDayJobs.size);
+    expect(
+      sickDayAssignments.filter(
+        (assignment) => assignment.employeeA === TOMMI || assignment.employeeB === TOMMI,
+      ),
+    ).toEqual([]);
   });
 });
 

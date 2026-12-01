@@ -37,9 +37,9 @@ describe('The whole first group is offered at once', () => {
   it('sends a pending offer to every member of the first group, and nobody else', () => {
     expect(sickCover.events).toEqual([{ kind: 'group_offered', groupIndex: 0, group: GROUP_1 }]);
     expect(sickCover.cascade.offers).toEqual([
-      { employeeId: LEENA, groupIndex: 0, status: 'pending' },
-      { employeeId: PETRI, groupIndex: 0, status: 'pending' },
-      { employeeId: ANNA, groupIndex: 0, status: 'pending' },
+      { employeeId: LEENA, status: 'pending' },
+      { employeeId: PETRI, status: 'pending' },
+      { employeeId: ANNA, status: 'pending' },
     ]);
     expect(sickCover.cascade.status).toBe('offering');
   });
@@ -94,8 +94,8 @@ describe('When the whole group declines, the next group is offered', () => {
 
     expect(events.at(-1)).toEqual({ kind: 'group_offered', groupIndex: 1, group: GROUP_2 });
     expect(cascade.offers.filter((offer) => offer.status === 'pending')).toEqual([
-      { employeeId: JAKE, groupIndex: 1, status: 'pending' },
-      { employeeId: VEIKKO, groupIndex: 1, status: 'pending' },
+      { employeeId: JAKE, status: 'pending' },
+      { employeeId: VEIKKO, status: 'pending' },
     ]);
   });
 

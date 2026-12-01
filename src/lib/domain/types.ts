@@ -73,7 +73,6 @@ export interface Job {
   customerId: CustomerId;
   date: IsoDate;
   slot: Slot;
-  source: 'subscription' | 'one_time';
 }
 
 export type EmployeeId = string;
@@ -165,13 +164,7 @@ export type OfferRequestId = string;
 /** What an offer request hands out: one day's jobs to cover. */
 export type OfferSubject =
   /** The partner keeps the jobs, so one replacement takes the absent worker's place. */
-  | {
-      kind: 'sick_cover';
-      date: IsoDate;
-      jobIds: JobId[];
-      absentEmployeeId: EmployeeId;
-      partnerId: EmployeeId;
-    }
+  | { kind: 'sick_cover'; date: IsoDate; jobIds: JobId[]; absentEmployeeId: EmployeeId }
   /** A one-time order in a published week, worked by two volunteers as a pair. */
   | { kind: 'extra_work'; date: IsoDate; jobIds: JobId[]; orderId: OrderId };
 

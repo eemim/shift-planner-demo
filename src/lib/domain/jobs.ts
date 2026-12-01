@@ -45,7 +45,6 @@ function subscriptionJobs(customers: readonly Customer[], from: IsoDate, to: Iso
         customerId: customer.id,
         date,
         slot: customer.slot,
-        source: 'subscription' as const,
       })),
   );
 }
@@ -58,7 +57,6 @@ function oneTimeJobs(orders: readonly Order[], from: IsoDate, to: IsoDate): Job[
       customerId: order.customerId,
       date: order.date,
       slot: order.slot,
-      source: 'one_time' as const,
     }));
 }
 

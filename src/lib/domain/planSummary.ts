@@ -1,5 +1,5 @@
 // Plan summary: what a plan means for each employee, as the UI shows it: planned hours
-// and workdays per week, and for every day of the plan either the work (jobs and
+// per week, and for every day of the plan either the work (jobs and
 // partner) or the reason for the day off.
 //
 // A sick day is shown as sick even while the worker still has its jobs: they stay
@@ -35,7 +35,6 @@ export type PlanDay =
 export interface PlanWeek {
   weekStart: IsoDate;
   hours: number;
-  workdays: number;
 }
 
 export interface EmployeePlanSummary {
@@ -120,14 +119,15 @@ export function summarizePlan(plan: PlanToSummarize): EmployeePlanSummary[] {
   const weeks = [...Map.groupBy(planDates, (date) => mondayOf(date))];
 
   return plan.employees.map((employee) => {
-    const ownWorkerDays = (dates: readonly IsoDate[]) =>
-      dates.flatMap((date) => workerDays.get(workerDayKey(employee.id, date)) ?? []);
+    const hoursOn = (date: IsoDate) => {
+      const workerDay = workerDays.get(workerDayKey(employee.id, date));
+      return workerDay ? hoursOf(workerDay) : 0;
+    };
     return {
       employeeId: employee.id,
       weeks: weeks.map(([weekStart, dates]) => ({
         weekStart,
-        hours: ownWorkerDays(dates).reduce((hours, workerDay) => hours + hoursOf(workerDay), 0),
-        workdays: ownWorkerDays(dates).length,
+        hours: dates.reduce((hours, date) => hours + hoursOn(date), 0),
       })),
       days: weeks.flatMap(([, dates]) => weekDays(employee, dates, workerDays, sickDays)),
     };

@@ -103,14 +103,12 @@ describe('Each day with published work opens one cover request', () => {
         date: WEDNESDAY,
         jobIds: weeklyFullDay(WEDNESDAY, PETRI, TOMMI).map((assignment) => assignment.jobId),
         absentEmployeeId: TOMMI,
-        partnerId: PETRI,
       },
       {
         kind: 'sick_cover',
         date: THURSDAY,
         jobIds: weeklyFullDay(THURSDAY, PETRI, TOMMI).map((assignment) => assignment.jobId),
         absentEmployeeId: TOMMI,
-        partnerId: PETRI,
       },
     ]);
   });

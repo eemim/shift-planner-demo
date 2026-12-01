@@ -43,11 +43,11 @@ function reasonsOf(summary: EmployeePlanSummary): Record<string, DayOffReason> {
   );
 }
 
-describe('Planned hours and workdays per week', () => {
+describe('Planned hours per week', () => {
   it('counts 8 h for each full day', () => {
     const summary = summaryOf(PETRI, fullDays([MON, TUE, WED, THU], PETRI, JAKE));
 
-    expect(summary.weeks).toEqual([{ weekStart: MON, hours: 32, workdays: 4 }]);
+    expect(summary.weeks).toEqual([{ weekStart: MON, hours: 32 }]);
   });
 
   it('shows each workday with its jobs in slot order and the partner', () => {
@@ -122,7 +122,6 @@ describe('Sick days are shown as sick', () => {
     expect(summaryOf(TOMMI, { jobs: [], assignments: [] }, [sickTommi]).weeks[0]).toEqual({
       weekStart: MON,
       hours: 0,
-      workdays: 0,
     });
   });
 

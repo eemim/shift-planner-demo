@@ -38,7 +38,6 @@ const sickCover: OfferSubject = {
   date: WEDNESDAY,
   jobIds: WEDNESDAY_JOBS.map((wednesdayJob) => wednesdayJob.id),
   absentEmployeeId: TOMMI,
-  partnerId: PETRI,
 };
 
 const opened = openOfferRequest(base, sickCover);
@@ -59,11 +58,7 @@ describe('Opening a request offers the shift to the first priority group', () =>
 
   it('offers the shift to every member of the group at once', () => {
     expect(offerRequestById(opened, REQUEST).cascade.offers).toEqual(
-      [PETRI, JAKE, VEIKKO, LEENA, ANNA].map((employeeId) => ({
-        employeeId,
-        groupIndex: 0,
-        status: 'pending',
-      })),
+      [PETRI, JAKE, VEIKKO, LEENA, ANNA].map((employeeId) => ({ employeeId, status: 'pending' })),
     );
   });
 
