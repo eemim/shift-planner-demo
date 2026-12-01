@@ -1,6 +1,10 @@
 // App store: the single reactive AppState the UI reads. Every action runs a domain
 // function, replaces the state with its result and saves it.
 //
+// Offer steps can be undone, so the office can go back and try another worker's reply.
+// The undo history is session state like `generateOutcome`: any other change (clock,
+// schedule, reset) clears it, so an undo never takes back a day's scripted events.
+//
 // The state is `$state.raw`: domain functions return a new state instead of mutating it,
 // so deep reactivity isn't needed, and the state stays a plain object for JSON.
 // Actions are arrow functions so they keep `this` when passed straight to onclick.
@@ -56,6 +60,12 @@ export class AppStore {
   storageAvailable = $state(this.#loaded.storageAvailable);
   solving = $state(false);
   generateOutcome = $state.raw<GenerateOutcome | null>(null);
+  /** The state before each offer step this session, oldest first. */
+  #statesBeforeOfferSteps = $state.raw<AppState[]>([]);
+
+  get canUndoOfferStep(): boolean {
+    return this.#statesBeforeOfferSteps.length > 0;
+  }
 
   constructor(solvePlan: PlanSolver) {
     this.#solvePlan = solvePlan;
@@ -115,24 +125,42 @@ export class AppStore {
 
   /** The office offers a one-time order in a published week to free workers. */
   offerExtraWork = (orderId: OrderId) => {
-    this.#update(offerExtraWork(this.state, orderId));
+    this.#updateByOfferStep(offerExtraWork(this.state, orderId));
   };
 
   /** A worker answers an offer; in the demo the office clicks the reply on the offer card. */
   respondToOffer = (requestId: OfferRequestId, employeeId: EmployeeId, response: OfferResponse) => {
-    this.#update(respondToOfferRequest(this.state, requestId, employeeId, response));
+    this.#updateByOfferStep(respondToOfferRequest(this.state, requestId, employeeId, response));
   };
 
   /** Approves the volunteers, even if the approval breaks a hard rule (the office decides). */
   approveOffer = (requestId: OfferRequestId) => {
-    this.#update(approveOfferRequest(this.state, requestId));
+    this.#updateByOfferStep(approveOfferRequest(this.state, requestId));
   };
 
   rejectOffer = (requestId: OfferRequestId) => {
-    this.#update(rejectOfferRequest(this.state, requestId));
+    this.#updateByOfferStep(rejectOfferRequest(this.state, requestId));
   };
 
+  /** Takes back the last offer step: opening an offer, a reply, an approval or a rejection. */
+  undoOfferStep = () => {
+    const previous = this.#statesBeforeOfferSteps.at(-1);
+    if (!previous) return;
+    this.#statesBeforeOfferSteps = this.#statesBeforeOfferSteps.slice(0, -1);
+    this.#save(previous);
+  };
+
+  #updateByOfferStep(nextState: AppState): void {
+    this.#statesBeforeOfferSteps = [...this.#statesBeforeOfferSteps, this.state];
+    this.#save(nextState);
+  }
+
   #update(nextState: AppState): void {
+    this.#statesBeforeOfferSteps = [];
+    this.#save(nextState);
+  }
+
+  #save(nextState: AppState): void {
     this.state = nextState;
     this.storageAvailable = saveState(this.#storage, nextState);
   }
