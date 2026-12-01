@@ -25,9 +25,9 @@
     formatShortDate,
     strings,
   } from '../lib/uiText';
-  import Avatar from './Avatar.svelte';
   import DayCell from './DayCell.svelte';
   import EditDayDialog from './EditDayDialog.svelte';
+  import EmployeeLabel from './EmployeeLabel.svelte';
   import GenerateOutcome from './GenerateOutcome.svelte';
 
   const text = strings.scheduleView;
@@ -261,16 +261,7 @@
         {#each appState.employees as employee (employee.id)}
           <tr>
             <th scope="row" class="employee-column">
-              <span class="employee">
-                <Avatar {employee} />
-                <span>
-                  <span class="name">
-                    {employee.name}
-                    <span class="contract">{formatContract(employee.contractPct)}</span>
-                  </span>
-                  <span class="meta">{text.hoursThisWeek(weekHoursOf(employee.id))}</span>
-                </span>
-              </span>
+              <EmployeeLabel {employee} detail={text.hoursThisWeek(weekHoursOf(employee.id))} />
             </th>
             {#each weekDates as date (date)}
               {@const day = dayOf(employee.id, date)}
@@ -449,24 +440,6 @@
     z-index: 1;
     background: var(--color-surface);
     font-weight: 400;
-  }
-
-  .employee {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-  }
-
-  .name {
-    display: block;
-    font-weight: 600;
-  }
-
-  .contract,
-  .meta {
-    font-size: var(--font-size-xs);
-    font-weight: 400;
-    color: var(--color-text-muted);
   }
 
   .today {

@@ -4,13 +4,12 @@
   import { appStore } from '../lib/state/appStore.svelte';
   import {
     formatBalance,
-    formatContract,
     formatDemoWeek,
     formatHours,
     formatShortDate,
     strings,
   } from '../lib/uiText';
-  import Avatar from './Avatar.svelte';
+  import EmployeeLabel from './EmployeeLabel.svelte';
 
   const text = strings.balancePanel;
   /** The bar's half-width in hours, at least; a larger balance widens the scale. */
@@ -60,15 +59,11 @@
           {@const employee = employeesById.get(balance.employeeId)}
           <tr>
             <th scope="row">
-              <span class="employee">
-                {#if employee}
-                  <Avatar {employee} small />
-                {/if}
-                <span>
-                  <span class="name">{employee?.name ?? balance.employeeId}</span>
-                  <span class="sub">{employee ? formatContract(employee.contractPct) : ''}</span>
-                </span>
-              </span>
+              {#if employee}
+                <EmployeeLabel {employee} small />
+              {:else}
+                {balance.employeeId}
+              {/if}
             </th>
             {#each balance.weeks as week (week.weekStart)}
               <td class="number" class:current={week.weekStart === currentWeek}>
@@ -129,17 +124,6 @@
     white-space: nowrap;
   }
 
-  .employee {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-  }
-
-  .name {
-    display: block;
-    font-weight: 600;
-  }
-
   .sub {
     display: block;
     font-size: var(--font-size-xs);
@@ -182,7 +166,7 @@
   /* A track centred on 0: behind target grows left in red, ahead grows right in green. */
   .track {
     position: relative;
-    width: 6.5rem;
+    width: 5.5rem;
     height: 0.6rem;
     border-radius: var(--radius-pill);
     background: var(--color-surface-subtle);
