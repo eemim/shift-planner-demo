@@ -29,7 +29,7 @@
   let confirming = $state<'approve' | 'regenerate' | null>(null);
 
   function weeksOf(startDate: string, endDate: string): string {
-    return formatPlanWeeks(appState.periodStart, startDate, endDate);
+    return formatPlanWeeks(startDate, endDate);
   }
 
   function generate(): void {

@@ -7,13 +7,13 @@ import { formatDate, formatList, formatShortDate, strings, type EventLogNames } 
 export interface DisplayNames extends EventLogNames {
   employee: (employeeId: EmployeeId) => string;
   customer: (customerId: CustomerId) => string;
-  /** E.g. "Virtanen Mon 5 Oct AM". */
+  /** E.g. "Virtanen ma 5.10. AP". */
   job: (job: Job) => string;
-  /** E.g. "Cover for Tommi, Fri 16 Oct 2026". */
+  /** E.g. "Sijaisuus: Tommi, pe 16.10.2026". */
   offerRequest: (requestId: OfferRequestId) => string;
   /** E.g. "Leena and Anna". */
   employeeList: (employeeIds: readonly EmployeeId[]) => string;
-  /** E.g. "Kokkonen Wed 21 Oct PM". */
+  /** E.g. "Kokkonen ke 21.10. IP". */
   order: (order: Order) => string;
 }
 

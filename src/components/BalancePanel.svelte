@@ -2,13 +2,7 @@
   import { mondayOf } from '../lib/domain/dates';
   import { currentBalances } from '../lib/domain/plans';
   import { appStore } from '../lib/state/appStore.svelte';
-  import {
-    formatBalance,
-    formatDemoWeek,
-    formatHours,
-    formatShortDate,
-    strings,
-  } from '../lib/uiText';
+  import { formatBalance, formatWeek, formatHours, formatShortDate, strings } from '../lib/uiText';
   import EmployeeLabel from './EmployeeLabel.svelte';
 
   const text = strings.balancePanel;
@@ -43,7 +37,7 @@
           <th scope="col">{text.employee}</th>
           {#each periodWeeks as weekStart (weekStart)}
             <th scope="col" class="number" class:current={weekStart === currentWeek}>
-              {formatDemoWeek(appState.periodStart, weekStart)}
+              {formatWeek(weekStart)}
               <span class="sub">
                 {weekStart === currentWeek ? text.thisWeek : formatShortDate(weekStart)}
               </span>

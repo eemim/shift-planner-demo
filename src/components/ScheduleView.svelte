@@ -19,7 +19,7 @@
   import {
     formatContract,
     formatDate,
-    formatDemoWeek,
+    formatWeek,
     formatHours,
     formatPlanWeeks,
     formatShortDate,
@@ -131,7 +131,7 @@
   }
 
   function weeksOf(startDate: IsoDate, endDate: IsoDate): string {
-    return formatPlanWeeks(appState.periodStart, startDate, endDate);
+    return formatPlanWeeks(startDate, endDate);
   }
 </script>
 
@@ -218,7 +218,7 @@
           ◀
         </button>
         <span class="week-label">
-          <strong>{formatDemoWeek(appState.periodStart, week[0])}</strong>
+          <strong>{formatWeek(week[0])}</strong>
           {text.weekDates(
             formatShortDate(week[1][0] ?? week[0]),
             formatShortDate(week[1].at(-1) ?? week[0]),
