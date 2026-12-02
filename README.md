@@ -41,7 +41,7 @@ Demossa voit katsoa `Tapahtumalokia`, selata vuorolistoja ja vierailla `Saldot` 
 - Etene viikko eteenpäin (-> to 15.10.) joko `+1 päivä`- tai `+1 viikko`-painikkeella
 - Uudet vuorolistat täytyy julkaista, generoi uusi lista (menee hetki, koittakaa kestää)
 - Tarkasta ja hyväksy uusi vuorolista, jossa mukana edeltävänä viikkona saapunut kertatilaus.
-- Etene yksi päivä perjantaihin 16.10., jolloin Tommi ilmoittatuu sairaaksi.
+- Etene yksi päivä perjantaihin 16.10., jolloin Tommi ilmoittautuu sairaaksi.
 - Porrastusjärjestelmä lähettää viestit. Simuloi vastaukset ja hyväksy.
 
 > **Note** demoon ei ole rakennettu manuaalista vuorojen järjestelyä, mikäli kaikki ehdotetut työntekijät kieltäytyvät. `Tehtävät`-palkin `päättyneet tarjoukset`-pudotusvalikossa sekä yläpalkin `Tapahtumalokissa` kehotetaan toimistoa järjestelemään vuoro itse. Voit demossa tarjota vuoroa uudestaan ja hyväksyä simuloituna työntekijänä tai jättää vuoron roikkumaan. Jatkotoimenpiteiden koettiin putoavan demon raamien ulkopuolelle.
